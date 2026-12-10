@@ -1,0 +1,273 @@
+总是有 $\iiint p(x, y, z)\,\mathrm{d}x\,\mathrm{d}y\,\mathrm{d}z = 1$。例 1 和例 2 强调 $p$ 是如何给出对角的 $\mat{V}$ 或奇异的 $\mat{V}$：
+% @fix: 原译“因变量”→“相依变量”（英文原文：“Dependent variables”，此处与前一行“独立变量”相对，指存在相依/线性相关关系的随机变量，非回归语境下的因变量）
+\begin{align*}
+  \text{独立变量}\quad x, y, z &\qquad p(x, y, z) = p_1(x)\,p_2(y)\,p_3(z) \\
+  \text{相依变量}\quad x, y, z &\qquad p(x, y, z) = 0\text{，除非}\ cx + dy + ez = 0
+\end{align*}
+
+\subsection*{$z = x + y$ 的均值和方差}
+
+从样本的均值开始。有 $N$ 个 $x$ 样本，它们的均值（$=$ 平均值）是 $m_x$。同样也有 $N$ 个 $y$ 样本，它们的均值是 $m_y$。样本 $z = x + y$ 的均值是 $m_z = m_x + m_y$。
+
+\begin{keybox}
+\begin{equation}
+  \text{和的均值} = \text{均值的和}\qquad
+  \frac{1}{N}\sum_{1}^{N}(x_i + y_i) = \frac{1}{N}\sum_{1}^{N} x_i + \frac{1}{N}\sum_{1}^{N} y_i
+  \tag{14}
+\end{equation}
+\end{keybox}
+
+$z = x + y$ 的期望均值则没有这么简单，但是其结果必然是 $\E[z] = \E[x] + \E[y]$。下面是得到这个结论的方法。
+
+% @term: 原译“依赖关系”→“相依关系”
+$(x_i, y_j)$ 的联合概率是 $p_{ij}$，其值取决于所做的试验是否独立，而我们并不知道。但是对 $z = x + y$ 的期望值，$x$ 和 $y$ 是独立还是互相有相依关系并没有影响。期望值依然可以相加：
+\begin{equation}
+  \E[x + y] = \sum_{i}\sum_{j} p_{ij}(x_i + y_j) = \sum_{i}\sum_{j} p_{ij} x_i + \sum_{i}\sum_{j} p_{ij} y_j
+  \tag{15}
+\end{equation}
+所有的求和都是从 $1$ 到 $N$。可以用任何顺序来相加。对于右边的第一项，沿着概率矩阵 $\mat{P}$ 的行 $i$ 将 $p_{ij}$ 相加得到 $p_i$。由双求和得到 $\E[x]$：
+\[
+  \sum_{i}\sum_{j} p_{ij} x_i = \sum_{i}(p_{i1} + \dots + p_{iN}) x_i = \sum_{i} p_i x_i = \E[x]
+\]
+对式 (15) 的后一项，顺着矩阵的列 $j$ 往下将 $p_{ij}$ 相加得到 $y_j$ 的概率 $P_j$。$(x_1, y_j)$，$(x_2, y_j)$，$\dots$，$(x_N, y_j)$ 这些对是所有产生 $y_j$ 的方式：
+\[
+  \sum_{i}\sum_{j} p_{ij} y_j = \sum_{j}(p_{1j} + \dots + p_{Nj}) y_j = \sum_{j} P_j y_j = \E[y]
+\]
+于是式 (15) 就给出了 $\E[x + y] = \E[x] + \E[y]$，即和的均值 $=$ 均值的和。
+
+% @fix: 原译“联合概率 $p_{ij}$ 和协方差 $\sigma_{xy}$ 计算起来比较麻烦”→“其中将会涉及联合概率 $p_{ij}$ 和协方差 $\sigma_{xy}$”（英文原文：“The joint probabilities $p_{ij}$ and the covariance $\sigma_{xy}$ will be involved.”，原译误将动词被动语态 be involved 译作形容词“计算起来比较麻烦”）
+$z = x + y$ 的方差是怎样的？其中将会涉及联合概率 $p_{ij}$ 和协方差 $\sigma_{xy}$。将 $x + y$ 的方差分成三个简单的部分：
+\begin{align*}
+  \sigma_z^2 &= \sum\sum p_{ij}(x_i + y_j - m_x - m_y)^2 \\
+             &= \sum\sum p_{ij}(x_i - m_x)^2 + \sum\sum p_{ij}(y_j - m_y)^2 + 2\sum\sum p_{ij}(x_i - m_x)(y_j - m_y)
+\end{align*}
+第一部分是 $\sigma_x^2$、第二部分是 $\sigma_y^2$、第三部分是 $2\sigma_{xy}$。
+
+\begin{keybox}
+\begin{equation}
+  z = x + y\ \text{的方差是}\quad \sigma_z^2 = \sigma_x^2 + \sigma_y^2 + 2\sigma_{xy}
+  \tag{16}
+\end{equation}
+\end{keybox}
+
+\subsection*{$\vect{Z} = \mat{A}\vect{X}$ 的协方差矩阵}
+
+当 $z = x + y$ 时，求解 $\sigma_z^2$ 的一种好方法：用 $1 \times 2$ 矩阵 $\mat{A} = \begin{bmatrix} 1 & 1 \end{bmatrix}$ 乘列向量 $\vect{X} = (x, y)$，则 $\mat{A}\vect{X} = z = x + y$。式 (16) 中的方差 $\sigma_z^2$ 表示成矩阵形式为
+\begin{equation}
+  \sigma_z^2 =
+  \begin{bmatrix} 1 & 1 \end{bmatrix}
+  \begin{bmatrix}
+    \sigma_x^2 & \sigma_{xy} \\
+    \sigma_{xy} & \sigma_y^2
+  \end{bmatrix}
+  \begin{bmatrix} 1 \\ 1 \end{bmatrix},
+  \quad \text{即}\ \sigma_z^2 = \mat{A}\mat{V}\mat{A}^\T
+  \tag{17}
+\end{equation}
+可以看到，式 (17) 中的 $\sigma_z^2 = \mat{A}\mat{V}\mat{A}^\T$ 与式 (16) 中的 $\sigma_x^2 + \sigma_y^2 + 2\sigma_{xy}$ 是一致的。
+
+现在说重点。向量 $\vect{X}$ 可以有来自 $M$ 个试验（而不是只有 2 个）的 $M$ 个分量。这些试验将有一个 $M \times M$ 的协方差矩阵 $\mat{V}_{\vect{X}}$。矩阵 $\mat{A}$ 可以是 $K \times M$ 的。那么 $\mat{A}\vect{X}$ 是具有 $M$ 个输出的 $K$ 个组合的向量（而不是 2 个输出的一个组合 $x + y$）。
+
+长度为 $K$ 的向量 $\vect{Z} = \mat{A}\vect{X}$ 有一个 $K \times K$ 协方差矩阵 $\mat{V}_{\vect{Z}}$。协方差矩阵的重要规则（式 (17) 只是一个 $1 \times 2$ 的例子）：$\mat{A}\vect{X}$ 的协方差矩阵是 $\mat{A}$（$\vect{X}$ 的协方差矩阵）$\mat{A}^\T$：
+
+\begin{keybox}
+\begin{equation}
+  \vect{Z} = \mat{A}\vect{X}\ \text{的协方差矩阵：}\quad \mat{V}_{\vect{Z}} = \mat{A}\mat{V}_{\vect{X}}\mat{A}^\T
+  \tag{18}
+\end{equation}
+\end{keybox}
+
+这个简洁的公式展示了矩阵乘法的美妙，这里我们省去证明，只是欣赏它。它在应用中经常被使用。
+
+\begin{supderiv}[补充推导：和的方差与线性变换公式 $\mat{V}_{\vect{Z}} = \mat{A}\mat{V}_{\vect{X}}\mat{A}^\T$]
+（1）\textbf{式 (16) 三项的化简：}借助概率矩阵 $\mat{P}$ 的行和 $\sum_j p_{ij} = p_i$ 与列和 $\sum_i p_{ij} = P_j$，前两项分别化为
+\begin{align*}
+  \sum_i \sum_j p_{ij}(x_i - m_x)^2
+  &= \sum_i \!\left(\sum_j p_{ij}\right)\!(x_i - m_x)^2 = \sum_i p_i(x_i - m_x)^2 = \sigma_x^2,
+    \tag*{\small （先对 $j$ 求行和得边际概率 $p_i$）}\\
+  \sum_i \sum_j p_{ij}(y_j - m_y)^2
+  &= \sum_j \!\left(\sum_i p_{ij}\right)\!(y_j - m_y)^2 = \sum_j P_j(y_j - m_y)^2 = \sigma_y^2,
+    \tag*{\small （先对 $i$ 求列和得边际概率 $P_j$）}
+\end{align*}
+第三项由式 (2) 即为 $2\sigma_{xy}$。当 $x$ 与 $y$ 独立时 $\sigma_{xy} = 0$，式 (16) 退化为方差可加性 $\sigma_z^2 = \sigma_x^2 + \sigma_y^2$。
+
+（2）\textbf{式 (18) 的证明：}对 $\vect{Z} = \mat{A}\vect{X}$，由期望线性性知 $\vect{m}_{\vect{Z}} = \E[\mat{A}\vect{X}] = \mat{A}\vect{m}_{\vect{X}}$，于是
+\begin{align*}
+  \mat{V}_{\vect{Z}}
+  &= \E\bigl[(\mat{A}\vect{X} - \mat{A}\vect{m}_{\vect{X}})(\mat{A}\vect{X} - \mat{A}\vect{m}_{\vect{X}})^\T\bigr]
+    \tag*{\small （代入式 (10) 协方差矩阵定义）}\\
+  &= \E\bigl[\mat{A}(\vect{X} - \vect{m}_{\vect{X}})(\vect{X} - \vect{m}_{\vect{X}})^\T\mat{A}^\T\bigr]
+    \tag*{\small （提取 $\mat{A}$ 并用转置律 $(\mat{A}\vect{u})^\T = \vect{u}^\T\mat{A}^\T$）}\\
+  &= \mat{A}\,\E\bigl[(\vect{X} - \vect{m}_{\vect{X}})(\vect{X} - \vect{m}_{\vect{X}})^\T\bigr]\mat{A}^\T
+   = \mat{A}\mat{V}_{\vect{X}}\mat{A}^\T.
+    \tag*{\small （常矩阵 $\mat{A}$、$\mat{A}^\T$ 提出期望外）}
+\end{align*}
+在统计中，OLS 估计 $\hat{\vect{\beta}} = (\mat{X}^\T\mat{X})^{-1}\mat{X}^\T\vect{Y}$ 取 $\mat{A} = (\mat{X}^\T\mat{X})^{-1}\mat{X}^\T$ 即得 $\mathrm{Cov}(\hat{\vect{\beta}}) = (\mat{X}^\T\mat{X})^{-1}\mat{X}^\T\mat{\Sigma}\mat{X}(\mat{X}^\T\mat{X})^{-1}$；线性混合效应模型 $\vect{Y} = \mat{X}\vect{\beta} + \mat{Z}\vect{b} + \vect{\varepsilon}$（$\vect{b}$ 与 $\vect{\varepsilon}$ 独立，协方差分别为 $\mat{G}$、$\mat{R}$）结合方差可加性与式 (18) 即给出边际协方差 $\mat{V} = \mat{Z}\mat{G}\mat{Z}^\T + \mat{R}$。
+\end{supderiv}
+
+\subsection*{相关系数 $\rho$}
+
+% @term: 原译“依赖或独立性”→“相依或独立性”
+相关系数 $\rho_{xy}$ 与协方差 $\sigma_{xy}$ 密切相关，它们都用于衡量变量之间的相依或独立性。首先对随机变量 $x$ 和 $y$ 进行缩放或“标准化”。新的 $X = x/\sigma_x$ 与 $Y = y/\sigma_y$ 的方差为 $\sigma_X^2 = \sigma_Y^2 = 1$。这就像用向量 $\vect{v}$ 的长度来除其本身而得到长度为 1 的单位向量 $\vect{v}/\|\vect{v}\|$。
+
+$x$ 与 $y$ 的相关系数是 $X$ 与 $Y$ 的协方差。若 $x$ 与 $y$ 原始的协方差是 $\sigma_{xy}$，则重新缩放至 $X$ 与 $Y$ 将要除以 $\sigma_x$ 与 $\sigma_y$：
+
+\begin{keybox}
+\[
+  \text{相关系数}\ \rho_{xy} = \frac{\sigma_{xy}}{\sigma_x \sigma_y} = \frac{x}{\sigma_x}\ \text{与}\ \frac{y}{\sigma_y}\ \text{的协方差}\qquad \text{总有}\ -1 \le \rho_{xy} \le 1
+\]
+\end{keybox}
+
+零协方差给出零相关性。独立的随机变量给出 $\rho_{xy} = 0$。
+
+我们知道总有 $\sigma_{xy}^2 \le \sigma_x^2 \sigma_y^2$（协方差矩阵 $\mat{V}$ 至少是半正定的），则 $\rho_{xy}^2 \le 1$。相关系数 $\rho$ 接近 $+1$，意味着两个变量之间存在强相关，即它们的变化通常是一致的。$\rho$ 接近 $-1$ 意味着当 $x$ 超过其均值时，$y$ 往往低于其均值，即它们以相反的方向变化。
+
+\paragraph{例 4}
+假设 $y = -x$。抛掷硬币有输出 $x$ 为 $0$ 或 $1$。同样的抛掷有输出 $y$ 为 $0$ 或 $-1$。对一枚正常的硬币，均值 $m_x = \frac{1}{2}$，而 $m_y = -\frac{1}{2}$。$x$ 与 $y$ 的协方差 $\sigma_{xy} = -\sigma_x \sigma_y$。用 $\sigma_x \sigma_y$ 来除得到相关系数 $\rho_{xy} = -1$。在这种情形下，相关矩阵 $\mat{R}$ 的行列式为零（奇异且半正定）：
+\[
+  \boxed{\text{相关矩阵}\ \mat{R} =
+  \begin{bmatrix}
+    1 & \rho_{xy} \\
+    \rho_{xy} & 1
+  \end{bmatrix}}
+  \qquad
+  \mat{R} =
+  \begin{bmatrix}
+    1 & -1 \\
+    -1 & 1
+  \end{bmatrix},
+  \quad \text{当}\ y = -x\ \text{时}
+\]
+% @fix: [印刷错误] 中译本 p.252 误印作“对角 $\pi$”→“对角元”（英文原文：“$R$ always has 1's on the diagonal”）
+$\mat{R}$ 的对角元总是 $1$，因为单位化使 $\sigma_X = \sigma_Y = 1$。$\mat{R}$ 是 $x$ 与 $y$ 的相关矩阵，也是 $X = x/\sigma_x$ 与 $Y = y/\sigma_y$ 的协方差矩阵。
+
+$\rho_{xy}$ 也被称为 Pearson 系数。
+
+\paragraph{例 5}
+若随机变量 $x$、$y$、$z$ 是互相独立的，$\mat{R}$ 是什么样的矩阵？
+
+答案：$\mat{R}$ 是单位矩阵。根据定义，相关系数 $\rho_{xx} = \rho_{yy} = \rho_{zz} = 1$。因为互相独立，互相关系数 $\rho_{xy} = \rho_{xz} = \rho_{yz} = 0$。
+
+当重新缩放每一行、每一列时，相关矩阵 $\mat{R}$ 来自协方差矩阵 $\mat{V}$。将第 $i$ 行和第 $i$ 列除以第 $i$ 个标准差。
+
+\begin{keybox}
+(1) 对于对角矩阵 $\mat{D} = \operatorname{diag}[1/\sigma_1, \dots, 1/\sigma_M]$，有 $\mat{R} = \mat{D}\mat{V}\mat{D}$。则 $R_{ii} = 1$。
+
+(2) 若协方差 $\mat{V}$ 是正定的，则相关矩阵 $\mat{R} = \mat{D}\mat{V}\mat{D}$ 也是正定的。
+\end{keybox}
+
+\begin{supderiv}[补充推导：合同变换保持 $\mat{R} = \mat{D}\mat{V}\mat{D}$ 的正定性]
+因 $\mat{V}$ 正定，各对角元 $\sigma_i^2 > 0$，故 $\mat{D} = \operatorname{diag}(1/\sigma_1, \dots, 1/\sigma_M)$ 对称且可逆。任取非零向量 $\vect{x} \in \mathbf{R}^M$，记 $\vect{y} = \mat{D}\vect{x}$，由 $\mat{D}$ 可逆知 $\vect{y} \neq \mathbf{0}$：
+\begin{align*}
+  \vect{x}^\T \mat{R}\vect{x}
+  &= \vect{x}^\T \mat{D}\mat{V}\mat{D}\vect{x} \tag*{\small （代入 $\mat{R} = \mat{D}\mat{V}\mat{D}$）}\\
+  &= (\mat{D}\vect{x})^\T \mat{V}(\mat{D}\vect{x}) = \vect{y}^\T\mat{V}\vect{y} > 0. \tag*{\small （$\mat{D}^\T = \mat{D}$ 且 $\mat{V}$ 正定、$\vect{y} \neq \mathbf{0}$）}
+\end{align*}
+因此按能量判别法，相关矩阵 $\mat{R}$ 与 $\mat{V}$ 合同，同样保持正定性。
+\end{supderiv}
+
+\subsection*{实例}
+
+假设 $x$ 和 $y$ 是均值为 $0$、方差为 $1$ 的独立随机变量，则 $\vect{X} = (x, y)$ 的协方差矩阵是一个 $2 \times 2$ 单位矩阵。对一个 3 分量向量 $\vect{Z} = (x, y, ax + by)$，求均值 $\vect{m}_{\vect{Z}}$，协方差矩阵 $\mat{V}_{\vect{Z}}$。
+
+答案：
+\[
+  \vect{Z}\ \text{与}\ \vect{X}\ \text{通过}\ \mat{A}\ \text{相关联}\qquad
+  \vect{Z} =
+  \begin{bmatrix}
+    x \\
+    y \\
+    ax + by
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & 0 \\
+    0 & 1 \\
+    a & b
+  \end{bmatrix}
+  \begin{bmatrix}
+    x \\
+    y
+  \end{bmatrix}
+  = \mat{A}\vect{X}
+\]
+向量 $\vect{m}_{\vect{X}}$ 包含了 $\vect{X}$ 的 $M$ 个分量的均值。向量 $\vect{m}_{\vect{Z}}$ 包含了 $\vect{Z} = \mat{A}\vect{X}$ 的 $K$ 个分量的均值。$\vect{X}$ 与 $\vect{Z}$ 的均值之间的矩阵关联必然是线性的，$\vect{m}_{\vect{Z}} = \mat{A}\vect{m}_{\vect{X}}$。$ax + by$ 的均值是 $am_x + bm_y$。
+
+当 $\mat{V}_{\vect{X}}$ 是 $2 \times 2$ 单位矩阵时，$\vect{Z}$ 的协方差矩阵是 $\mat{V}_{\vect{Z}} = \mat{A}\mat{A}^\T$：
+\[
+  \mat{V}_{\vect{Z}} =
+  \begin{array}{@{}l@{}}
+    \vect{Z} = (x, y, ax + by) \\
+    \text{的协方差矩阵}
+  \end{array}
+  =
+  \begin{bmatrix}
+    1 & 0 \\
+    0 & 1 \\
+    a & b
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & 0 & a \\
+    0 & 1 & b
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & 0 & a \\
+    0 & 1 & b \\
+    a & b & a^2 + b^2
+  \end{bmatrix}
+\]
+
+解释：$x$ 与 $y$ 是互相独立的，其协方差 $\sigma_{xy} = 0$。然后 $x$ 与 $ax + by$ 的协方差是 $a$，$y$ 与 $ax + by$ 的协方差是 $b$。这些结果只是来自 $ax + by$ 的两个独立部分。式 (18) 得到 $ax + by$ 的方差：
+\[
+  \text{利用}\ \mat{V}_{\vect{Z}} = \mat{A}\mat{V}_{\vect{X}}\mat{A}^\T,\qquad
+  \sigma_{ax+by}^2 = \sigma_{ax}^2 + \sigma_{by}^2 + 2\sigma_{ax,by} = a^2 + b^2 + 0
+\]
+$3 \times 3$ 矩阵 $\mat{V}_{\vect{Z}}$ 是奇异的。它的行列式是 $a^2 + b^2 - a^2 - b^2 = 0$。第三个分量 $z = ax + by$ 完全依赖于 $x$ 和 $y$。$\mat{V}_{\vect{Z}}$ 的秩仅是 $2$。
+
+\paragraph{GPS 例子}
+来自 GPS 卫星的信号包括其发出时间，而接收器的时钟给出信号的到达时间，接收器用光速乘以渡越时间，就知道了其与卫星的距离。其与 4 颗或更多卫星的距离能确定接收器位置（使用最小二乘法）。
+
+一个问题：光速在电离层是变化的，但是，对于所有邻近的接收器，修正量几乎是一样的。若一个接收器保持在已知的位置，则可以从该接收器获取差异。差分 GPS 通过固定一个接收器来减少误差方差：
+\begin{align*}
+  \begin{array}{@{}l@{\quad}l@{}}
+    \text{差分矩阵} & \text{协方差矩阵} \\
+    \mat{A} = \begin{bmatrix} 1 & -1 \end{bmatrix} & \mat{V}_{\vect{Z}} = \mat{A}\mat{V}_{\vect{X}}\mat{A}^\T
+  \end{array}
+  \qquad
+  \mat{V}_{\vect{Z}} &=
+  \begin{bmatrix} 1 & -1 \end{bmatrix}
+  \begin{bmatrix}
+    \sigma_1^2 & \sigma_{12} \\
+    \sigma_{12} & \sigma_2^2
+  \end{bmatrix}
+  \begin{bmatrix} 1 \\ -1 \end{bmatrix} \\
+  &= \sigma_1^2 - 2\sigma_{12} + \sigma_2^2
+\end{align*}
+就此消除了光速的误差，然后就可以达到厘米级的定位精度（参见 Borre 和 Strang 所著的《全球定位的算法》）。GPS 领域的核心是关于时间、空间与惊人的精度。
+
+\begin{supfig}{相关矩阵结构与线性组合（和、差）的协方差效应（模拟化验数据）}
+\supgraphic[0.92]{S05-2.pdf}
+左图展示 8 项模拟化验指标（$n = 200$）经 $\mat{R} = \mat{D}\mat{V}\mat{D}$ 标准化后的相关矩阵：消除量纲后对角元全为 $1$，血压（$r = 0.81$）、血脂（$r = 0.84$）、血糖（$r = 0.83$）呈现三大正相关分块。右图比较收缩压 $X_1$ 与舒张压 $X_2$（$\sigma_{12} = 135.7$）的和与差：正协方差使两压之和的方差由独立假设的 $383$ 放大至 $654$（$+2\sigma_{12}$），而使脉压差 $X_1 - X_2$ 的方差大幅抵消至 $111$（$-2\sigma_{12}$），与差分 GPS 降噪原理相同。
+\end{supfig}
+
+\begin{problemset}{习题 5.4}[其余习题见中译本第 254 页]
+  \prob{1}\recmark{} (1) 计算抛硬币概率为 $p$ 和 $1 - p$（背面 $= 0$，正面 $= 1$）时的方差 $\sigma^2$。
+  \par (2) $N$ 次独立抛硬币（$0$ 或 $1$）的和是 $N$ 次抛掷后正面出现的次数。由和的方差规则 (16-17-18) 得 $\sigma^2 = \underline{\hspace{2em}}$。
+
+  \prob{3}\recmark{} 对 $M = 3$ 的试验，方差-协方差矩阵 $\mat{V}$ 将是 $3 \times 3$ 的。三个输出为 $x_i$、$y_j$、$z_k$ 的概率是 $p_{ijk}$。对矩阵 $\mat{V}$ 写出类似于式 (7) 的公式。
+
+  % @fix: [非官方勘误/印刷错误] 原印等式左端“$Z =$”→“$\mat{V}_{\vect{Z}} =$”（英文原书 p.303 亦印作 $Z =$，实为 $\vect{Z} = \mat{A}\vect{X}$ 的协方差矩阵 $\mat{V}_{\vect{Z}}$）
+  \prob{5}\recmark{} 当输出 $\vect{X}$ 的协方差矩阵为 $\mat{V}$ 时，输出 $\vect{Z} = \mat{A}\vect{X}$ 的协方差矩阵为 $\mat{A}\mat{V}\mat{A}^\T$。用线性性来解释下式\yizhu{原书及中译本此处等式左端印作 $Z$，实为 $\vect{Z} = \mat{A}\vect{X}$ 的协方差矩阵 $\mat{V}_{\vect{Z}}$，已改正。}：
+  \[
+    \mat{V}_{\vect{Z}} = \E\bigl[(\mat{A}\vect{X} - \overline{\mat{A}\vect{X}})(\mat{A}\vect{X} - \overline{\mat{A}\vect{X}})^\T\bigr] = \mat{A}\E\bigl[(\vect{X} - \overline{\vect{X}})(\vect{X} - \overline{\vect{X}})^\T\bigr]\mat{A}^\T
+  \]
+
+  \par\medskip
+  习题 6--10 是当 $X = x_i$ 时，$Y = y_j$ 的条件概率。
+  \par 符号：$P(Y = y_j \mid X = x_i) =$ 给定 $X = x_i$ 时输出为 $y_j$ 的概率
+  \par 例 1 是硬币 1 粘在硬币 2 上。那么 $P(Y = 1 \mid X = 1)$ 是 $1$。
+  \par 例 2 是独立抛硬币：$X$ 没有给出关于 $Y$ 的信息。知道 $X$ 没有用处。那么 $P(Y = \text{正面} \mid X = \text{正面})$ 与 $P(Y = \text{正面})$ 相同。
+
+  \prob{7}\recmark{} $n \times n$ 矩阵 $\mat{P}$ 包含联合概率 $p_{ij} = P(X = x_i;\ Y = y_j)$。解释为什么条件概率 $P(Y = y_j \mid X = x_i) = \dfrac{p_{ij}}{p_{i1} + p_{i2} + \dots + p_{in}} = \dfrac{p_{ij}}{p_i}$。
+\end{problemset}

@@ -1,0 +1,262 @@
+\strangsec{6.1}{最小值问题：凸性与 Newton 法}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section VI.1）：}围绕多元优化的核心支柱——凸性与二阶迭代算法展开：先定义凸集、凸函数、严格凸与 Hessian 矩阵半正定判据，说明凸性为何能排除孤立局部极小值并讨论 $\ell^1$、$\ell^2$、$\ell^\infty$ 单位球；再由梯度一阶线性化与二次 Taylor 模型导出 Newton 法及其二次收敛与回溯线搜索；最后转向非线性最小二乘，建立 Gauss--Newton 近似与 Levenberg--Marquardt 阻尼更新。与统计记号的对应：优化变量 $\vect{x} \in \mathbf{R}^n$ 对应参数向量 $\vect{\beta} \in \mathbf{R}^p$，目标 $F(\vect{x})$ 对应负对数似然 $-\ell(\vect{\beta})$ 或损失函数，梯度 $\nabla F$ 与 Hessian 矩阵 $\mat{H}$ 对应负得分向量与观测信息矩阵；后半节非线性最小二乘改以 $\vect{p} \in \mathbf{R}^n$ 表参数、$m$ 表样本量、$\mat{J}_{m\times n}$ 表 Jacobian 矩阵（线性情形即设计矩阵 $\mat{X}$），注意与统计学中 $n$ 表样本量、$p$ 表参数维数的习惯区分。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 4 章 4.3 节（PDF 第 59--72 页）与第 7 章 7.2--7.4 节（PDF 第 140--165 页）以 Newton--Raphson 法、Fisher 得分法与 IRLS 求解 GLM 及 logistic 回归的极大似然估计；《生存分析译注》第 3 章 IV、IX 节（PDF 第 87、98 页）与第 7 章 X 节（PDF 第 225 页）涵盖 Cox 偏似然与参数生存模型似然的数值极大化；《统计学习要素（ESL）译注版》卷一 3.4 节（PDF 第 72 页起）利用 $\ell^1$/$\ell^2$ 凸单位球刻画 lasso 与岭回归，4.4 节（PDF 第 159 页起）用 Newton--Raphson 与二次近似拟合 logistic 回归，卷三 12.2--12.3 节（PDF 第 5--26 页）与配套译读 CS229 第 5--6 章（PDF 第 41 页起）处理支持向量机凸二次规划；《因果推断译注版》卷二 12.2 节（PDF 第 16 页）与 15.2 节（PDF 第 66 页）用 logistic 回归估计逆概率权重与倾向评分；Bishop《深度学习：基础与概念》6.4 节（第 6 章印刷页第 149--177 页）与 7.2--7.3 节（第 7--8 章印刷页第 181--217 页）、Prince《理解深度学习》第 5 章（第 3--5 章印刷页第 24--73 页）与 6.1--6.2 节（第 6--7 章印刷页第 74--113 页）讨论负对数似然损失与非凸优化中的局部极小值。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 21 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 21 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录该讲）。
+\end{guidebox}
+
+% @fix: 删去中译本重复残余译文“经常存在着”（原印“经常存在着对向量 $\vect{x}$ 通常会有约束条件：”，英文原文：“There will often be constraints on the vectors $\vect{x}$ :”；系“经常存在着”与“通常会有”两稿杂糅漏删）
+本节集中于多元函数 $F(\vect{x}) = F(x_1, \dots, x_n)$ 的最小化问题上。对向量 $\vect{x}$ 通常会有约束条件：
+\begin{itemize}[leftmargin=7.5em,labelwidth=5.5em,labelsep=0.8em,align=left,itemsep=2pt,topsep=4pt]
+  \item[线性约束] \makebox[10.5em][l]{$\mat{A}\vect{x} = \vect{b}$}（$\vect{x}$ 的集合是凸的）
+  \item[不等式约束] \makebox[10.5em][l]{$\vect{x} \ge \mathbf{0}$}（$\vect{x}$ 的集合是凸的）
+  % @fix: 原译“正数约束”→“整数约束”（英文原文：“Integer constraints”；中译本形音误印为“正数约束”，与“每个 $x_i$ 是 0 或 1”矛盾）
+  \item[整数约束] \makebox[10.5em][l]{每个 $x_i$ 是 0 或 1}（$\vect{x}$ 的集合是非凸的）\yizhu{中译本此处将“整数约束”误印作“正数约束”，与“每个 $x_i$ 是 0 或 1”矛盾，据英文原书“Integer constraints”改。}
+\end{itemize}
+
+% @fix: 原译“找到最小化 $\vect{x}$ 的算法”→“找到使函数最小化的 $\vect{x}$ 的算法”（英文原文：“the algorithms to find the minimizing $\vect{x}$”；原译误将定语 minimizing 译作动宾“最小化 $\vect{x}$”）
+对问题的描述可以无结构化或高度结构化的。这决定了找到使函数最小化的 $\vect{x}$ 的算法可以从非常一般到非常特殊。下面是几个例子：
+\begin{itemize}[leftmargin=6.5em,labelwidth=4.5em,labelsep=0.8em,align=left,itemsep=2pt,topsep=4pt]
+  \item[\textbf{无结构化}] 对 $\mathbf{R}^n$ 的子集 $K$ 中的向量 $\vect{x}$ 最小化 $F(\vect{x})$
+  \item[\textbf{结构化}] 最小化二次成本 $F(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$，约束是 $\mat{A}\vect{x} = \vect{b}$
+  \item[] 最小化线性成本 $F(\vect{x}) = \vect{c}^\T \vect{x}$，约束是 $\mat{A}\vect{x} = \vect{b}$ 和 $\vect{x} \ge \mathbf{0}$
+  \item[] 二进制约束下的最小化：每个 $x_i$ 是 0 或 1
+\end{itemize}
+
+在深入讨论这些问题时，我们不能忽视\term{凸性}{convexity}的关键性作用。我们希望函数 $F(\vect{x})$ 是凸的，约束集 $K$ 也是凸的。在最优化理论中不得不面对没有线性性的情况，在线性性消失时凸性起关键作用。下面是对函数 $F(\vect{x})$ 与约束集 $K$ 的凸性：
+
+\begin{keybox}
+\begin{itemize}[leftmargin=7.5em,labelwidth=6.8em,labelsep=0.7em,align=left,itemsep=3pt,topsep=2pt]
+  \item[\textbf{$K$ 是凸集}] 若 $\vect{x}$ 和 $\vect{y}$ 在 $K$ 中，则 $\vect{x}$ 到 $\vect{y}$ 的线段也在 $K$ 中
+  \item[\textbf{$F$ 是凸函数}] $F$ 的图及其上方的点的集合是凸的
+  \item[\textbf{$F$ 是光滑且凸的}] $F(\vect{x}) \ge F(\vect{y}) + (\nabla F(\vect{y}), \vect{x} - \vect{y})$
+\end{itemize}
+\end{keybox}
+
+上面最后这个不等式说明凸函数 $F$ 的图保持在其切线的上方。
+
+\begin{supnote}[补充理解：一阶切平面不等式与驻点的全局最优性]
+框内内积记号 $(\nabla F(\vect{y}), \vect{x} - \vect{y})$ 即向量点积 $\nabla F(\vect{y})^\T (\vect{x} - \vect{y})$，不等式右端 $F(\vect{y}) + \nabla F(\vect{y})^\T (\vect{x} - \vect{y})$ 是 $F$ 在 $\vect{y}$ 处的一阶切平面（一维情形即切线）近似。当 $\vect{y}$ 为无约束驻点（$\nabla F(\vect{y}) = \mathbf{0}$）时，右端简化为 $F(\vect{y})$，即得 $F(\vect{x}) \ge F(\vect{y})$ 对一切 $\vect{x}$ 成立，说明光滑凸函数的任意驻点必为全局最小值点。
+\end{supnote}
+
+平面上的一个三角形是 $\mathbf{R}^2$ 中的凸集，那么两个三角形的并集是什么样的？如图 6.1 所示。目前我只能看到两种使并集为凸集的方法：
+\begin{enumerate}[label={(\arabic*)},leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 一个三角形包含了另一个三角形，其并集是一个更大的三角形。
+  \item 它们共用一条完整的边，同时它们的并集没有指向内部的角。
+\end{enumerate}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.82]{fig6_1}   % crop: en-p340 0.100 0.721 0.850 0.860
+  \caption*{图 6.1\quad $\mathbf{R}^2$ 中的两个凸集与两个非凸集（在点 $P$ 处指向内部）}
+\end{figure}
+
+对函数 $F$ 存在一种直接定义凸性的方法。观察在 $\vect{x}$ 与 $\vect{y}$ 之间的所有点 $p\vect{x} + (1 - p)\vect{y}$。$F$ 的图位于或低于一条直线。
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries $F$ 是凸的}\qquad
+  F(p\vect{x} + (1 - p)\vect{y}) \le pF(\vect{x}) + (1 - p)F(\vect{y}), \quad 0 < p < 1
+  \tag{1}
+\end{equation}
+\end{keybox}
+
+对于\term{严格凸}{strictly convex}函数，上面条件以严格的不等式形式（用“$<$”取代“$\le$”）成立。然后 $F$ 的图严格位于连接点 $(\vect{x}, F(\vect{x}))$ 到点 $(\vect{y}, F(\vect{y}))$ 的弦的下方。
+
+有趣的是，$F$ 的图位于其切线上方，但低于它的弦。
+
+下面是三个凸函数的例子，只有 $F_2$ 是严格凸的：
+\[
+  F_1 = ax + b, \qquad F_2 = x^2\text{（但不是 }-x^2\text{）}, \qquad F_3 = \max(F_1, F_2)
+\]
+
+函数 $F_3$ 的凸性是一种重要的情况，这是线性性失败，而凸性成功的例子！两个或多个线性函数的最大值很少是线性的。但是，两个或多个凸函数 $F_i(\vect{x})$ 的最大值 $F(\vect{x})$ 总是凸的，如图 6.2 所示。对任何 $\vect{x}$ 与 $\vect{y}$ 之间的 $\vect{z} = p\vect{x} + (1 - p)\vect{y}$，每个函数 $F_i$ 都有
+
+\begin{keybox}
+\begin{equation}
+  F_i(\vect{z}) \le pF_i(\vect{x}) + (1 - p)F_i(\vect{y}) \le pF(\vect{x}) + (1 - p)F(\vect{y})
+  \tag{2}
+\end{equation}
+\end{keybox}
+
+这对每个 $i$ 都是正确的。然后 $F(\vect{z}) = \max F_i(\vect{z}) \le pF(\vect{x}) + (1 - p)F(\vect{y})$，满足要求。
+
+\begin{supderiv}[补充推导：凸函数逐点最大值的凸性]
+设 $F(\vect{x}) = \max_i F_i(\vect{x})$，对任意 $\vect{x}, \vect{y}$ 与 $p \in (0, 1)$，记 $\vect{z} = p\vect{x} + (1 - p)\vect{y}$。对每个指标 $i$ 均有：
+\begin{align*}
+  F_i(\vect{z}) &\le pF_i(\vect{x}) + (1 - p)F_i(\vect{y}) \tag*{\small （每个 $F_i$ 均为凸函数）}\\
+  &\le pF(\vect{x}) + (1 - p)F(\vect{y}). \tag*{\small （$F_i \le F$ 且 $p, 1 - p > 0$）}
+\end{align*}
+右端上界与指标 $i$ 无关，对左端取关于 $i$ 的最大值即得 $F(\vect{z}) \le pF(\vect{x}) + (1 - p)F(\vect{y})$，故 $F$ 为凸函数。
+\end{supderiv}
+
+% @fix: 原译“若存在所有低于凸函数 $F$ 的线性函数”→“假设取遍所有低于凸函数 $F$ 的线性函数”（英文原文：“Suppose we have all the linear functions that stay below a convex function $F$.”；原译将“Suppose we have”误译作存在性假设“若存在”）
+任何凸函数集（特别是任何线性函数集）的最大值都是凸的。假设取遍所有低于凸函数 $F$ 的线性函数，则这些函数中的最大值恰好等于 $F$（图 6.2）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.42]{fig6_2}   % crop: en-p341 0.338 0.577 0.615 0.680
+  \caption*{图 6.2\quad 凸函数 $F$ 是其所有切线函数的最大值}
+\end{figure}
+
+一个凸集 $K$ 是所有包含它的半空间的交集，并且任何一族凸集的交集是凸的；但凸集的并集却不总是凸的。
+
+同样，任何一族凸函数的最大值也是凸的，但两个凸函数的最小值通常不是凸的（它可能有一个“双阱”）。
+
+下面两个有关矩阵的结论是基于两个正定矩阵的和是正定矩阵：
+\begin{itemize}[label={},leftmargin=2em,itemsep=2pt,topsep=3pt]
+  \item 正定的 $n \times n$ 矩阵的集合是凸的。
+  \item 半正定的 $n \times n$ 矩阵的集合是凸的。
+\end{itemize}
+\noindent 第一个集合是“开”的，第二个集合是“闭”的（它包含其半正定极限点）。
+
+\begin{supderiv}[补充推导：正定与半正定矩阵集合的凸性]
+设 $\mat{S}_1, \mat{S}_2$ 为 $n \times n$ 对称正定矩阵，$p \in (0, 1)$。对任意非零向量 $\vect{x} \in \mathbf{R}^n$：
+\begin{align*}
+  \vect{x}^\T \bigl(p\mat{S}_1 + (1 - p)\mat{S}_2\bigr) \vect{x}
+  &= p\,\vect{x}^\T \mat{S}_1 \vect{x} + (1 - p)\,\vect{x}^\T \mat{S}_2 \vect{x} \tag*{\small （二次型线性展开）}\\
+  &> 0, \tag*{\small （$p, 1 - p > 0$ 且两二次型均严格为正）}
+\end{align*}
+同时 $p\mat{S}_1 + (1 - p)\mat{S}_2$ 保持对称，故其仍正定。将严格不等号改为“$\ge 0$”，即得半正定矩阵集合的凸性；统计中两协方差矩阵的凸组合仍为合法协方差矩阵，正基于此。
+\end{supderiv}
+
+\subsection*{二阶导数矩阵}
+
+对一个普通函数 $f(x)$，若有 $\mathrm{d}^2 f/\mathrm{d}x^2 \ge 0$，则其是凸的。其原因为斜率 $\mathrm{d}f/\mathrm{d}x$ 是不断增加的，其曲线向上弯（就像抛物线 $f = x^2$，其二阶导数等于 2）。推广到 $n$ 个变量，涉及二阶导数的 $n \times n$ 矩阵 $\mat{H}(\vect{x})$。若 $F(\vect{x})$ 是一个光滑函数，则存在一个几乎完美的凸性测试：
+
+% @fix: 原译“都是正定的”→“都是半正定的”（英文原文：“positive semidefinite at all $x$”；漏译“半”字致凸性充要条件错误，与同框末句及下文线性函数 $\mat{H} = \mathbf{0}$ 矛盾）
+\begin{keybox}
+$F(x_1, \dots, x_n)$ 是凸的，当且仅当其二阶导数矩阵 $\mat{H}(\vect{x})$ 对所有的 $\vect{x}$ 都是半正定的\yizhu{中译本此处漏译“半”字，印作“都是正定的”，据英文原书“positive semidefinite at all $\vect{x}$”改。}。因为 $\partial^2 F/\partial x_i \partial x_j = \partial^2 F/\partial x_j \partial x_i$，所以这个\term{Hessian 矩阵}{Hessian matrix}是对称的。如果 $\mat{H}(\vect{x})$ 对所有的 $\vect{x}$ 都是正定的，那么函数 $F$ 是严格凸的。
+\[
+  \mat{H}(\vect{x}) =
+  \begin{bmatrix}
+    \partial^2 F / \partial x_1^2 & \partial^2 F / \partial x_1 \partial x_2 & \cdots \\
+    \partial^2 F / \partial x_2 \partial x_1 & \partial^2 F / \partial x_2^2 & \cdots \\
+    \vdots & \vdots & \ddots
+  \end{bmatrix},
+  \qquad
+  H_{ij} = \frac{\partial^2 F}{\partial x_i \partial x_j} = H_{ji}
+\]
+\end{keybox}
+
+\begin{supnote}[补充理解：Hessian 判据为何“几乎完美”]
+对二阶连续可微函数，“$\mat{H}(\vect{x})$ 处处半正定”与“$F$ 为凸函数”互为充要条件；但“$\mat{H}(\vect{x})$ 处处正定”只是严格凸的充分条件，而非必要条件。例如 $f(x) = x^4$ 是严格凸函数，但在 $x = 0$ 处有 $f''(0) = 0$。在统计推断中，负对数似然的 Hessian 矩阵即观测信息矩阵，其处处正定可保证极大似然估计唯一。
+\end{supnote}
+
+线性函数 $F = \vect{c}^\T \vect{x}$ 是凸的（并非严格凸），在其图上方是个半空间（平坦的边界），其二阶导数矩阵 $\mat{H} = \mathbf{0}$（非常的半正定）。
+
+二次函数 $F = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$ 的梯度是 $\mat{S}\vect{x}$。其对称的二阶导数矩阵是 $\mat{S}$。当 $\mat{S}$ 是正定矩阵时，它的图是一个碗状，这个函数 $F$ 是严格凸的。
+
+\begin{supderiv}[补充推导：对称二次型的梯度与 Hessian 矩阵]
+将 $F(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x} = \frac{1}{2}\sum_{i=1}^{n}\sum_{j=1}^{n} S_{ij} x_i x_j$（其中 $S_{ij} = S_{ji}$）对第 $k$ 个分量 $x_k$ 求偏导，按 $i = k$ 与 $j = k$ 拆项（$i = j = k$ 项导数为 $2S_{kk}x_k$）：
+\begin{align*}
+  \frac{\partial F}{\partial x_k}
+  &= \frac{1}{2}\sum_{j=1}^{n} S_{kj} x_j + \frac{1}{2}\sum_{i=1}^{n} S_{ik} x_i \tag*{\small （乘积求导法则）}\\
+  &= \frac{1}{2}\sum_{j=1}^{n} (S_{kj} + S_{jk}) x_j = \sum_{j=1}^{n} S_{kj} x_j = (\mat{S}\vect{x})_k \tag*{\small （利用对称性 $S_{jk} = S_{kj}$）}\\
+  H_{k\ell} &= \frac{\partial^2 F}{\partial x_k \partial x_\ell} = \frac{\partial (\mat{S}\vect{x})_k}{\partial x_\ell} = S_{k\ell}. \tag*{\small （再对 $x_\ell$ 求偏导）}
+\end{align*}
+写回向量与矩阵形式即得 $\nabla F(\vect{x}) = \mat{S}\vect{x}$ 与 $\mat{H}(\vect{x}) = \mat{S}$。若 $\mat{S}$ 不对称，则 $\nabla F(\vect{x}) = \frac{1}{2}(\mat{S} + \mat{S}^\T)\vect{x}$。
+\end{supderiv}
+
+% @term: 原译局部最小值→局部极小值
+\subsection*{凸性防止产生两个局部极小值}
+
+% @fix: 删去中译本末句重复残余译文“，$F$ 在一个未知数目的 $K$ 中的分立点上有最小值”（英文原文：“Convexity avoids the truly dangerous situation when $F$ has its minimum value at an unknown number of separate points in $K$.”；系同一从句两稿并存且位于逗号后与前文“避免了”语义相悖）
+下面我们最小化定义在凸集 $K$ 中的凸函数 $F(\vect{x})$。双凸性有益的效应是不存在两个孤立的解。若 $\vect{x}$ 和 $\vect{y}$ 在 $K$，并且它们给出了同样的最小值，则在连接它们的直线上的所有点 $\vect{z}$ 也在 $K$ 中并且给出了相同的最小值。凸性避免了 $F$ 在 $K$ 中个数未知的单独点处具有最小值这一真正危险的情形\yizhu{中译本此处在“情形”后多印“，$F$ 在一个未知数目的 $K$ 中的分立点上有最小值”，系同一从句重复漏删的残余稿且与前文“避免了”相悖，据英文原书删去。}。
+
+\begin{supderiv}[补充推导：“双凸性”的含义与最小值点集合的凸性]
+此处“双凸性”指目标函数 $F$ 与约束集 $K$ 同时为凸（区别于多元优化中的双凸函数 biconvexity）。设 $\vect{x}, \vect{y} \in K$ 均达到全局最小值 $F_{\min}$，对任意 $p \in (0, 1)$ 令 $\vect{z} = p\vect{x} + (1 - p)\vect{y}$：
+\begin{align*}
+  \vect{z} &\in K \tag*{\small （约束集 $K$ 为凸集）}\\
+  F_{\min} \le F(\vect{z}) &\le pF(\vect{x}) + (1 - p)F(\vect{y}) = F_{\min}. \tag*{\small （$F_{\min}$ 为最小值且 $F$ 为凸函数）}
+\end{align*}
+故 $F(\vect{z}) = F_{\min}$，整条线段均为最小值点。若 $\vect{x}$ 为局部极小值点而存在 $\vect{y} \in K$ 使 $F(\vect{y}) < F(\vect{x})$，则当 $p \to 1^-$ 时 $\vect{z}$ 趋近 $\vect{x}$ 且满足 $F(\vect{z}) < F(\vect{x})$，与局部极小矛盾，故凸问题不存在非全局的局部极小值。
+\end{supderiv}
+
+对于只有一个变量 $x$ 的普通函数 $F(x)$，凸性的贡献是清楚的。在 $x$、$y$ 和 $z$ 处有最小值的非凸函数的图如下：
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.58]{s6_1-a1}   % crop: en-p342 0.238 0.638 0.747 0.753
+\end{figure}
+
+$F$ 不是凸的，它在拐点 $i$ 之后是凹的，$\partial^2 F/\partial x^2$ 变负。并且 $F$ 的定义域不是一个凸集 $K$（因为 $x$ 和 $y$ 之间存在间隙）。为了解决这两个问题，可以用一条直线连接 $x$ 和 $y$，并在 $i$ 点终止图像。
+
+% @fix: 原译“为了一个具有多个解的凸问题，这些解之间的间隔必须填满其他的解。”→“一个凸问题要具有多个解 $\vect{x}$ 和 $\vect{y}$，它们之间的区间必须填满解。”（英文原文：“For a convex problem to have multiple solutions $\vect{x}$ and $\vect{y}$, the interval between them must be filled with solutions.”；原译误将不定式结构“For ... to have”译作缺谓语的“为了……”，且漏译 $\vect{x}$、$\vect{y}$ 并将 interval 误译为“间隔”）
+一个凸问题要具有多个解 $\vect{x}$ 和 $\vect{y}$，它们之间的区间必须填满解。从来不存在两个孤立的最小值，通常只是单一的点。在凸问题中的最小值点 $\vect{x}$ 的集合是凸集。
+
+\begin{supfig}{严格凸函数与非凸双阱函数的几何判据对比}
+\supgraphic[0.92]{S08-1.pdf}
+左图以 Bernoulli 负对数似然形式 $F(x) = \log(1 + \mathrm{e}^x) - 0.35x$ 为例，曲线恒位于切线上方、弦的下方，二阶导数处处为正，存在唯一全局最小值 $x^*$；右图展示非凸双阱函数 $G(x)$，两拐点间阴影区间满足 $G''(x) < 0$（局部下凹），导致出现互不相连的全局最小点与次优局部极小点。
+\end{supfig}
+
+CVX 系统为规范凸规划提供 MATLAB 软件。用户可选择最小二乘法、线性规划与二次规划等（见 \texttt{cvxr.com/cvx}）。
+
+\subsection*{$\vect{x}$ 的 $\ell^1$、$\ell^2$ 和 $\ell^\infty$ 范数}
+
+% @term: 原译三角形不等式→三角不等式
+范数 $F(\vect{x}) = \|\vect{x}\|$ 是 $\vect{x}$ 的凸函数。单位球 $\|\vect{x}\| \le 1$ 是向量 $\vect{x}$ 的凸集 $K$。第一句话实际上就是三角不等式：
+\[
+  \|\vect{x}\|\text{ 的凸性}\qquad \|p\vect{x} + (1 - p)\vect{y}\| \le p\|\vect{x}\| + (1 - p)\|\vect{y}\|
+\]
+
+\begin{supderiv}[补充推导：向量范数的凸性与单位球凸集]
+对任意向量 $\vect{x}, \vect{y}$ 与 $p \in (0, 1)$，结合范数的三角不等式与正齐次性 $\|c\vect{u}\| = |c|\|\vect{u}\|$：
+\begin{align*}
+  \|p\vect{x} + (1 - p)\vect{y}\|
+  &\le \|p\vect{x}\| + \|(1 - p)\vect{y}\| \tag*{\small （三角不等式）}\\
+  &= p\|\vect{x}\| + (1 - p)\|\vect{y}\|. \tag*{\small （正齐次性，因 $p, 1 - p > 0$）}
+\end{align*}
+若 $\vect{x}, \vect{y}$ 属于单位球 $K = \{\vect{v} : \|\vect{v}\| \le 1\}$，则右端 $\le p \cdot 1 + (1 - p) \cdot 1 = 1$，故 $p\vect{x} + (1 - p)\vect{y} \in K$，单位球是凸集（lasso 的 $\ell^1$ 球与岭回归的 $\ell^2$ 球均属此类）。
+\end{supderiv}
+存在 3 个常用的向量范数：$\ell^1$、$\ell^2$、$\ell^\infty$ 范数。在 $\mathbf{R}^2$ 中画出单位球 $\|\vect{x}\| \le 1$（图 6.3）：
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.82]{fig6_3}   % crop: en-p343 0.138 0.236 0.862 0.402
+  \caption*{图 6.3\quad 对所有的范数，凸“单位球” $\|\vect{x}\| \le 1$，中心位于 $\vect{x} = \mathbf{0}$}
+\end{figure}
+
+\subsection*{Newton 法}
+
+寻求在点 $\vect{x}^*$ 处 $F(\vect{x})$ 有最小值，且梯度 $\nabla F(\vect{x}^*)$ 是零向量。假设已经抵达了邻近的点 $\vect{x}_k$。我们的目标是移到新的点 $\vect{x}_{k+1}$，它比 $\vect{x}_k$ 更接近于 $\vect{x}^* = \argmin F(\vect{x})$。那么如何采用合适的步长 $\vect{x}_{k+1} - \vect{x}_k$ 来达到新的点 $\vect{x}_{k+1}$？
+
+微积分提供了一个答案。在点 $\vect{x}_k$ 附近，梯度 $\nabla F$ 经常能用它的一阶导数（即 $F(\vect{x})$ 的二阶导数）很好地估计出来。二阶导数 $\partial^2 F/\partial x_i \partial x_j$ 在 Hessian 矩阵 $\mat{H}$ 中：
+\begin{equation}
+  \nabla F(\vect{x}_{k+1}) \approx \nabla F(\vect{x}_k) + \mat{H}(\vect{x}_k)(\vect{x}_{k+1} - \vect{x}_k)
+  \tag{3}
+\end{equation}
+
+我们希望等式左边为零。因此，对 $\vect{x}_{k+1}$ 的自然选择是右边为零；有 $n$ 个线性方程来解 $\Delta\vect{x}_k = \vect{x}_{k+1} - \vect{x}_k$：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries Newton 法}\qquad
+  \mat{H}(\vect{x}_k)(\Delta\vect{x}_k) = -\nabla F(\vect{x}_k), \quad
+  \vect{x}_{k+1} = \vect{x}_k + \Delta\vect{x}_k
+  \tag{4}
+\end{equation}
+\end{keybox}
+
+Newton 法也提供了使一个二次函数最小化的公式，这个二次函数是由点 $\vect{x}_k$ 处的 $F$ 及其导数 $\nabla F$ 和二阶导数 $\mat{H}$ 三者建立起来的：
+\begin{equation}
+  \vect{x}_{k+1}\text{ 最小化 }
+  F(\vect{x}_k) + \nabla F(\vect{x}_k)^\T (\vect{x} - \vect{x}_k)
+  + \frac{1}{2}(\vect{x} - \vect{x}_k)^\T \mat{H}(\vect{x}_k)(\vect{x} - \vect{x}_k)
+  \tag{5}
+\end{equation}
+
+\begin{supderiv}[补充推导：二次 Taylor 模型最小化与 Newton 步长的等价性]
+令 $\Delta\vect{x} = \vect{x} - \vect{x}_k$，式 (5) 的二次 Taylor 近似模型记为 $q_k(\Delta\vect{x}) = F(\vect{x}_k) + \nabla F(\vect{x}_k)^\T \Delta\vect{x} + \frac{1}{2}\Delta\vect{x}^\T \mat{H}(\vect{x}_k)\Delta\vect{x}$。利用对称二次型求导结论关于 $\Delta\vect{x}$ 求梯度并令其为零：
+\begin{align*}
+  \nabla q_k(\Delta\vect{x})
+  &= \nabla F(\vect{x}_k) + \mat{H}(\vect{x}_k)\Delta\vect{x} = \mathbf{0} \tag*{\small （$\mat{H}(\vect{x}_k)$ 对称，一阶必要条件）}\\
+  \mat{H}(\vect{x}_k)\Delta\vect{x}_k &= -\nabla F(\vect{x}_k). \tag*{\small （移项即得式 (4) 的 Newton 方程）}
+\end{align*}
+当 $\mat{H}(\vect{x}_k)$ 正定时，$q_k$ 的 Hessian 矩阵恒为 $\mat{H}(\vect{x}_k) \succ \mathbf{0}$，故 $q_k$ 严格凸，所得 $\vect{x}_{k+1} = \vect{x}_k + \Delta\vect{x}_k$ 为 $q_k$ 的唯一全局最小值点。
+\end{supderiv}
+
+Newton 法是二阶的，它采用了二阶导数（在 $\mat{H}$ 中）。在新的点 $\vect{x}_{k+1}$ 处依然存在误差，但这个误% （跨页接下片 p.275 开头：“差与 $\vect{x}_k$ 处误差的平方成正比：”）

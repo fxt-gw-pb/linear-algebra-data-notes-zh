@@ -1,0 +1,521 @@
+\strangsec{1.7}{对称正定矩阵}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section I.7）：}先证对称矩阵（及复 Hermite 矩阵）具有实特征值与正交特征向量，确立谱定理 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$；再以能量 $\vect{x}^\T\mat{S}\vect{x} > 0$ 为枢纽，贯通正定矩阵的五种等价判别法（正特征值、正能量、$\mat{S} = \mat{A}^\T\mat{A}$ 且 $\mat{A}$ 列线性无关、正顺序主子式、正主元）与 Cholesky 分解；最后将其联结至多元极小值（Hessian 矩阵）与主轴椭圆几何。与统计记号的对应：本节 $\mat{S}$ 表一般对称矩阵（1.9 节另表样本协方差矩阵），统计中常对应协方差矩阵 $\mat{\Sigma}$、精度矩阵 $\mat{\Sigma}^{-1}$、$\mat{X}^\T\mat{X}$ 或 Fisher 信息矩阵 $\mat{X}^\T\mat{W}\mat{X}$；本节 $\mat{S} = \mat{A}^\T\mat{A}$ 的 $\mat{A}$ 指平方根或 Cholesky 因子，区别于回归设计矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 1 章 1.5 节（第 1 章 PDF 第 5--20 页）与第 4 章 4.3 节（第 4 章 PDF 第 59--72 页）分别涉及正态二次型与期望信息矩阵正定性，卷三 Fitzmaurice 第 7 章 7.4 节（第 7 章 PDF 第 136--154 页）与第 10 章 10.1--10.3 节（第 10 章 PDF 第 213--230 页）用于纵向协方差建模与 Cholesky 变换残差；《统计学习要素（ESL）译注版》卷一 3.4 节（PDF 第 72 页起）、4.3--4.4 节（PDF 第 147、159 页起）及卷三 12.3 节、CS229 5.4 节、14.5 节（PDF 第 9、41、102 页起）涵盖岭回归、LDA/logistic 回归 Hessian、半正定核矩阵与主成分主轴；《生存分析译注》第 3 章 IV、IX 节（PDF 第 87、98 页）用于 Cox 偏似然信息矩阵；Bishop《深度学习：基础与概念》7.2--7.3 节（第 7--8 章印刷第 181--217 页）与 Prince《理解深度学习》6.1--6.4 节（第 6--7 章印刷第 74--113 页）联系曲率、鞍点与梯度下降。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 5 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 5 集；人工精译版 \texttt{BV1vosD6YExr} 已收录本讲）。
+\end{guidebox}
+
+对称矩阵 $\mat{S} = \mat{S}^\T$ 值得高度重视。由它们的特征值和特征向量，可知它们为什么如此特别：
+
+(1) 对称矩阵 $\mat{S}$ 的所有 $n$ 个 $\lambda$ 特征值都是实数。
+
+(2) $n$ 个特征向量 $\vect{q}$ 能够被选为正交的（互相垂直）。
+
+% @term: 原译单位正交→标准正交（本段两处）
+单位矩阵 $\mat{S} = \mat{I}$ 是一个极端的例子，其所有的特征值 $\lambda = 1$，每个非零的向量 $\vect{x}$ 是一个特征向量：$\mat{I}\vect{x} = 1\vect{x}$。这说明了在上面的性质 (2) 中写为“能够被选为”的原因。因为有像 $\lambda_1 = \lambda_2 = 1$ 这样的重特征值，可选取特征向量。能将它们选成相互正交的，同时能将它们缩放成为单位向量（长度为 1）。从而特征向量 $\vect{q}_1, \vect{q}_2, \dots, \vect{q}_n$ 是正交的，且是标准正交的。$\mat{S}$ 的特征向量矩阵满足 $\mat{Q}^\T \mat{Q} = \mat{I}$：$\mat{Q}$ 中的各列是标准正交的。
+\[
+  \vect{q}_i^\T \vect{q}_j =
+  \begin{cases}
+    0, & i \neq j \\
+    1, & i = j
+  \end{cases}
+  \quad\longrightarrow\quad
+  \begin{bmatrix}
+    \vect{q}_1^\T \\
+    \vdots \\
+    \vect{q}_n^\T
+  \end{bmatrix}
+  \begin{bmatrix}
+    \ & \ & \ \\
+    \vect{q}_1 & \cdots & \vect{q}_n \\
+    \ & \ & \
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & 0 & \cdot & 0 \\
+    0 & 1 & 0 & \cdot \\
+    \cdot & 0 & 1 & 0 \\
+    0 & \cdot & 0 & 1
+  \end{bmatrix}
+\]
+
+% @term: 原译单位正交→标准正交
+将 $\mat{S}$ 的特征向量矩阵记为 $\mat{Q}$ 而不是 $\mat{X}$，是为了强调这些特征向量是标准正交的：$\mat{Q}^\T \mat{Q} = \mat{I}$，$\mat{Q}^\T = \mat{Q}^{-1}$。这个特征向量矩阵是一个正交矩阵。通常的 $\mat{A} = \mat{X}\mat{\Lambda}\mat{X}^{-1}$ 现在变成 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$：
+
+\begin{keybox}
+  \centering
+  \textbf{谱定理}\qquad 每个实的对称矩阵具有形式 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$
+\end{keybox}
+
+每个具有这种形式的矩阵是对称的：转置 $\mat{Q}\mat{\Lambda}\mat{Q}^\T$ 得到 $\mat{Q}^{\T\T}\mat{\Lambda}^\T\mat{Q}^\T = \mat{Q}\mat{\Lambda}\mat{Q}^\T$。
+
+\subsection*{快速证明：正交特征向量和实特征值}
+
+首先假设 $\mat{S}\vect{x} = \lambda\vect{x}$，$\mat{S}\vect{y} = 0\vect{y}$，即这个对称矩阵 $\mat{S}$ 有一个非零的特征值 $\lambda$，一个零特征值。于是 $\vect{y}$ 在 $\mat{S}$ 的零空间中，$\vect{x}$ 在 $\mat{S}$ 的列空间中（$\vect{x} = \mat{S}\vect{x}/\lambda$ 是 $\mat{S}$ 的列的组合）。但是 $\mat{S}$ 是对称的：列空间 $=$ 行空间。因为行空间与零空间总是正交的，这样就证明了 $\vect{x}$ 是正交于 $\vect{y}$ 的。
+
+当第二个特征值不等于零时，有 $\mat{S}\vect{y} = \alpha\vect{y}$。对这种情况，考虑矩阵 $\mat{S} - \alpha\mat{I}$。于是，有 $(\mat{S} - \alpha\mat{I})\vect{y} = 0\vect{y}$，$(\mat{S} - \alpha\mat{I})\vect{x} = (\lambda - \alpha)\vect{x}$，其中 $\lambda - \alpha \neq 0$。现在 $\vect{y}$ 在 $\mat{S} - \alpha\mat{I}$ 的零空间中，而 $\vect{x}$ 在它的列空间（$=$ 行空间）中。因此，$\vect{y}^\T \vect{x} = 0$：若特征值 $\lambda \neq \alpha$ 不同，则相应的特征向量正交。
+
+以上假设了实特征值和实特征向量。为了证明这一点，用复共轭向量 $\bar{\vect{x}}^\T$（每个 $\mathrm{i}$ 换成 $-\mathrm{i}$）乘以 $\mat{S}\vect{x} = \lambda\vect{x}$，从而有 $\bar{\vect{x}}^\T \mat{S}\vect{x} = \lambda\bar{\vect{x}}^\T \vect{x}$。若证得 $\bar{\vect{x}}^\T \vect{x}$ 与 $\bar{\vect{x}}^\T \mat{S}\vect{x}$ 是实的，就知道 $\lambda$ 是实数。
+\[
+  \bar{\vect{x}}^\T \vect{x} = \bar{x}_1 x_1 + \cdots + \bar{x}_n x_n\text{，}\quad \text{每个 } \bar{x}_k x_k = (a - \mathrm{i}b)(a + \mathrm{i}b) = a^2 + b^2\text{（实数）}
+\]
+
+$\bar{\vect{x}}^\T \mat{S}\vect{x} = S_{11}\bar{x}_1 x_1 + S_{12}(\bar{x}_1 x_2 + x_1\bar{x}_2) + \cdots$ 也是实数：这是因为 $\bar{x}_1 x_1$ 同样是实数，且 $\bar{x}_1 x_2 + x_1\bar{x}_2 = (a - \mathrm{i}b)(c + \mathrm{i}d) + (a + \mathrm{i}b)(c - \mathrm{i}d) = 2ac + 2bd$ 也为实数。
+
+由于 $\bar{\vect{x}}^\T \vect{x} > 0$，比值 $\lambda$ 是实数。因此 $(\mat{S} - \lambda\mat{I})\vect{x} = \vect{0}$ 得到了一个实的特征向量。
+
+有关复矩阵的评论：将 $\mat{S}\vect{x} = \lambda\vect{x}$ 转置，并且取复共轭，得到 $\bar{\vect{x}}^\T \bar{\mat{S}}^\T = \bar{\lambda}\bar{\vect{x}}^\T$。对我们的实对称矩阵，$\bar{\mat{S}}^\T$ 正是 $\mat{S}$。这是一个双步操作，转置与取共轭，借此可重新返回得到 $\mat{S}$。因为证明只需要 $\bar{\mat{S}}^\T = \mat{S}$，这样也就适用于复矩阵：当 $\bar{\mat{S}}^\T = \mat{S}$ 时，$\mat{S}$ 的所有特征值是实数。
+
+\begin{supderiv}[补充推导：实对称与复 Hermite 矩阵的特征值为实数]
+设 $\bar{\mat{S}}^\T = \mat{S}$（实对称矩阵 $\mat{S}^\T = \mat{S}$ 为特例），且 $\mat{S}\vect{x} = \lambda\vect{x}$（$\vect{x} \neq \mathbf{0}$）：
+\begin{align*}
+  \bar{\vect{x}}^\T \mat{S}\vect{x}
+  &= \bar{\vect{x}}^\T (\lambda\vect{x}) = \lambda(\bar{\vect{x}}^\T \vect{x})
+    \tag*{\small （由 $\mat{S}\vect{x} = \lambda\vect{x}$ 左乘 $\bar{\vect{x}}^\T$）}\\
+  \bar{\vect{x}}^\T \bar{\mat{S}}^\T
+  &= \bar{\lambda}\bar{\vect{x}}^\T
+    \tag*{\small （对特征方程取转置与复共轭）}\\
+  \bar{\vect{x}}^\T \mat{S}\vect{x}
+  &= \bar{\vect{x}}^\T \bar{\mat{S}}^\T \vect{x} = \bar{\lambda}(\bar{\vect{x}}^\T \vect{x})
+    \tag*{\small （代入 $\bar{\mat{S}}^\T = \mat{S}$ 并右乘 $\vect{x}$）}\\
+  (\lambda - \bar{\lambda})(\bar{\vect{x}}^\T \vect{x})
+  &= 0 \implies \bar{\lambda} = \lambda \in \mathbf{R}.
+    \tag*{\small （$\vect{x} \neq \mathbf{0}$ 时 $\bar{\vect{x}}^\T \vect{x} = \sum_k |x_k|^2 > 0$）}
+\end{align*}
+对实对称矩阵亦可逐项核对：因 $S_{ij} = S_{ji}$，所有非对角成对项 $S_{ij}(\bar{x}_i x_j + x_i\bar{x}_j) = 2S_{ij}\operatorname{Re}(\bar{x}_i x_j)$ 均为实数，故 $\lambda = (\bar{\vect{x}}^\T \mat{S}\vect{x})/(\bar{\vect{x}}^\T \vect{x}) \in \mathbf{R}$。
+\end{supderiv}
+\[
+  \text{\bfseries 复矩阵的例子}\qquad
+  \mat{S} =
+  \begin{bmatrix}
+    2 & 3 - 3\mathrm{i} \\
+    3 + 3\mathrm{i} & 5
+  \end{bmatrix}
+  = \bar{\mat{S}}^\T
+  \quad\text{有实特征值 } 8 \text{ 和 } -1
+\]
+
+关键的一步是 $\overline{3 + 3\mathrm{i}} = 3 - 3\mathrm{i}$。这个矩阵的行列式是 $(2)(5) - (3 + 3\mathrm{i})(3 - 3\mathrm{i}) = 10 - 18 = -8$。它的特征向量是 $\vect{x}_1 = (1, 1 + \mathrm{i})$，$\vect{x}_2 = (1 - \mathrm{i}, -1)$。将复内积调整到 $\bar{\vect{x}}_1^\T \vect{x}_2$，这两个向量就是正交的。这对于复向量是一个正确的内积公式，而且这样的运算得到了 $\bar{\vect{x}}_1^\T \vect{x}_2 = 0$：
+\[
+  \text{将 }\vect{x}_1^\T \vect{x}_2 =
+  \begin{bmatrix} 1 & 1 + \mathrm{i} \end{bmatrix}
+  \begin{bmatrix} 1 - \mathrm{i} \\ -1 \end{bmatrix}
+  = -2\mathrm{i}
+  \quad\text{改成}\quad
+  \bar{\vect{x}}_1^\T \vect{x}_2 =
+  \begin{bmatrix} 1 & 1 - \mathrm{i} \end{bmatrix}
+  \begin{bmatrix} 1 - \mathrm{i} \\ -1 \end{bmatrix}
+  = 0
+\]
+
+MATLAB、Julia 等应用程序（数学包）就做对了：在进行转置操作时，向量 $\vect{x}'$ 与矩阵 $\mat{A}'$ 会自动被取共轭值。每个 $\mathrm{i}$ 被改成 $-\mathrm{i}$。于是，$\vect{x}'$ 是 $\bar{\vect{x}}^\T$，$\mat{A}'$ 是 $\bar{\mat{A}}^\T$。另一个经常被用到的，等同于 $\bar{\vect{x}}^\T$ 和 $\bar{\mat{A}}^\T$ 的符号是一个星号：$\vect{x}^*$，$\mat{A}^*$。
+
+\subsection*{正定矩阵}
+
+实对称矩阵 $\mat{S} = \mat{S}^\T$ 的所有特征值是实数。这些对称矩阵中的一部分（并非全部）还有更有用的性质：使得它们成为应用数学的核心。这个重要性质是：
+
+\begin{keybox}
+  \centering
+  \textbf{判别法 1}\qquad 正定矩阵的全部特征值都为正
+\end{keybox}
+
+希望不需要计算特征值 $\lambda$，就可以知道这些特征值是正的。在给出这些例子后，可以看到对正定矩阵的另外 4 种判别法。
+
+\begin{enumerate}[label=\textbf{\arabic*.},leftmargin=2em,itemsep=6pt,topsep=4pt]
+  \item $\mat{S} = \begin{bmatrix} 2 & 0 \\ 0 & 6 \end{bmatrix}$ 是正定的，其特征值 $2$ 和 $6$ 都是正的。
+  \item 若 $\mat{Q}^\T = \mat{Q}^{-1}$，$\mat{S} = \mat{Q}\begin{bmatrix} 2 & 0 \\ 0 & 6 \end{bmatrix}\mat{Q}^\T$ 是正定的；$\lambda = 2, 6$ 保持不变。
+  \item 若 $\mat{C}$ 是可逆的，$\mat{S} = \mat{C}\begin{bmatrix} 2 & 0 \\ 0 & 6 \end{bmatrix}\mat{C}^\T$ 是正定的（这个结论不是那么显而易见）。
+  % @fix: 原译“只有当”→“当且仅当”（英文原文：“exactly when”，此处为充要条件而非仅必要条件）
+  \item 当且仅当 $a > 0$ 且 $ac > b^2$ 时，$\mat{S} = \begin{bmatrix} a & b \\ b & c \end{bmatrix}$ 是正定的。
+  \item $\mat{S} = \begin{bmatrix} 2 & 0 \\ 0 & 0 \end{bmatrix}$ 仅是半正定的：$\lambda \ge 0$ 而不是 $\lambda > 0$。
+\end{enumerate}
+
+\subsection*{基于能量的定义}
+
+关于正定矩阵的最重要的方法不直接涉及特征值，却是绝妙的验证 $\lambda > 0$ 的手段。这是一个对正定矩阵十分有用的定义：能量判别法（判别法 2）。
+
+% @fix: 原译漏印方程编号 (1)→补标 \tag{1}（英文原文 p.46 标为 (1)，与后文式 (2) 衔接）
+\begin{keybox}
+\begin{equation}
+  \text{若能量 }\vect{x}^\T \mat{S}\vect{x}\text{ 对所有 }\vect{x} \neq \vect{0}\text{ 的向量都是正的，则 }\mat{S}\text{ 是正定的}
+  \tag{1}
+\end{equation}
+\end{keybox}
+
+当然 $\mat{S} = \mat{I}$ 是正定的：所有的 $\lambda_i = 1$。能量的表达式为 $\vect{x}^\T \mat{I}\vect{x} = \vect{x}^\T \vect{x}$，若 $\vect{x} \neq \vect{0}$，则能量是正的。下面给出 $2 \times 2$ 矩阵的能量，它取决于 $\vect{x} = (x_1, x_2)$。
+
+\begin{keybox}
+\[
+  \text{\bfseries 能量}\qquad
+  \vect{x}^\T \mat{S}\vect{x} =
+  \begin{bmatrix} x_1 & x_2 \end{bmatrix}
+  \begin{bmatrix} 2 & 4 \\ 4 & 9 \end{bmatrix}
+  \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}
+  = 2x_1^2 + 8x_1 x_2 + 9x_2^2
+\]
+\end{keybox}
+
+是否对于每一对 $x_1$ 和 $x_2$，除了 $(x_1, x_2) = (0, 0)$，上面的能量都是正的？是的，这是一个平方项的和：
+\[
+  \vect{x}^\T \mat{S}\vect{x} = 2x_1^2 + 8x_1 x_2 + 9x_2^2 = 2(x_1 + 2x_2)^2 + x_2^2 = \text{正能量}
+\]
+
+将正能量 $\vect{x}^\T \mat{S}\vect{x} > 0$ 与正特征值 $\lambda > 0$ 联系起来：
+\begin{center}
+  \textbf{若 $\mat{S}\vect{x} = \lambda\vect{x}$，则 $\vect{x}^\T \mat{S}\vect{x} = \lambda\vect{x}^\T \vect{x}$。因此 $\lambda > 0$，导致 $\vect{x}^\T \mat{S}\vect{x} > 0$}
+\end{center}
+
+这一条证明仅验证了每个单独的特征向量。但是若每个特征向量有正的能量，则所有的非零向量 $\vect{x}$ 都有正的能量：
+\begin{center}
+  \textbf{若 $\vect{x}^\T \mat{S}\vect{x} > 0$ 对每个 $\mat{S}$ 的特征向量成立，则 $\vect{x}^\T \mat{S}\vect{x} > 0$ 对每一个非零 $\vect{x}$ 也成立。}
+\end{center}
+
+其原因为：每个 $\vect{x}$ 是特征向量的组合 $c_1\vect{x}_1 + c_2\vect{x}_2 + \cdots + c_n\vect{x}_n$。因为 $\mat{S}$ 是对称的，所以这些特征向量可以选择成相互正交。现在要证明：$\vect{x}^\T \mat{S}\vect{x}$ 是互异的特征向量的能量 $\lambda_k \vect{x}_k^\T \vect{x}_k > 0$ 的一个正组合。
+
+若每个 $\lambda_i > 0$，则有
+\begin{align*}
+  \vect{x}^\T \mat{S}\vect{x}
+  &= (c_1\vect{x}_1^\T + \cdots + c_n\vect{x}_n^\T)\mat{S}(c_1\vect{x}_1 + \cdots + c_n\vect{x}_n) \\
+  &= (c_1\vect{x}_1^\T + \cdots + c_n\vect{x}_n^\T)(c_1\lambda_1\vect{x}_1 + \cdots + c_n\lambda_n\vect{x}_n) \\
+  &= c_1^2 \lambda_1 \vect{x}_1^\T \vect{x}_1 + \cdots + c_n^2 \lambda_n \vect{x}_n^\T \vect{x}_n > 0
+\end{align*}
+上面的第 2 行到第 3 行使用了 $\mat{S}$ 的特征向量相互正交的性质：$\vect{x}_i^\T \vect{x}_j = 0$。
+
+下面是能量判别法的一个典型用法，并不要求知道任何特征值或特征向量。
+\begin{center}
+  \textbf{若 $\mat{S}_1$ 与 $\mat{S}_2$ 是对称正定的，则 $\mat{S}_1 + \mat{S}_2$ 也是对称正定的。}
+\end{center}
+\[
+  \text{通过将能量相加证明：}\qquad \vect{x}^\T (\mat{S}_1 + \mat{S}_2)\vect{x} = \vect{x}^\T \mat{S}_1 \vect{x} + \vect{x}^\T \mat{S}_2 \vect{x} > 0 + 0
+\]
+$\mat{S}_1 + \mat{S}_2$ 的特征值与特征向量不是那么容易得到，但能量则可以简单相加。
+
+\begin{supderiv}[补充推导：正交展开的严格正性与合同变换保正定]
+（1）前文能量展开中，正交特征向量 $\{\vect{x}_1, \dots, \vect{x}_n\}$ 构成 $\mathbf{R}^n$ 的基，故任一 $\vect{x} \neq \mathbf{0}$ 至少有一个系数 $c_k \neq 0$；由 $\vect{x}_i^\T \vect{x}_j = 0$（$i \neq j$）交叉项全消，其余项 $c_k^2 \lambda_k \|\vect{x}_k\|^2 \ge 0$ 且至少一项严格为正，从而 $\vect{x}^\T \mat{S}\vect{x} > 0$。
+
+（2）验证例 3 中合同变换保持正定性：设 $\mat{D}$ 正定、$\mat{C}$ 可逆，对任意 $\vect{x} \neq \mathbf{0}$ 令 $\vect{y} = \mat{C}^\T \vect{x}$：
+\begin{align*}
+  \mat{C}^\T \text{ 可逆} &\implies \vect{y} = \mat{C}^\T \vect{x} \neq \mathbf{0}
+    \tag*{\small （可逆矩阵零空间仅含零向量）}\\
+  \vect{x}^\T (\mat{C}\mat{D}\mat{C}^\T)\vect{x}
+  &= (\mat{C}^\T \vect{x})^\T \mat{D} (\mat{C}^\T \vect{x}) = \vect{y}^\T \mat{D}\vect{y} > 0.
+    \tag*{\small （结合律与 $\mat{D}$ 的能量判别法）}
+\end{align*}
+将 $\mat{D}$ 换作任意正定矩阵结论不变，这也是线性变换后协方差矩阵 $\mat{C}\mat{\Sigma}\mat{C}^\T$ 保持正定的依据。
+\end{supderiv}
+
+\subsection*{再给出三个等价的判别法}
+
+% @fix: 原译“正的特征能量”→“正的能量”（英文原文：“positive energy”，判别法 2 指对一切非零向量 $\vect{x}$ 有正能量，并非仅指特征向量的能量）
+至此，有了判别法 1 与判别法 2：正的特征值与正的能量。能量判别法可以很快又给出三种有用的判别法（还可能有其他的，但我们给出了三种，就到此为止）：
+
+% @term: 原译列无关→列线性无关
+\begin{keybox}
+\begin{itemize}[leftmargin=4.5em,labelwidth=4em,labelsep=0.5em,align=left,itemsep=3pt,topsep=2pt]
+  \item[\textbf{判别法 3}] $\mat{S} = \mat{A}^\T \mat{A}$，其中 $\mat{A}$ 为列线性无关的矩阵
+  \item[\textbf{判别法 4}] $\mat{S}$ 的所有顺序主子式 $D_1, D_2, \dots, D_n$ 是正的
+  \item[\textbf{判别法 5}] $\mat{S}$（在消元过程中）的所有主元都是正的
+\end{itemize}
+\end{keybox}
+
+% @term: 原译相互独立的→线性无关的
+\textbf{判别法 3} 适用于 $\mat{S} = \mat{A}^\T \mat{A}$。在判别法 3 中为什么 $\mat{A}$ 的列必须是线性无关的？
+
+注意下面的括号：
+\begin{equation}
+  \mat{S} = \mat{A}^\T \mat{A} \qquad \text{能量} = \vect{x}^\T \mat{S}\vect{x} = \vect{x}^\T \mat{A}^\T \mat{A}\vect{x} = (\mat{A}\vect{x})^\T (\mat{A}\vect{x}) = \|\mat{A}\vect{x}\|^2
+  \tag{2}
+\end{equation}
+
+% @term: 原译相互独立的→线性无关的
+% @term: 原译非独立的列→线性相关的列
+那些括号是关键。能量是向量 $\mat{A}\vect{x}$ 的长度平方。只要 $\mat{A}\vect{x}$ 不是零向量，则它的能量是正的。为了保证当 $\vect{x} \neq \vect{0}$ 时，$\mat{A}\vect{x} \neq \vect{0}$，$\mat{A}$ 的列必须是线性无关的。在下面这个 $2 \times 3$ 矩阵的例子中，$\mat{A}$ 有线性相关的列：
+\[
+  \mat{S} = \mat{A}^\T \mat{A} =
+  \begin{bmatrix}
+    1 & 1 \\
+    1 & 2 \\
+    1 & 3
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & 1 & 1 \\
+    1 & 2 & 3
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    2 & 3 & 4 \\
+    3 & 5 & 7 \\
+    4 & 7 & 10
+  \end{bmatrix}
+  \quad\text{不是正定的}
+\]
+
+这个 $\mat{A}$ 有第 1 列 $+$ 第 3 列 $= 2$（第 2 列），因此 $\vect{x} = (1, -2, 1)$ 的能量为零。这是 $\mat{A}^\T \mat{A}$ 的 $\lambda = 0$ 的特征向量，因此 $\mat{S} = \mat{A}^\T \mat{A}$ 仅是半正定的。
+
+因为 $\vect{x}^\T \mat{S}\vect{x} = \|\mat{A}\vect{x}\|^2$ 不会是负值，式 (2) 表明 $\mat{A}^\T \mat{A}$ 至少是半正定的。半正定允许 $\mat{S}$ 的能量/特征值/行列式/主元为零。
+
+\subsection*{行列式判别法与主元判别法}
+
+行列式判别法对一个小的矩阵是最快的。在下面这个 $4 \times 4$ 对称二次差分矩阵中将四个“顺序主子式”标注为 $D_1$、$D_2$、$D_3$、$D_4$。
+\[
+  \mat{S} =
+  \left[
+  \begin{array}{rrrr}
+    \multicolumn{1}{r|}{2} & \multicolumn{1}{r|}{-1} & \multicolumn{1}{r|}{} & \multicolumn{1}{r|}{} \\
+    \cline{1-1}
+    -1 & \multicolumn{1}{r|}{2} & \multicolumn{1}{r|}{-1} & \multicolumn{1}{r|}{} \\
+    \cline{1-2}
+    & -1 & \multicolumn{1}{r|}{2} & \multicolumn{1}{r|}{-1} \\
+    \cline{1-3}
+    & & -1 & \multicolumn{1}{r|}{2} \\
+    \cline{1-4}
+  \end{array}
+  \right]
+  \quad\text{有}\quad
+  \begin{aligned}
+    &\text{一阶顺序主子式 } D_1 = 2 \\
+    &\text{二阶顺序主子式 } D_2 = 3 \\
+    &\text{三阶顺序主子式 } D_3 = 4 \\
+    &\text{四阶顺序主子式 } D_4 = 5
+  \end{aligned}
+\]
+
+行列式判别法通过了！能量 $\vect{x}^\T \mat{S}\vect{x}$ 也是正的。顺序主子式与主元（经过消元后的对角线上的数）紧密相关。这里，第一个主元是 $2$。第二个主元 $\frac{3}{2}$ 通过将 $\frac{1}{2}$（第 1 行）加到第 2 行而得到。第三个主元 $\frac{4}{3}$ 通过 $\frac{2}{3}$（新第 2 行）与第 3 行相加得到。$\frac{2}{1}$、$\frac{3}{2}$、$\frac{4}{3}$ 就是行列式的比值。最末的主元是 $\frac{5}{4}$。
+
+\begin{keybox}
+  \centering
+  第 $k$ 个主元等于顺序主子式的比 $\dfrac{D_k}{D_{k-1}}$（相应的阶数分别为 $k$ 和 $k - 1$）
+\end{keybox}
+
+因此，当顺序主子式都是正的时，主元都是正的。
+
+\begin{supderiv}[补充推导：顺序主子式与消元主元比值 $d_k = D_k / D_{k-1}$]
+设 $\mat{S}$ 无行交换完成 $\mat{S} = \mat{L}\mat{U}$（$\mat{L}$ 对角元为 $1$，$\mat{U}$ 对角元为主元 $d_1, \dots, d_n$）。按前 $k$ 行列分块，由三角矩阵分块乘法得左上 $k \times k$ 子块满足 $\mat{S}_k = \mat{L}_k \mat{U}_k$：
+\begin{align*}
+  D_k = \det(\mat{S}_k)
+  &= \det(\mat{L}_k)\det(\mat{U}_k)
+    \tag*{\small （乘积行列式等于行列式乘积）}\\
+  &= 1 \cdot (d_1 d_2 \cdots d_k)
+    \tag*{\small （三角矩阵行列式等于对角元之积）}\\
+  d_k
+  &= \frac{d_1 \cdots d_k}{d_1 \cdots d_{k-1}} = \frac{D_k}{D_{k-1}} \quad (D_0 = 1).
+    \tag*{\small （$D_{k-1} \neq 0$ 时两式相除）}
+\end{align*}
+结合 $\mat{S} = \mat{L}\mat{D}\mat{L}^\T$ 并令 $\vect{y} = \mat{L}^\T \vect{x}$，得 $\vect{x}^\T \mat{S}\vect{x} = \sum_{k=1}^n d_k y_k^2$，故前文配方法 $2(x_1 + 2x_2)^2 + x_2^2$ 的系数 $2, 1$ 恰为主元，且仅在 $x_1 = x_2 = 0$ 时取零。
+\end{supderiv}
+
+可以很快地将判别法 4 与判别法 5 关联到判别法 3：$\mat{S} = \mat{A}^\T \mat{A}$。事实上，对 $\mat{S}$ 的消元产生了 $\mat{A}$ 的一个重要选择。回顾一下消元 $=$ 矩阵的三角分解（$\mat{S} = \mat{L}\mat{U}$）。直到现在，$\mat{L}$ 的对角元都为 $1$，而 $\mat{U}$ 则包含主元。但是，对于对称矩阵 $\mat{S}$，可将其表示为 $\mat{L}\mat{D}\mat{L}^\T$：
+{\setlength{\arraycolsep}{3.5pt}%
+\begin{align}
+  \begin{bmatrix}
+    2 & -1 & 0 \\
+    -1 & 2 & -1 \\
+    0 & -1 & 2
+  \end{bmatrix}
+  &=
+  \begin{bmatrix}
+    1 & & \\
+    -\tfrac{1}{2} & 1 & \\
+    0 & -\tfrac{2}{3} & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    2 & -1 & 0 \\
+    & \tfrac{3}{2} & -1 \\
+    & & \tfrac{4}{3}
+  \end{bmatrix}
+  & \mat{S} &= \mat{L}\mat{U} \tag{3} \\[6pt]
+  \begin{array}{@{}c@{}}
+    \text{将主元} \\
+    \text{提出来写入} \\
+    \text{对角矩阵 }\mat{D}
+  \end{array}
+  &=
+  \begin{bmatrix}
+    1 & & \\
+    -\tfrac{1}{2} & 1 & \\
+    0 & -\tfrac{2}{3} & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    2 & & \\
+    & \tfrac{3}{2} & \\
+    & & \tfrac{4}{3}
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & -\tfrac{1}{2} & 0 \\
+    & 1 & -\tfrac{2}{3} \\
+    & & 1
+  \end{bmatrix}
+  & &= \mat{L}\mat{D}\mat{L}^\T \tag{4} \\[6pt]
+  \begin{array}{@{}c@{}}
+    \text{在 }\mat{A}^\T\text{ 和 }\mat{A} \\
+    \text{中分享主元}
+  \end{array}
+  &=
+  \begin{bmatrix}
+    \sqrt{2} & & \\
+    -\sqrt{\tfrac{1}{2}} & \sqrt{\tfrac{3}{2}} & \\
+    0 & -\sqrt{\tfrac{2}{3}} & \sqrt{\tfrac{4}{3}}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \sqrt{2} & -\sqrt{\tfrac{1}{2}} & 0 \\
+    & \sqrt{\tfrac{3}{2}} & -\sqrt{\tfrac{2}{3}} \\
+    & & \sqrt{\tfrac{4}{3}}
+  \end{bmatrix}
+  & &= \mat{A}^\T \mat{A} \tag{5}
+\end{align}}%
+
+式 (5) 用了很多平方根，但 $\mat{S} = \mat{A}^\T \mat{A}$ 这个式子看上去是如此优美：$\mat{A} = \sqrt{\mat{D}}\mat{L}^\T$。
+
+\begin{keybox}
+  \centering
+  消元法将每个正定的 $\mat{S}$ 分解为 $\mat{A}^\T \mat{A}$（$\mat{A}$ 是上三角矩阵）
+\end{keybox}
+
+这就是 Cholesky 分解 $\mat{S} = \mat{A}^\T \mat{A}$，其中 $\mat{A}$ 的主对角元为 $\sqrt{\text{主元}}$。
+
+\subsection*{判别法 $\mat{S} = \mat{A}^\T \mat{A}$：$\mat{A}$ 的两个特殊选择}
+
+当 $\mat{S}$ 是正定时，为了应用 $\mat{S} = \mat{A}^\T \mat{A}$ 判别法，必须至少发现一个可能的 $\mat{A}$。对 $\mat{A}$ 有许多选择，包括对称矩阵与三角矩阵。
+
+(1) 若 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$，取那些特征值的平方根，于是有 $\mat{A} = \mat{Q}\sqrt{\mat{\Lambda}}\mat{Q}^\T = \mat{A}^\T$。
+
+(2) 若 $\mat{S} = \mat{L}\mat{U} = \mat{L}\mat{D}\mat{L}^\T$，且 $\mat{D}$ 中的对角元是正的主元，则 $\mat{S} = (\mat{L}\sqrt{\mat{D}})(\sqrt{\mat{D}}\mat{L}^\T)$。
+
+\begin{supderiv}[补充推导：对称平方根 $\mat{S}^{1/2}$ 与 Cholesky 因子的验证及用途]
+对对称正定矩阵 $\mat{S}$，两类因子均满足 $\mat{A}^\T \mat{A} = \mat{S}$：
+\begin{align*}
+  \mat{S}^{1/2} &= \mat{Q}\mat{\Lambda}^{1/2}\mat{Q}^\T = (\mat{S}^{1/2})^\T
+    \tag*{\small （对称平方根，由 $\mat{\Lambda}^{1/2}$ 对角阵得对称性）}\\
+  (\mat{S}^{1/2})^\T \mat{S}^{1/2}
+  &= \mat{Q}\mat{\Lambda}^{1/2}(\mat{Q}^\T \mat{Q})\mat{\Lambda}^{1/2}\mat{Q}^\T = \mat{Q}\mat{\Lambda}\mat{Q}^\T = \mat{S}
+    \tag*{\small （代入 $\mat{Q}^\T\mat{Q} = \mat{I}$ 与 $\mat{\Lambda}^{1/2}\mat{\Lambda}^{1/2} = \mat{\Lambda}$）}\\
+  (\sqrt{\mat{D}}\mat{L}^\T)^\T (\sqrt{\mat{D}}\mat{L}^\T)
+  &= \mat{L}\sqrt{\mat{D}}\sqrt{\mat{D}}\mat{L}^\T = \mat{L}\mat{D}\mat{L}^\T = \mat{S}.
+    \tag*{\small （上三角 Cholesky 因子 $\mat{A} = \sqrt{\mat{D}}\mat{L}^\T$）}
+\end{align*}
+对称平方根 $\mat{S}^{1/2}$ 保持对称并与 $\mat{S}$ 共轴，常用于协方差白化 $\mat{\Sigma}^{-1/2}\vect{e}$；Cholesky 因子无需特征分解（约 $n^3/3$ 次浮点运算），令下三角阵 $\mat{L}_c = \mat{L}\sqrt{\mat{D}}$，即可由标准正态向量 $\vect{Z}$ 经 $\vect{Y} = \vect{\mu} + \mat{L}_c \vect{Z}$ 抽样生成协方差为 $\mat{\Sigma} = \mat{L}_c\mat{L}_c^\T$ 的多元正态样本，亦用于纵向数据的 Cholesky 变换残差。
+\end{supderiv}
+
+\begin{keybox}
+  \textbf{总结}\quad 判别 $\mat{S}$ 是否正定的 5 种方法包含线性代数的各个部分：从消元法得到的主元、行列式、特征值和 $\mat{S} = \mat{A}^\T \mat{A}$。每种判别法本身都能给出一个完整的答案：正定，半正定，或两者都不是。
+
+  正的能量 $\vect{x}^\T \mat{S}\vect{x} > 0$ 是最好的定义：它将所有这些判别法都联系在一起。
+\end{keybox}
+
+\begin{supfig}{正定与半正定相关矩阵的主元与特征值对比（模拟化验数据）}
+\supgraphic[0.88]{S04-1.pdf}
+基于共用模拟化验数据（$n = 200$）计算 8 项指标的样本相关矩阵 $\mat{R}_8$，并追加与血压严格线性相关的“脉压差”（收缩压减舒张压）构成 9 阶矩阵 $\mat{R}_9$。左图展示顺序消元主元 $d_k = D_k / D_{k-1}$：$\mat{R}_8$ 的全部 8 个主元严格为正（引入与总胆固醇高度相关的 LDL-C 时降至最小正主元 $0.29$），追加冗余列后 $d_9 = 0$；右图对应 $\mat{R}_8$ 全部特征值为正（最小 $0.15$）而 $\mat{R}_9$ 出现 $\lambda_9 = 0$，直观区分正定与半正定。
+\end{supfig}
+
+\subsection*{正定矩阵与最小值问题}
+
+假设 $\mat{S}$ 是对称的正定 $2 \times 2$ 矩阵。运用四种判别法：
+\[
+  \mat{S} =
+  \begin{bmatrix}
+    a & b \\
+    b & c
+  \end{bmatrix}
+  \qquad
+  \begin{aligned}
+    &\text{\bfseries 行列式}\quad a > 0,\ ac - b^2 > 0 &\qquad &\text{\bfseries 主元}\quad a > 0,\ (ac - b^2)/a > 0 \\
+    &\text{\bfseries 特征值}\quad \lambda_1 > 0,\ \lambda_2 > 0 &\qquad &\text{\bfseries 能量}\quad ax^2 + 2bxy + cy^2 > 0
+  \end{aligned}
+\]
+
+令 $a = c = 5$，$b = 4$。矩阵 $\mat{S}$ 有 $\lambda = 9$ 和 $\lambda = 1$。
+\[
+  \text{\bfseries 能量}\quad E = \vect{x}^\T \mat{S}\vect{x} \qquad
+  \begin{bmatrix} x & y \end{bmatrix}
+  \begin{bmatrix} 5 & 4 \\ 4 & 5 \end{bmatrix}
+  \begin{bmatrix} x \\ y \end{bmatrix}
+  = 5x^2 + 8xy + 5y^2 > 0
+\]
+
+能量函数 $E(x, y)$ 的图形如口向上的碗，碗的底部点是 $x = y = 0$，对应能量 $E = 0$。这样就将微积分中的最小值问题与线性代数中的正定矩阵联系在一起。
+
+第 6 章讨论数值最小化。对于那些最理想的问题，函数是严格凸的，就如一条开口向上的抛物线。这里给出一种完美的判别法：
+
+二阶导数的矩阵在所有点都是正定的。现在在高维空间，但是线性代数确定了二阶导数矩阵的关键性质。
+
+对于单变量 $x$ 的普通函数 $f(x)$，有著名的最小值检验：
+\begin{center}
+  若在 $x = x_0$ 处，一阶导数 $\dfrac{\mathrm{d}f}{\mathrm{d}x} = 0$，且二阶导数 $\dfrac{\mathrm{d}^2 f}{\mathrm{d}x^2} > 0$，则 $f$ 在 $x_0$ 取最小值
+\end{center}
+
+对于有两个变量的函数 $f(x, y)$，那些二阶导数就构成了一个矩阵，而且是正定的。
+
+\begin{keybox}
+\[
+  \begin{array}{@{}c@{}}
+    \text{在 }(x_0, y_0) \\
+    \text{取最小值}
+  \end{array}
+  \Leftarrow
+  \frac{\partial f}{\partial x} = 0,\quad
+  \frac{\partial f}{\partial y} = 0\text{ 且 }
+  \begin{bmatrix}
+    \partial^2 f / \partial x^2 & \partial^2 f / \partial x \partial y \\
+    \partial^2 f / \partial x \partial y & \partial^2 f / \partial y^2
+  \end{bmatrix}
+  \begin{array}{@{}c@{}}
+    \text{在 }(x_0, y_0) \\
+    \text{是正定的}
+  \end{array}
+\]
+\end{keybox}
+
+因为 $\partial f / \partial x = \partial f / \partial y = 0$，所以 $z = f(x, y)$ 的图在 $(x_0, y_0)$ 处是平的。只要二阶导数矩阵是正定的，这个图就开口向上。因此函数 $f(x, y)$ 有一个最小值点。
+
+\begin{supderiv}[补充推导：二阶 Taylor 展开与 Hessian 矩阵]
+上述二阶偏导数对称矩阵称为 $f$ 的\term{Hessian 矩阵}{Hessian matrix}，记作 $\mat{H}(\vect{x}_0) = \bigl(\partial^2 f / \partial x_i \partial x_j\bigr)\big|_{\vect{x}_0}$。在驻点 $\vect{x}_0$ 附近沿小位移 $\Delta\vect{x} \neq \mathbf{0}$ 作二阶 Taylor 展开：
+\begin{align*}
+  &f(\vect{x}_0 + \Delta\vect{x}) - f(\vect{x}_0) \\
+  &\quad = \nabla f(\vect{x}_0)^\T \Delta\vect{x} + \frac{1}{2}\Delta\vect{x}^\T \mat{H}(\vect{x}_0)\Delta\vect{x} + o(\|\Delta\vect{x}\|^2)
+    \tag*{\small （多元二阶 Taylor 展开）}\\
+  &\quad = \frac{1}{2}\Delta\vect{x}^\T \mat{H}(\vect{x}_0)\Delta\vect{x} + o(\|\Delta\vect{x}\|^2).
+    \tag*{\small （代入驻点条件 $\nabla f(\vect{x}_0) = \mathbf{0}$）}
+\end{align*}
+当 $\mat{H}(\vect{x}_0)$ 正定时，二次项满足 $\frac{1}{2}\Delta\vect{x}^\T \mat{H}(\vect{x}_0)\Delta\vect{x} \ge \frac{1}{2}\lambda_{\min}\|\Delta\vect{x}\|^2 > 0$，主导余项，故 $f$ 在 $\vect{x}_0$ 取严格局部极小值。下图记作 $2f = ax^2 + 2bxy + cy^2$（即 $f(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$），正是为抵消求导因子 $2$，使 $\mat{H} = \mat{S}$。
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[c]{0.42\linewidth}
+    \[
+      \begin{array}{@{}l@{}}
+        \text{二阶} \\
+        \text{导数}
+      \end{array}
+      \quad
+      \mat{S} =
+      \begin{bmatrix}
+        a & b \\
+        b & c
+      \end{bmatrix}
+    \]
+    \[
+      a > 0,\quad ac > b^2
+    \]
+  \end{minipage}
+  \hspace{1.5em}
+  \begin{minipage}[c]{0.40\linewidth}
+    \centering
+    \origfig[0.90]{s1_7-a1}   % crop: en-p64 0.515 0.050 0.765 0.145
+  \end{minipage}
+  \caption*{当 $\mat{S}$ 正定时，$2f = ax^2 + 2bxy + cy^2$ 的图形如一只碗}
+\end{figure}
+
+假若 $\mat{S}$ 有一个负特征值 $\lambda < 0$，这个图会低于零值。若 $\mat{S}$ 是负定的（所有 $\lambda < 0$，碗底朝上），则会有一个最大值。当 $\mat{S}$ 既有正特征值又有负特征值时，就会有一个鞍点。一个有鞍点的矩阵是不定矩阵。
+
+\begin{supfig}{正定与不定二次型的等高线及符号分布}
+\supgraphic[0.86]{S04-2.pdf}
+两图共享正交特征向量 $\vect{q}_1 = (1, 1)/\sqrt{2}$ 与 $\vect{q}_2 = (1, -1)/\sqrt{2}$。左图正定矩阵 $\mat{S}_1 = \begin{bmatrix}5 & 4 \\ 4 & 5\end{bmatrix}$（$\lambda = 9, 1$）的等高线为闭合椭圆，原点四周能量恒正，取唯一极小值；右图不定矩阵 $\mat{S}_2 = \begin{bmatrix}1 & 4 \\ 4 & 1\end{bmatrix}$（$\lambda = 5, -3$）由实线 $E = 0$ 分为正负四区，沿 $\vect{q}_1$ 上升而沿 $\vect{q}_2$ 下降，原点为鞍点。
+\end{supfig}
+
+\subsection*{最优化与机器学习}
+
+第 6 章将讨论梯度下降。每一步是按照最陡的方向，朝着碗的底部点 $\vect{x}^*$ 走去。但是这个最陡的方向随着下降的过程发生变化，微积分和线性代数相遇在最小值点 $\vect{x}^*$。

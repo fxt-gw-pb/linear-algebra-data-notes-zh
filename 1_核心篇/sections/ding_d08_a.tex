@@ -1,0 +1,470 @@
+\compstart{Ding 附录 D}{M 估计与极大似然}{M-Estimation and MLE}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（配套 Ding 附录 D，接 Strang 6.1 节）：}以估计方程 $\bar{m}(W, b) = 0$ 统一参数估计，经一阶 Taylor 展开导出 M 估计量的渐近正态性与三明治协方差 $B^{-1} M B^{-\T}$（含 IID 与非 IID 情形）；再借 Bartlett 恒等式推出极大似然估计（MLE）在模型正确时满足 $I(\theta) = J(\theta)$，误设时收敛于 Kullback--Leibler 散度极小值点且须用 $I_{n}^{-1} J_{n} I_{n}^{-1}$，由此还原正态线性模型的 EHW 稳健协方差。与 Strang 6.1 节对照：极小化负对数似然对应最小化 $F(\vect{x})$，得分方程对应 $\nabla F(\vect{x}) = \mathbf{0}$，观测信息矩阵 $I_{n}(\theta)$ 对应 Hessian 矩阵 $\mat{H}(\vect{x})$；本节沿用 Ding 统计记号（参数 $b, \beta, \theta \in \mathbb{R}^{p}$，协变量 $x_{i}$，残差 $\hat{\varepsilon}_{i}$）。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 4 章 4.3 节（PDF 第 59--72 页）与第 5 章 5.2--5.4 节（PDF 第 73--90 页）以得分方程、信息矩阵与 Taylor 近似推导 GLM 估计及推断，卷三 Fitzmaurice 第 13 章 13.1--13.2 节（PDF 第 284--315 页）以 GEE 与三明治方差分析纵向数据；《生存分析译注》第 3 章 IV、IX 节（PDF 第 87、98 页）与第 8 章 VI 节（PDF 第 267 页起）涵盖 Cox 偏似然与复发事件稳健方差；《统计学习要素（ESL）译注版》卷一 4.4 节（PDF 第 159 页起）与卷二 8.2 节（PDF 第 96 页起）涉及 logistic 回归求解与 MLE 推断；《因果推断译注版》卷四 25.4 节（PDF 第 42 页起）将正交得分方程用于去偏机器学习推断；Bishop《深度学习：基础与概念》6.4 节（第 6 章印刷页 149--177 页）与 Prince《理解深度学习》第 5 章（第 3--5 章印刷页 24--73 页）以负对数似然构造损失函数。
+
+\textbf{对应课堂视频：}本节为配套译读，无对应 MIT 18.065 单讲视频；其前 Strang 6.1 节对应第 21 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 21 集；精译版 \texttt{BV1vosD6YExr} 暂未收录）。
+\end{guidebox}
+
+大量统计估计问题都可以表述为\term{估计方程}{estimating equation}：
+\[
+  \bar{m}(W, b) = n^{-1}\sum_{i=1}^{n} m(w_{i}, b) = 0,
+\]
+其中 $m(\cdot, \cdot)$ 是与 $b$ 同维的向量函数，$W = \{w_{i}\}_{i=1}^{n}$ 为观测数据。记号 $\bar{m}(W, b)$ 强调它是观测数据与 $b$ 的函数。记 $\hat{\beta}$ 为 $\bar{m}(W, b) = 0$ 的解，即满足 $\bar{m}(W, \hat{\beta}) = 0$；记 $\beta$ 为 $\E\{\bar{m}(W, b)\} = 0$ 的解，即满足 $\E\{\bar{m}(W, \beta)\} = 0$。则 $\hat{\beta}$ 是 $\beta$ 的估计量。在温和的正则条件下，$\hat{\beta}$ 对 $\beta$ 相合且渐近正态。\footnote{存在 $\hat{\beta}$ 不相合的反例，参见 Freedman 与 Diaconis（1982）。本书中的例子均满足正则条件。}这就是经典的\term{M 估计}{M-estimation}理论，下文将加以回顾。关于通俗易懂且包含诸多重要而有趣例子的介绍，参见 Stefanski 与 Boos（2002）。下文的证明并不严格，严格证明可参见 Newey 与 McFadden（1994）。
+
+\compsub{Ding D.1}{M 估计}
+
+先从独立同分布（IID）数据的简单情形开始。
+
+\paragraph{定理 D.1}
+假定 $W = \{w_{i}\}_{i=1}^{n}$ 独立同分布，且与 $w$ 同分布。真实参数 $\beta \in \mathbb{R}^{p}$ 是
+\[
+  \E\{m(w, b)\} = 0
+\]
+的唯一解，估计量 $\hat{\beta} \in \mathbb{R}^{p}$ 是
+\[
+  \bar{m}(W, b) = 0
+\]
+的解。在正则条件下，依分布有
+\[
+  \sqrt{n}(\hat{\beta} - \beta) \rightarrow \mathrm{N}(0, B^{-1} M B^{-\T}),
+\]
+其中
+\[
+  B = -\frac{\partial \E\{m(w, \beta)\}}{\partial b^{\T}},
+\]
+且
+\[
+  M = \E\{m(w, \beta) m(w, \beta)^{\T}\}.
+\]
+
+\begin{proof}[定理 D.1 的证明]
+下面给出一种“物理式”证明。文中使用近似号时，均指在某些正则条件下误差项为高阶小量。交换“求解方程”与“依据大数定律取极限”的次序，即可得到相合性：
+\begin{align*}
+  \lim_{n\rightarrow\infty}\hat{\beta}
+  &= \lim_{n\rightarrow\infty}\left\{\text{求解 }\bar{m}(W, b) = 0\right\} \\
+  &= \text{求解 }\left\{\lim_{n\rightarrow\infty}\bar{m}(W, b) = 0\right\} \\
+  &= \text{求解 }\left[\E\{m(w, b)\} = 0\right] \\
+  &= \beta.
+\end{align*}
+
+渐近正态性分三步得到。首先，由 Taylor 展开
+\[
+  0 = \bar{m}(W, \hat{\beta}) \cong \bar{m}(W, \beta) + \frac{\partial \bar{m}(W, \beta)}{\partial b^{\T}}(\hat{\beta} - \beta),
+\]
+可得
+\[
+  \sqrt{n}(\hat{\beta} - \beta) \cong \left\{-\frac{\partial \bar{m}(W, \beta)}{\partial b^{\T}}\right\}^{-1}\left\{\frac{1}{\sqrt{n}}\sum_{i=1}^{n} m(w_{i}, \beta)\right\}.
+\]
+其次，大数定律保证依概率有
+\[
+  -\frac{\partial \bar{m}(W, \beta)}{\partial b^{\T}} \rightarrow -\frac{\partial \E\{m(w, \beta)\}}{\partial b^{\T}} = B,
+\]
+中心极限定理（CLT）保证依分布有
+\[
+  n^{-1/2}\sum_{i=1}^{n} m(w_{i}, \beta) \rightarrow \mathrm{N}(0, M).
+\]
+最后，由 Slutsky 定理即得结论。
+\end{proof}
+
+\begin{supderiv}[补充推导：Taylor 展开维数与三明治渐近协方差]
+因 $\bar{m}(W, b) \in \mathbb{R}^{p}$、$b \in \mathbb{R}^{p}$，Jacobian 矩阵 $\partial \bar{m}(W, \beta)/\partial b^{\T}$ 为 $p \times p$ 方阵（一般不必对称），与 $(\hat{\beta} - \beta) \in \mathbb{R}^{p}$ 相乘得 $p \times 1$ 向量。记 $\hat{B}_{n} = -\partial \bar{m}(W, \beta)/\partial b^{\T}$、$Z_{n} = n^{-1/2}\sum_{i=1}^{n} m(w_{i}, \beta)$：
+\begin{align*}
+  \Cov\{m(w, \beta)\}
+  &= \E\{m(w, \beta)m(w, \beta)^{\T}\} - \E\{m(w, \beta)\}\E\{m(w, \beta)\}^{\T}
+    \tag*{\small （协方差定义）}\\
+  &= \E\{m(w, \beta)m(w, \beta)^{\T}\} = M,
+    \tag*{\small （由 $\E\{m(w, \beta)\} = 0$）}\\
+  \sqrt{n}(\hat{\beta} - \beta)
+  &\cong \hat{B}_{n}^{-1} Z_{n} \rightarrow B^{-1} Z,\quad Z \sim \mathrm{N}(0, M),
+    \tag*{\small （$\hat{B}_{n}^{-1} \to B^{-1}$ 与 Slutsky 定理）}\\
+  \Cov(B^{-1} Z)
+  &= B^{-1}\Cov(Z)(B^{-1})^{\T} = B^{-1} M B^{-\T}.
+    \tag*{\small （线性变换协方差公式）}
+\end{align*}
+因 $B$ 未必对称，右端保留 $B^{-\T} = (B^{-1})^{\T}$；在 D.2 节 MLE 中 $B = I(\theta)$ 对称，故化为 $B^{-1} M B^{-1}$。
+\end{supderiv}
+
+上述结果同样适用于独立但非独立同分布的数据。
+
+\paragraph{定理 D.2}
+假定 $\{w_{i}\}_{i=1}^{n}$ 为独立观测。真实参数 $\beta \in \mathbb{R}^{p}$ 是
+\[
+  \E\{\bar{m}(W, b)\} = 0
+\]
+的唯一解，估计量 $\hat{\beta} \in \mathbb{R}^{p}$ 是
+\[
+  \bar{m}(W, b) = 0
+\]
+的解。在某些正则条件下，依分布有
+\[
+  \sqrt{n}(\hat{\beta} - \beta) \rightarrow \mathrm{N}(0, B^{-1} M B^{-\T}),
+\]
+其中
+\[
+  B = -\lim_{n\rightarrow\infty} n^{-1}\sum_{i=1}^{n} \frac{\partial \E\{m(w_{i}, \beta)\}}{\partial b^{\T}}, \quad
+  M = \lim_{n\rightarrow\infty} n^{-1}\sum_{i=1}^{n} \Cov\{m(w_{i}, \beta)\}.
+\]
+
+% @fix: Ding 原源码 L123、L126 样本三明治估计量外层两因子多印期望符号 $\partial\E\{m(w_{i}, \hat{\beta})\}/\partial b^{\T}$ 与 $\partial\E\{m(w_{i}, \hat{\beta})\}/\partial b$ → 删去 $\E\{\cdot\}$（按 Ding 附录 A 记号 $\partial m/\partial b = (\partial m/\partial b^{\T})^{\T}$，右侧因子已是左侧转置）
+对上述两种情形，均可以进一步构造如下\term{三明治协方差估计量}{sandwich covariance estimator}\yizhu{原书此处外层两因子印作 $\partial\E\{m(w_{i}, \hat{\beta})\}/\partial b^{\T}$ 与 $\partial\E\{m(w_{i}, \hat{\beta})\}/\partial b$，样本代入估计量不含总体期望 $\E$，按上下文改。}：
+\[
+  \left(\sum_{i=1}^{n} \frac{\partial m(w_{i}, \hat{\beta})}{\partial b^{\T}}\right)^{-1}
+  \left(\sum_{i=1}^{n} m(w_{i}, \hat{\beta}) m(w_{i}, \hat{\beta})^{\T}\right)
+  \left(\sum_{i=1}^{n} \frac{\partial m(w_{i}, \hat{\beta})}{\partial b}\right)^{-1},
+\]
+它是 $\hat{\beta}$ 渐近协方差的代入估计量。对于非独立同分布数据，除非对所有 $i = 1, \ldots, n$ 均有 $\E\{m(w_{i}, \beta)\} = 0$，否则上述协方差估计量可能是保守的。
+
+\begin{supderiv}[补充推导：非独立同分布下三明治方差的保守性]
+记 $m_{i} = m(w_{i}, \beta)$ 与 $\mu_{i} = \E(m_{i})$。非 IID 情形仅要求 $n^{-1}\sum_{i=1}^{n} \mu_{i} = 0$，各 $\mu_{i}$ 不必为零。将样本三明治估计量乘以 $n$，中间项 $n^{-1}\sum_{i=1}^{n} m(w_{i}, \hat{\beta})m(w_{i}, \hat{\beta})^{\T}$ 估计如下二阶矩均值：
+\begin{align*}
+  \E(m_{i} m_{i}^{\T})
+  &= \Cov(m_{i}) + \mu_{i}\mu_{i}^{\T}
+    \tag*{\small （由 $\Cov(m_{i}) = \E(m_{i}m_{i}^{\T}) - \mu_{i}\mu_{i}^{\T}$）}\\
+  &\succeq \Cov(m_{i}),
+    \tag*{\small （因 $v^{\T}\mu_{i}\mu_{i}^{\T}v = (\mu_{i}^{\T}v)^{2} \ge 0$）}\\
+  M_{\mathrm{sand}}
+  &\equiv \lim_{n\to\infty} n^{-1}\sum_{i=1}^{n} \E(m_{i} m_{i}^{\T})
+    \tag*{\small （样本中间项极限）}\\
+  &= M + \lim_{n\to\infty} n^{-1}\sum_{i=1}^{n} \mu_{i}\mu_{i}^{\T} \succeq M,
+    \tag*{\small （半正定矩阵之和仍半正定）}\\
+  B^{-1} M_{\mathrm{sand}} B^{-\T} - B^{-1} M B^{-\T}
+  &= B^{-1}(M_{\mathrm{sand}} - M)B^{-\T} \succeq 0.
+    \tag*{\small （合同变换保持半正定性）}
+\end{align*}
+因此，对任意线性组合 $c^{\T}\hat{\beta}$，三明治渐近方差估计值不小于真实渐近方差，仅当各 $\mu_{i} = 0$ 时无多余项。
+\end{supderiv}
+
+\paragraph{例 D.1}
+假定 $x_{1}, \ldots, x_{n} \stackrel{\mathrm{iid}}{\sim} x$，其均值为 $\mu$。样本均值 $\bar{x}$ 求解如下估计方程：
+\[
+  n^{-1}\sum_{i=1}^{n} (x_{i} - \mu) = 0.
+\]
+% @fix: Ding 原源码 L139 印作 $B = -1$ → $B = 1$（按定理 D.1 中 $B = -\partial\E\{m(w, \beta)\}/\partial b^{\T}$ 的定义改，不影响 $B^{-1} M B^{-\T}$）
+应用定理 D.1 可得 $B = 1$ 与 $M = \sigma^{2}$，\yizhu{原书此处印作 $B = -1$，按定理 D.1 中 $B$ 的负号定义改（不影响 $B^{-1} M B^{-\T}$）。}从而依分布有
+\[
+  \sqrt{n}(\bar{x} - \mu) \rightarrow \mathrm{N}(0, \sigma^{2}),
+\]
+这正是样本均值的标准中心极限定理。此外，三明治协方差估计量为
+\[
+  \hat{V} = n^{-2}\sum_{i=1}^{n} (x_{i} - \bar{x})^{2},
+\]
+它等于 $x$ 的样本方差乘以 $(n - 1)/n^{2} \approx 1/n$。这是一个标准结果。
+
+若仅假定 $x_{1}, \ldots, x_{n}$ 相互独立，具有相同均值 $\mu$ 但方差 $\sigma_{i}^{2}$（$i = 1, \ldots, n$）可能各不相同，则样本均值 $\bar{x}$ 仍是 $\mu$ 的无偏估计量，并满足上述同一估计方程；而且三明治协方差估计量 $\hat{V}$ 仍是 $\bar{x}$ 真实方差的相合估计量。这一结果相对少见。
+
+若假定各 $x_{i}$ 相互独立，且具有各自的均值 $\mu_{i}$ 与方差 $\sigma_{i}^{2}$，仍可用 $\bar{x}$ 估计 $\mu = n^{-1}\sum_{i=1}^{n} \mu_{i}$，估计方程仍与上式相同。由于一般情况下 $\E(x_{i} - \mu) \neq 0$，三明治协方差估计量 $\hat{V}$ 变为保守的。
+
+习题 D.1 给出更多细节。
+
+\paragraph{例 D.2}
+假定 $x_{1}, \ldots, x_{n} \stackrel{\mathrm{iid}}{\sim} x$，其均值为 $\mu$，方差为 $\sigma^{2}$。忽略样本方差定义中 $n$ 与 $n - 1$ 的差异，样本均值与样本方差 $(\bar{x}, \hat{\sigma}^{2})$ 联合求解以如下函数定义的估计方程：
+\[
+  m(x, \mu, \sigma^{2}) = \begin{pmatrix}
+    x - \mu \\
+    (x - \mu)^{2} - \sigma^{2}
+  \end{pmatrix}.
+\]
+% @fix: Ding 原源码 L171--L174 印作 $B = \diag(-1, -1)$ → $B = \diag(1, 1)$（按定理 D.1 中 $B$ 的负号定义改，不影响 $B^{-1} M B^{-\T}$）
+应用定理 D.1 可得\yizhu{原书此处将 $B$ 的两个对角元均印作 $-1$，按定理 D.1 中 $B$ 的负号定义改（不影响 $B^{-1} M B^{-\T}$）。}
+\[
+  B = \begin{pmatrix}
+    1 & 0 \\
+    0 & 1
+  \end{pmatrix}, \quad
+  M = \begin{pmatrix}
+    \sigma^{2} & \mu_{3} \\
+    \mu_{3} & \mu_{4} - \sigma^{4}
+  \end{pmatrix},
+\]
+其中 $\mu_{k} = \E\{(x - \mu)^{k}\}$；由此依分布有
+\[
+  \sqrt{n}\begin{pmatrix}
+    \bar{x} - \mu \\
+    \hat{\sigma}^{2} - \sigma^{2}
+  \end{pmatrix} \rightarrow \mathrm{N}(0, M).
+\]
+
+\paragraph{例 D.3}
+假定 $(x_{i}, y_{i})_{i=1}^{n}$ 是从均值为 $(\mu_{x}, \mu_{y})$ 的 $(x, y)$ 中独立同分布抽取的样本，以 $\bar{x}/\bar{y}$ 估计 $\gamma = \mu_{x}/\mu_{y}$。该估计量满足由
+\[
+  m(x, y, \gamma) = x - \gamma y
+\]
+% @fix: Ding 原源码 L199 印作 $B = -\mu_{y}$ → $B = \mu_{y}$（按定理 D.1 中 $B$ 的负号定义改，不影响 $B^{-1} M B^{-\T}$）
+定义的估计方程。应用定理 D.1 可得 $B = \mu_{y}$ 与 $M = \Var(x - \gamma y)$，\yizhu{原书此处印作 $B = -\mu_{y}$，按定理 D.1 中 $B$ 的负号定义改（不影响 $B^{-1} M B^{-\T}$）。}从而当 $\mu_{y} \neq 0$ 时依分布有
+\[
+  \sqrt{n}\left(\frac{\bar{x}}{\bar{y}} - \frac{\mu_{x}}{\mu_{y}}\right) \rightarrow \mathrm{N}\left(0, \frac{\Var(x - \gamma y)}{\mu_{y}^{2}}\right).
+\]
+
+\begin{supfig}{M 估计的线性化传递与非独立同分布三明治方差的保守性}
+\supgraphic[0.92]{D08-1.pdf}
+图 (a) 以模拟收缩压与舒张压的比值估计（例 D.3）为例，展示各样本估计方程在真实值 $\gamma_{0}$ 处的纵轴波动 $\bar{m}(W, \gamma_{0})$ 如何经总体曲线斜率 $-B$ 映射为横轴估计误差 $\hat{\gamma} - \gamma_{0} \approx B^{-1}\bar{m}(W, \gamma_{0})$，从而决定渐近方差 $B^{-1} M B^{-\T}$。图 (b) 固定异方差误差而改变个体均值异质性强度 $\delta$（例 D.1）：当 $\delta = 0$（同均值异方差）时，三明治估计量 $\hat{V}$ 仍相合于真实方差 $\Var(\bar{x})$；当 $\delta > 0$（均值各异）时，$\hat{V}$ 因吸收 $n^{-2}\sum_{i=1}^{n}(\mu_{i} - \mu)^{2}$ 而向上偏离，呈系统性保守。
+\end{supfig}
+
+\compsub{Ding D.2}{极大似然估计量}
+
+作为定理 D.1 的重要应用，我们可以导出参数模型
+\[
+  y_{1}, \ldots, y_{n} \stackrel{\mathrm{iid}}{\sim} f(y \mid \theta)
+\]
+下\term{极大似然估计量}{maximum likelihood estimator, MLE}$\hat{\theta}$ 在 IID 抽样下的渐近性质。下面的\term{Bartlett 恒等式}{Bartlett's identities}对理解 MLE 至关重要。
+
+\paragraph{引理 D.1（Bartlett 恒等式）}
+给定以参数 $\theta$ 索引的概率密度函数或概率质量函数 $f(y \mid \theta)$，若期望与求导的次序可以交换，则有
+\[
+  \E\left(\frac{\partial \log f(y \mid \theta)}{\partial \theta}\right) = 0
+\]
+以及
+\[
+  \E\left\{\frac{\partial \log f(y \mid \theta)}{\partial \theta}\frac{\partial \log f(y \mid \theta)}{\partial \theta^{\T}}\right\}
+  = \E\left\{-\frac{\partial^{2} \log f(y \mid \theta)}{\partial \theta \partial \theta^{\T}}\right\}.
+\]
+
+\begin{proof}[引理 D.1 的证明]
+定义对数似然函数 $\ell(y \mid \theta) = \log f(y \mid \theta)$，于是 $e^{\ell(y \mid \theta)}$ 即为概率密度函数。由概率密度函数的定义，有
+\begin{equation}
+  \int e^{\ell(y \mid \theta)}\,\mathrm{d}y = \int f(y \mid \theta)\,\mathrm{d}y = 1 \tag{Ding D.1}
+\end{equation}
+（对于概率质量函数，可将积分替换为求和）。对式 (D.1) 求导可得
+\[
+  \frac{\partial}{\partial \theta}\int e^{\ell(y \mid \theta)}\,\mathrm{d}y = 0.
+\]
+若可交换 $\frac{\partial}{\partial \theta}$ 与 $\int$ 的次序，则有
+\[
+  \int \frac{\partial}{\partial \theta} e^{\ell(y \mid \theta)}\,\mathrm{d}y = 0.
+\]
+因此，
+\begin{equation}
+  \int e^{\ell(y \mid \theta)}\frac{\partial}{\partial \theta}\ell(y \mid \theta)\,\mathrm{d}y = 0, \tag{Ding D.2}
+\end{equation}
+由此即得 Bartlett 第一恒等式。
+
+对式 (D.2) 求导可得
+\[
+  \frac{\partial}{\partial \theta^{\T}}\int e^{\ell(y \mid \theta)}\frac{\partial}{\partial \theta}\ell(y \mid \theta)\,\mathrm{d}y = 0.
+\]
+% @fix: Ding 原源码 L263 印作 $\frac{\partial}{\partial \theta}\ell(y \mid \theta^{\T})$ → $\frac{\partial}{\partial \theta^{\T}}\ell(y \mid \theta)$（转置号错位，对照 L229 引理 D.1 与 L259--L261 改）
+若可交换 $\frac{\partial}{\partial \theta^{\T}}$ 与 $\int$ 的次序，则有\yizhu{原书此处印作 $\frac{\partial}{\partial \theta}\ell(y \mid \theta^{\T})$，系转置号错位，据引理 D.1 与上式求导改。}
+\[
+  \int \left[e^{\ell(y \mid \theta)}\frac{\partial}{\partial \theta}\ell(y \mid \theta)\frac{\partial}{\partial \theta^{\T}}\ell(y \mid \theta) + e^{\ell(y \mid \theta)}\frac{\partial^{2}}{\partial \theta \partial \theta^{\T}}\ell(y \mid \theta)\right]\,\mathrm{d}y = 0,
+\]
+由此即得 Bartlett 第二恒等式。
+\end{proof}
+
+\begin{supderiv}[补充推导：Bartlett 两条恒等式的求导细节]
+简记 $\ell = \ell(y \mid \theta) = \log f(y \mid \theta)$，则 $e^{\ell} = f(y \mid \theta)$，$\partial \ell/\partial \theta$ 为 $p \times 1$ 列向量，$\partial \ell/\partial \theta^{\T}$ 为 $1 \times p$ 行向量。对式 (D.1) 交换求导与积分后逐项展开：
+\begin{align*}
+  0
+  &= \int \frac{\partial}{\partial \theta} e^{\ell}\,\mathrm{d}y
+    \tag*{\small （对式 (D.1) 交换求导与积分）}\\
+  &= \int e^{\ell}\frac{\partial \ell}{\partial \theta}\,\mathrm{d}y
+    \tag*{\small （指数函数求导链式法则）}\\
+  &= \int \frac{\partial \log f(y \mid \theta)}{\partial \theta}\,f(y \mid \theta)\,\mathrm{d}y
+    \tag*{\small （代回 $e^{\ell} = f(y \mid \theta)$）}\\
+  &= \E\left\{\frac{\partial \log f(y \mid \theta)}{\partial \theta}\right\}.
+    \tag*{\small （期望定义）}
+\end{align*}
+再对式 (D.2) 中标量 $e^{\ell}$ 与列向量 $\partial \ell/\partial \theta$ 之积关于行向量 $\theta^{\T}$ 求导：
+\begin{align*}
+  0
+  &= \int \frac{\partial}{\partial \theta^{\T}}\!\left(e^{\ell}\frac{\partial \ell}{\partial \theta}\right)\mathrm{d}y
+    \tag*{\small （对式 (D.2) 交换求导与积分）}\\
+  &= \int \left\{\frac{\partial \ell}{\partial \theta}\left(e^{\ell}\frac{\partial \ell}{\partial \theta^{\T}}\right) + e^{\ell}\frac{\partial^{2}\ell}{\partial \theta\,\partial \theta^{\T}}\right\}\mathrm{d}y
+    \tag*{\small （乘积法则与链式法则）}\\
+  &= \E\left(\frac{\partial \ell}{\partial \theta}\frac{\partial \ell}{\partial \theta^{\T}}\right)
+   + \E\left(\frac{\partial^{2}\ell}{\partial \theta\,\partial \theta^{\T}}\right),
+    \tag*{\small （由 $e^{\ell} = f(y \mid \theta)$ 写为期望）}
+\end{align*}
+移项即得 Bartlett 第二恒等式，两项均为 $p \times p$ 对称矩阵。
+\end{supderiv}
+
+MLE 满足如下估计方程：
+\begin{equation}
+  \E\left\{\frac{\partial \log f(y \mid \theta)}{\partial \theta}\right\} = 0, \tag{Ding D.3}
+\end{equation}
+即 Bartlett 第一恒等式。在正则条件下，$\sqrt{n}(\hat{\theta} - \theta)$ 依分布收敛于均值为零、协方差矩阵为 $B^{-1} M B^{-1}$ 的正态分布，其中
+\begin{align*}
+  B
+  &= -\frac{\partial}{\partial \theta^{\T}}\E\left\{\frac{\partial \log f(y \mid \theta)}{\partial \theta}\right\} \\
+  &= \E\left\{-\frac{\partial^{2} \log f(y \mid \theta)}{\partial \theta \partial \theta^{\T}}\right\}
+\end{align*}
+称为\term{Fisher 信息矩阵}{Fisher information matrix}，记作 $I(\theta)$；而
+\[
+  M = \E\left\{\frac{\partial \log f(y \mid \theta)}{\partial \theta}\frac{\partial \log f(y \mid \theta)}{\partial \theta^{\T}}\right\}
+\]
+有时也称为 Fisher 信息矩阵，记作 $J(\theta)$。
+
+若模型正确，Bartlett 第二恒等式保证
+\begin{equation}
+  I(\theta) = J(\theta), \tag{Ding D.4}
+\end{equation}
+因此 $\sqrt{n}(\hat{\theta} - \theta)$ 依分布收敛于均值为零、协方差矩阵为 $I(\theta)^{-1} = J(\theta)^{-1}$ 的正态分布。由此，MLE 的协方差矩阵估计量可取 $I_{n}(\hat{\theta})^{-1}$ 或 $J_{n}(\hat{\theta})^{-1}$，其中
+\[
+  I_{n}(\hat{\theta}) = -\sum_{i=1}^{n} \frac{\partial^{2} \log f(y_{i} \mid \hat{\theta})}{\partial \theta \partial \theta^{\T}}
+\]
+以及
+\[
+  J_{n}(\hat{\theta}) = \sum_{i=1}^{n} \frac{\partial \log f(y_{i} \mid \hat{\theta})}{\partial \theta}\frac{\partial \log f(y_{i} \mid \hat{\theta})}{\partial \theta^{\T}}.
+\]
+Fisher（1925）开创了正确设定模型下 MLE 的渐近理论。
+
+若模型不正确，$I(\theta)$ 可能与 $J(\theta)$ 不同，但三明治协方差 $B^{-1} M B^{-1}$ 依然成立。因此，模型误设下 MLE 的协方差矩阵估计量为
+\[
+  I_{n}(\hat{\theta})^{-1} J_{n}(\hat{\theta}) I_{n}(\hat{\theta})^{-1}.
+\]
+Huber（1967）研究了误设模型下 MLE 的渐近理论；他主要考察 IID 观测情形，并导出三明治协方差公式。\footnote{三明治协方差公式的其他形式也曾在 Godambe（1960）与 Cox（1961）的早期工作中因略有不同的目的而出现。}
+
+也许更重要的问题是：模型误设时所估计的参数是什么。MLE 的总体对应量是
+\[
+  -\E\{\log f(y \mid \theta)\}
+\]
+的极小值点，其中期望关于真实但未知的分布 $y \sim g(y)$ 求取。该总体目标函数可改写为
+\[
+  -\int g(y)\log f(y \mid \theta)\,\mathrm{d}y
+  = \int g(y)\log\frac{g(y)}{f(y \mid \theta)}\,\mathrm{d}y
+  - \int g(y)\log g(y)\,\mathrm{d}y.
+\]
+右端第一项称为 $g(y)$ 与 $f(y \mid \theta)$ 之间的\term{Kullback--Leibler 散度}{Kullback--Leibler divergence}或\term{相对熵}{relative entropy}，第二项称为 $g(y)$ 的\term{熵}{entropy}。第一项依赖于 $\theta$，而第二项与 $\theta$ 无关。因此，MLE 的目标参数是 Kullback--Leibler 散度的极小值点。由 Gibbs 不等式，Kullback--Leibler 散度一般非负，且当 $g(y) = f(y \mid \theta)$ 时取值为 $0$。因此，若模型正确，真实参数 $\theta$ 确实使 Kullback--Leibler 散度达到最小值 $0$。
+
+\begin{supderiv}[补充推导：用 Jensen 不等式证明 Gibbs 不等式]
+函数 $\varphi(t) = -\log t$ 在 $t > 0$ 上满足 $\varphi''(t) = t^{-2} > 0$，故严格凸。记 $S = \{y : g(y) > 0\}$，以 $\E_{g}$ 表示关于真实密度 $g$ 的期望（若 $f(y \mid \theta)$ 在 $S$ 的正测度子集上为零，则散度为 $+\infty$，不等式平凡成立）：
+\begin{align*}
+  \int_{S} g(y)\log\frac{g(y)}{f(y \mid \theta)}\,\mathrm{d}y
+  &= \E_{g}\!\left\{-\log\frac{f(y \mid \theta)}{g(y)}\right\}
+    \tag*{\small （利用 $\log(g/f) = -\log(f/g)$）}\\
+  &\ge -\log\,\E_{g}\!\left\{\frac{f(y \mid \theta)}{g(y)}\right\}
+    \tag*{\small （$-\log t$ 严格凸，应用 Jensen 不等式）}\\
+  &= -\log\!\left(\int_{S} f(y \mid \theta)\,\mathrm{d}y\right)
+    \tag*{\small （约去积分核中的 $g(y)$）}\\
+  &\ge -\log\!\left(\int f(y \mid \theta)\,\mathrm{d}y\right) = 0.
+    \tag*{\small （$f \ge 0$ 且总积分为 $1$）}
+\end{align*}
+由 $-\log t$ 严格凸知，第一处等号成立当且仅当在 $S$ 上 $f(y \mid \theta)/g(y) = c$ 几乎处处成立；第二处等号要求 $\int_{S} f(y \mid \theta)\,\mathrm{d}y = 1$，从而 $c = 1$ 且在 $S$ 外 $f(y \mid \theta) = 0$ 几乎处处成立，即 $f(y \mid \theta) = g(y)$ 几乎处处成立。
+\end{supderiv}
+
+下面的简单模型有助于理解 MLE 的各类方差估计量。
+
+\paragraph{例 D.4}
+假定 $y_{1}, \ldots, y_{n} \stackrel{\mathrm{iid}}{\sim} \mathrm{N}(\mu, 1)$。个体 $i$ 贡献的对数似然为
+\[
+  \log f(y_{i} \mid \mu) = -\frac{1}{2}\log(2\pi) - \frac{1}{2}(y_{i} - \mu)^{2},
+\]
+从而
+\[
+  \frac{\partial \log f(y_{i} \mid \mu)}{\partial \mu} = y_{i} - \mu, \quad
+  \frac{\partial^{2} \log f(y_{i} \mid \mu)}{\partial \mu^{2}} = -1.
+\]
+MLE 为 $\hat{\mu} = \bar{y}$。若模型设定正确，可用
+\[
+  I_{n}(\hat{\mu})^{-1} = n^{-1} \quad \text{或} \quad
+  J_{n}(\hat{\mu})^{-1} = 1 / \sum_{i=1}^{n} (y_{i} - \hat{\mu})^{2}
+\]
+估计 $\hat{\mu}$ 的方差。若模型误设，则可用
+\[
+  I_{n}(\hat{\mu})^{-1} J_{n}(\hat{\mu}) I_{n}(\hat{\mu})^{-1} = \sum_{i=1}^{n} (y_{i} - \hat{\mu})^{2} / n^{2}
+\]
+估计 $\hat{\mu}$ 的方差。
+
+综合来看，三明治方差估计量表现最佳。即便正态模型完全错误，估计均值参数 $\mu = \E(y)$ 依然有意义。此时的 MLE 就是样本矩估计量，其方差为 $\Var(y)/n$。由于样本方差 $s^{2} = \sum_{i=1}^{n} (y_{i} - \hat{\mu})^{2}/(n - 1)$ 是 $\Var(y)$ 的无偏估计量，$\Var(\hat{\mu})$ 的一个自然无偏估计量是 $s^{2}/n$，它与三明治方差估计量相近。
+
+\begin{supfig}{模型误设下的 KL 投影与三类 MLE 方差估计量对比}
+\supgraphic[0.92]{D08-2.pdf}
+以例 D.4 的工作模型 $\mathrm{N}(\mu, 1)$ 为例。图 (a) 显示，模型正确（$\sigma^{2} = 1$）时 KL 散度在真实均值 $\mu^{*}$ 处达到最小值 $0$；方差误设（$\sigma^{2} = 3$）时最小 KL 散度严格大于 $0$（Gibbs 不等式），但极小值点仍为真实均值 $\mu^{*}$。图 (b) 比较三类方差估计量随真实方差 $\sigma^{2}$ 的变化：仅在 $\sigma^{2} = 1$ 处因 $I = J$ 三者重合；当 $\sigma^{2} \neq 1$ 时，$I_{n}^{-1}$ 恒定为 $1/n$，$J_{n}^{-1} \approx 1/(n\sigma^{2})$ 与真实方差变化方向相反，唯有三明治估计量 $I_{n}^{-1} J_{n} I_{n}^{-1}$ 始终贴合真实方差 $\sigma^{2}/n$。
+\end{supfig}
+
+上述讨论可推广至独立但非独立同分布的数据情形：只需将求和号内的每个 $f$ 替换为 $f_{i}$，各协方差估计量依然适用。注意到，三明治协方差估计量在一般情况下是保守的。White（1982）在计量经济学中开创了误设模型下 MLE 的渐近分析，但在 $M$ 项上出现一处错误；Chow（1984）纠正了该错误，Abadie 等（2014）则建立了更一般的理论。Agresti 与 Caffo（2002）讨论了模型可能误设时的模型拟合度量。
+
+一个典型应用是误设正态线性模型下的 MLE，此时自然得到 Eicker--Huber--White（EHW）稳健协方差。
+
+\paragraph{例 D.5}
+正态线性模型的个体对数似然为
+\[
+  l_{i} = -\frac{1}{2}\log(2\pi\sigma^{2}) - \frac{1}{2\sigma^{2}}(y_{i} - x_{i}^{\T}\beta)^{2} \quad (i = 1, \ldots, n),
+\]
+其中简记 $l_{i} = \log f(y_{i} \mid x_{i}, \beta, \sigma^{2})$。由此，一阶导数为
+\[
+  \frac{\partial l_{i}}{\partial \beta} = \frac{1}{\sigma^{2}} x_{i}(y_{i} - x_{i}^{\T}\beta), \qquad
+  \frac{\partial l_{i}}{\partial \sigma^{2}} = -\frac{1}{2\sigma^{2}} + \frac{1}{2(\sigma^{2})^{2}}(y_{i} - x_{i}^{\T}\beta)^{2};
+\]
+二阶导数为
+\[
+  \frac{\partial^{2} l_{i}}{\partial \beta^{2}} = -\frac{1}{\sigma^{2}} x_{i} x_{i}^{\T}, \quad
+  \frac{\partial^{2} l_{i}}{\partial (\sigma^{2})^{2}} = \frac{1}{2(\sigma^{2})^{2}} - \frac{1}{(\sigma^{2})^{3}}(y_{i} - x_{i}^{\T}\beta)^{2}
+\]
+以及
+\[
+  \frac{\partial^{2} l_{i}}{\partial \beta \partial \sigma^{2}} = -\frac{1}{(\sigma^{2})^{2}} x_{i}(y_{i} - x_{i}^{\T}\beta).
+\]
+$\beta$ 的 MLE 即 OLS 估计量 $\hat{\beta}$，$\sigma^{2}$ 的 MLE 为 $\tilde{\sigma}^{2} = \sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2}/n$，其中 $\hat{\varepsilon}_{i} = y_{i} - x_{i}^{\T}\hat{\beta}$ 为残差。
+
+由此可得
+\[
+  I_{n}(\hat{\beta}, \tilde{\sigma}^{2})
+  = \diag\left(\frac{1}{\tilde{\sigma}^{2}}\sum_{i=1}^{n} x_{i} x_{i}^{\T},\; \frac{n}{2(\tilde{\sigma}^{2})^{2}}\right),
+\]
+以及
+\[
+  J_{n}(\hat{\beta}, \tilde{\sigma}^{2}) = \begin{pmatrix}
+    \dfrac{1}{(\tilde{\sigma}^{2})^{2}}\sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2} x_{i} x_{i}^{\T} & * \\
+    * & *
+  \end{pmatrix},
+\]
+其中标以 $*$ 的分块对后续计算无关紧要。若正态线性模型设定正确，可取 $I_{n}(\hat{\beta}, \tilde{\sigma}^{2})^{-1}$ 的 $(1, 1)$ 块作为 $\hat{\beta}$ 的协方差估计量，它等于
+\[
+  \tilde{\sigma}^{2}\left(\sum_{i=1}^{n} x_{i} x_{i}^{\T}\right)^{-1}.
+\]
+若正态线性模型误设，则可取 $I_{n}(\hat{\beta}, \tilde{\sigma}^{2})^{-1} J_{n}(\hat{\beta}, \tilde{\sigma}^{2}) I_{n}(\hat{\beta}, \tilde{\sigma}^{2})^{-1}$ 的 $(1, 1)$ 块作为 $\hat{\beta}$ 的协方差估计量，它等于
+\[
+  \left(\sum_{i=1}^{n} x_{i} x_{i}^{\T}\right)^{-1}
+  \left(\sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2} x_{i} x_{i}^{\T}\right)
+  \left(\sum_{i=1}^{n} x_{i} x_{i}^{\T}\right)^{-1},
+\]
+这正是 Ding 第 6 章与第 12 章引入的 EHW 稳健协方差估计量。
+
+\begin{supderiv}[补充推导：例 D.5 分块信息矩阵与 EHW 公式化简]
+记 $S_{xx} = \sum_{i=1}^{n} x_{i} x_{i}^{\T}$。MLE 一阶条件给出 OLS 正规方程 $\sum_{i=1}^{n} x_{i}\hat{\varepsilon}_{i} = 0$ 与 $\sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2} = n\tilde{\sigma}^{2}$，代入 $I_{n}(\hat{\beta}, \tilde{\sigma}^{2})$ 各分块：
+\begin{align*}
+  I_{n,12}
+  &= -\sum_{i=1}^{n} \frac{\partial^{2} l_{i}}{\partial \beta\,\partial \sigma^{2}}\Big|_{\hat{\beta},\tilde{\sigma}^{2}}
+    \tag*{\small （观测信息矩阵非对角块定义）}\\
+  &= \frac{1}{(\tilde{\sigma}^{2})^{2}}\sum_{i=1}^{n} x_{i}\hat{\varepsilon}_{i} = 0,
+    \tag*{\small （由 OLS 正规方程）}\\
+  I_{n,22}
+  &= -\sum_{i=1}^{n}\left\{\frac{1}{2(\tilde{\sigma}^{2})^{2}} - \frac{\hat{\varepsilon}_{i}^{2}}{(\tilde{\sigma}^{2})^{3}}\right\}
+    \tag*{\small （代入二阶导数并求和）}\\
+  &= -\frac{n}{2(\tilde{\sigma}^{2})^{2}} + \frac{n\tilde{\sigma}^{2}}{(\tilde{\sigma}^{2})^{3}}
+   = \frac{n}{2(\tilde{\sigma}^{2})^{2}}.
+    \tag*{\small （由 $\sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2} = n\tilde{\sigma}^{2}$）}
+\end{align*}
+由此 $I_{n} = \diag(I_{n,11}, I_{n,22})$ 为分块对角阵，其逆仍分块对角且 $I_{n,11}^{-1} = \tilde{\sigma}^{2} S_{xx}^{-1}$。计算三明治积 $I_{n}^{-1} J_{n} I_{n}^{-1}$ 的 $(1, 1)$ 块时，标以 $*$ 的分块与零块相乘而消去：
+\begin{align*}
+  (I_{n}^{-1} J_{n} I_{n}^{-1})_{11}
+  &= I_{n,11}^{-1}\,J_{n,11}\,I_{n,11}^{-1}
+    \tag*{\small （分块对角阵乘法）}\\
+  &= \left(\tilde{\sigma}^{2} S_{xx}^{-1}\right)\!\left(\frac{1}{(\tilde{\sigma}^{2})^{2}}\sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2} x_{i} x_{i}^{\T}\right)\!\left(\tilde{\sigma}^{2} S_{xx}^{-1}\right)
+    \tag*{\small （代入 $I_{n,11}^{-1}$ 与 $J_{n,11}$）}\\
+  &= S_{xx}^{-1}\!\left(\sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2} x_{i} x_{i}^{\T}\right)\!S_{xx}^{-1}.
+    \tag*{\small （标量因子 $\tilde{\sigma}^{2}$ 抵消）}
+\end{align*}
+\end{supderiv}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书附录 D]
+  \prob{D.1}\recmark{} \textbf{均值的估计。}例 D.1 讨论的是渐近性质，本题补充更多有限样本结果。将三明治协方差估计量略作修正，令
+  \[
+    \tilde{V} = \frac{1}{n(n - 1)}\sum_{i=1}^{n} (x_{i} - \bar{x})^{2}.
+  \]
+  证明：若 $x_{1}, \ldots, x_{n}$ 相互独立且具有相同均值 $\mu$，则 $\E(\tilde{V}) = \Var(\bar{x})$；若各 $x_{i}$ 相互独立但具有不同的均值 $\mu_{i}$ 与方差 $\sigma_{i}^{2}$，则 $\E(\tilde{V}) \geq \Var(\bar{x})$。
+
+  \prob{D.3}\recmark{} \textbf{误设的指数分布模型。}假定 $y_{1}, \ldots, y_{n}$ 独立同分布于均值为 $\mu$ 的指数分布。求 $\mu$ 的 MLE，以及在模型正确设定与模型误设两种情形下该 MLE 的渐近方差估计量。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在慢性阻塞性肺疾病随访队列中，记录 $n$ 名患者在固定随访期内的急性加重次数 $y_{i} \in \{0, 1, 2, \ldots\}$ 与基线协变量向量 $x_{i} \in \mathbb{R}^{p}$（设计矩阵 $X = (x_{1}, \ldots, x_{n})^{\T}$ 列满秩）。采用对数连接的 Poisson 回归模型 $\mu_{i}(\beta) = \exp(x_{i}^{\T}\beta)$ 进行极大似然估计，个体对数似然为 $l_{i}(\beta) = y_{i} x_{i}^{\T}\beta - \exp(x_{i}^{\T}\beta) - \log(y_{i}!)$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 求个体得分向量 $\partial l_{i}/\partial \beta$ 与负二阶导数 $-\partial^{2} l_{i}/\partial \beta\,\partial \beta^{\T}$，并证明观测信息矩阵可写成加权 Gram 矩阵 $I_{n}(\hat{\beta}) = X^{\T}\hat{W}X$，其中 $\hat{W} = \diag\{\hat{\mu}_{1}, \ldots, \hat{\mu}_{n}\}$、$\hat{\mu}_{i} = \exp(x_{i}^{\T}\hat{\beta})$。
+  \item 假定 $(x_{i}, y_{i})_{i=1}^{n}$ 独立同分布且条件均值模型正确设定（$\E(y_{i} \mid x_{i}) = \mu_{i}(\beta)$），写出定理 D.1 对应的总体矩阵 $B = I(\beta)$ 与 $M = J(\beta)$；说明当 Poisson 分布假设正确（$\Var(y_{i} \mid x_{i}) = \mu_{i}(\beta)$）时 $I(\beta) = J(\beta)$ 成立，并给出一般情形下的样本三明治协方差估计量 $I_{n}(\hat{\beta})^{-1} J_{n}(\hat{\beta}) I_{n}(\hat{\beta})^{-1}$。
+  \item 若真实计数数据存在过度离散，满足 $\Var(y_{i} \mid x_{i}) = \phi\,\mu_{i}(\beta)$（$\phi > 1$），比较 $I_{n}(\hat{\beta})^{-1}$、$J_{n}(\hat{\beta})^{-1}$ 与三明治估计量在大样本下相对真实渐近协方差的倍比关系，并说明直接使用前两者会如何影响回归系数置信区间的宽度。
+\end{enumerate}
+\end{selftest}

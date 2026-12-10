@@ -1,0 +1,521 @@
+\strangsec{5.5}{多元 Gaussian 分布和加权最小二乘法}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section V.5）：}从一元和二元独立正态分布出发，引入以逆协方差矩阵 $\mat{V}^{-1}$ 为权的多元正态（Gaussian）密度，用谱分解 $\mat{V} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 旋转去相关并完成多维归一化积分；随后以白化矩阵 $\mat{V}^{-1/2}$ 处理异方差与相关误差，导出加权（广义）最小二乘正规方程 $\mat{A}^\T\mat{V}^{-1}\mat{A}\widehat{\vect{x}} = \mat{A}^\T\mat{V}^{-1}\vect{b}$ 与估计量协方差 $\mat{W} = (\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}$（Gauss--Markov BLUE 性质），最后将加权最小二乘推广到序贯观测，引出 Kalman 滤波与递推最小二乘更新公式。记号对照（详见卷首 P01）：本节 $\mat{A}_{m \times n}$、$\vect{x}$、$\vect{b}$、$\mat{V}$、$\mat{W}$ 对应统计讲义及后续 Ding 附录 B、第 19 章中的 $\mat{X}_{n \times p}$、$\vect{\beta}$、$\vect{Y}$、$\mat{\Sigma}$（或 $\sigma^2\mat{\Sigma}$）与 $\mathrm{Cov}(\hat{\vect{\beta}})$；注意此处 $\mat{W}$ 指估计量 $\widehat{\vect{x}}$ 的协方差矩阵，不同于 Ding 19.2 节中表示对角权重矩阵的 $\mat{W}$。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 1 章 1.4--1.5 节（第 1 章 PDF 第 5--20 页）与第 6 章 6.2 节（第 6 章 PDF 第 91--139 页）以多元正态与二次型建立正态线性模型，第 4 章 4.3 节（第 4 章 PDF 第 59--72 页）用迭代加权最小二乘（IRLS）求 GLM 极大似然估计；卷三 Fitzmaurice 第 3 章 3.2 节（第 3 章 PDF 第 45--75 页）与第 4 章 4.1--4.2、4.5 节（第 4 章 PDF 第 76--88 页）推导纵向多元正态 ML/REML 与 GLS 估计，第 10 章 10.1--10.3 节（第 10 章 PDF 第 213--230 页）以 Cholesky 白化变换做纵向残差诊断；《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）讨论 Gauss--Markov 定理，4.3 节（PDF 第 147 页起）与卷三 14.3 节（PDF 第 76 页起）以多元正态构造 LDA/QDA 与 Gaussian 混合聚类，卷一 4.4 节（PDF 第 159 页起）用 IRLS 拟合 logistic 回归；Bishop《深度学习：基础与概念》6.4 节（第 6 章印刷页 149--177）与 Prince《理解深度学习》第 5 章（第 3--5 章印刷页 24--73）将平方误差损失对应于正态负对数似然，Bishop 19.2 节（第 19 章印刷页 479--491）与第 20 章（印刷页 493--513）将多元正态用于变分自编码器与扩散模型。
+
+\textbf{对应课堂视频：}无对应 MIT 18.065（2018 年春）单讲视频（B 站双语字幕合集 \texttt{BV1b4411j7V3} 共 35 讲；人工精译版 \texttt{BV1vosD6YExr} 已收录第 1、5、6、7、8 讲，最小二乘基础可回看第 9 讲）。
+\end{guidebox}
+
+正态概率密度 $p(x)$（Gaussian 分布）只取决于两个数：
+\begin{equation}
+  \text{\bfseries 均值 } m \text{\bfseries\ 和方差 } \sigma^2 \qquad
+  p(x) = \frac{1}{\sqrt{2\pi}\,\sigma}\,\mathrm{e}^{-(x - m)^2/2\sigma^2}
+  \tag{1}
+\end{equation}
+
+$p(x)$ 的图是一个以 $x = m$ 为中心的钟形曲线。连续变量 $x$ 可以取 $-\infty$ 到 $\infty$ 的任意值，随机变量 $x$ 处于 $m - \sigma$ 到 $m + \sigma$ 之间（距离均值 $m$ 小于一个标准差 $\sigma$ 的区间）的概率接近 $\frac{2}{3}$。
+\begin{equation}
+  \int_{-\infty}^{\infty} p(x)\,\mathrm{d}x = 1,\qquad
+  \int_{m - \sigma}^{m + \sigma} p(x)\,\mathrm{d}x
+  = \frac{1}{\sqrt{2\pi}} \int_{-1}^{1} \mathrm{e}^{-X^2/2}\,\mathrm{d}X
+  \approx \frac{2}{3}
+  \tag{2}
+\end{equation}
+
+上面这个积分将变量由 $x$ 变换到 $X = (x - m)/\sigma$。这样做将指数简化为 $-X^2/2$，并且将积分的上、下限简化成 $-1$ 与 $1$。甚至 $p(x)$ 中的 $1/\sigma$ 也因为 $\mathrm{d}X = \mathrm{d}x/\sigma$ 而消失。每个 Gaussian 分布变成一个标准的 Gaussian 分布，其 $m = 0$，方差 $\sigma^2 = 1$：
+\begin{equation}
+  \text{\bfseries 标准正态分布 } \mathcal{N}(0, 1),\qquad
+  p(x) = \frac{1}{\sqrt{2\pi}}\,\mathrm{e}^{-x^2/2}
+  \tag{3}
+\end{equation}
+
+积分 $p(x)$ 从 $-\infty$ 到 $x$ 给出了累积分布 $F(x)$，即随机样本在 $x$ 之下的概率。当 $x = 0$（均值）时，$F(x) = \frac{1}{2}$。
+
+\subsection*{二维 Gaussian 分布}
+
+我们有 $M = 2$ 个 Gaussian 随机变量 $x$、$y$，它们有均值 $m_1$、$m_2$，方差 $\sigma_1^2$、$\sigma_2^2$。若它们是相互独立的，则它们的概率密度 $p(x, y) = p_1(x)p_2(y)$。当变量相互独立时，简单地将概率相乘：
+\begin{equation}
+  \text{\bfseries 独立的 } x\text{\bfseries、}y \qquad
+  p(x, y) = \frac{1}{2\pi\sigma_1\sigma_2}\,\mathrm{e}^{-(x - m_1)^2/2\sigma_1^2}\,\mathrm{e}^{-(y - m_2)^2/2\sigma_2^2}
+  \tag{4}
+\end{equation}
+
+$x$ 与 $y$ 的协方差 $\sigma_{12} = 0$。协方差矩阵 $\mat{V}$ 是对角的。方差 $\sigma_1^2$、$\sigma_2^2$ 总是在 $\mat{V}$ 的主对角线上。$p(x, y)$ 中的指数只是 $x$ 分量和 $y$ 分量的和。注意：这两个分量能被组合成 $-\frac{1}{2}(\vect{x} - \vect{m})^\T \mat{V}^{-1}(\vect{x} - \vect{m})$，逆协方差矩阵 $\mat{V}^{-1}$ 在中间。指数是 $-(\vect{x} - \vect{m})^\T \mat{V}^{-1}(\vect{x} - \vect{m})/2$：
+\begin{equation}
+  -\frac{(x - m_1)^2}{2\sigma_1^2} - \frac{(y - m_2)^2}{2\sigma_2^2}
+  = -\frac{1}{2}
+  \begin{bmatrix}
+    x - m_1 & y - m_2
+  \end{bmatrix}
+  \begin{bmatrix}
+    \sigma_1^2 & 0 \\
+    0 & \sigma_2^2
+  \end{bmatrix}^{-1}
+  \begin{bmatrix}
+    x - m_1 \\
+    y - m_2
+  \end{bmatrix}
+  \tag{5}
+\end{equation}
+
+\subsection*{非独立的 $x$ 和 $y$}
+
+我们现在准备好放弃互相独立的变量。带有 $\mat{V}^{-1}$ 的指数项（式 (5)）依然是正确，但 $\mat{V}$ 不再是对角矩阵了。现在 Gaussian 分布依赖于向量 $\vect{m}$ 和矩阵 $\mat{V}$。
+
+% @fix: 原译“逆方差矩阵”→“逆协方差矩阵”（英文原文：“The inverse covariance matrix”，漏译“协”字）
+当 $M = 2$ 时，第一个变量 $x$ 可以给出有关第二个变量 $y$ 的部分信息（反之亦然）。或许 $y$ 的一部分由 $x$ 决定，而另一部分是真正独立的。$M \times M$ 协方差矩阵 $\mat{V}$ 计入 $M$ 个变量 $\vect{x} = x_1, \cdots, x_M$ 间的依赖关系。逆协方差矩阵 $\mat{V}^{-1}$ 进入了 $p(\vect{x})$ 中：
+
+\begin{keybox}
+\begin{equation}
+  \begin{array}{l}
+    \text{\bfseries 多元 Gaussian} \\
+    \text{\bfseries 概率分布}
+  \end{array}
+  \qquad
+  p(\vect{x}) = \frac{1}{(\sqrt{2\pi})^M \sqrt{\det \mat{V}}}\,\mathrm{e}^{-(\vect{x} - \vect{m})^\T \mat{V}^{-1}(\vect{x} - \vect{m})/2}
+  \tag{6}
+\end{equation}
+\end{keybox}
+
+% @term: 原译单位正交→标准正交
+向量 $\vect{x} = (x_1, \cdots, x_M)$，$\vect{m} = (m_1, \cdots, m_M)$ 包含了随机变量与它们的均值。$(\sqrt{2\pi})^M$ 和 $\sqrt{\det \mat{V}}$ 被包括进去，使得总概率等于 1。现在用线性代数来验证。利用对称矩阵 $\mat{V} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 的特征值 $\lambda$ 和标准正交特征向量 $\vect{q}$，得 $\mat{V}^{-1} = \mat{Q}\mat{\Lambda}^{-1}\mat{Q}^\T$：
+\[
+  \vect{X} = \vect{x} - \vect{m},\qquad
+  (\vect{x} - \vect{m})^\T \mat{V}^{-1}(\vect{x} - \vect{m})
+  = \vect{X}^\T \mat{Q}\mat{\Lambda}^{-1}\mat{Q}^\T \vect{X}
+  = \vect{Y}^\T \mat{\Lambda}^{-1} \vect{Y}
+\]
+
+注意：组合 $\vect{Y} = \mat{Q}^\T \vect{X} = \mat{Q}^\T(\vect{x} - \vect{m})$ 在统计上是互相独立的。它们的协方差矩阵 $\mat{\Lambda}$ 是对角的。
+
+\begin{keybox}
+利用特征向量矩阵 $\mat{Q}$ 对角化 $\mat{V}$ 的这一步与“去相关”随机向量是一样的。新变量 $Y_1, \cdots, Y_M$ 的协方差是零。这就是线性代数帮助微积分计算多维积分的要点。
+\end{keybox}
+
+当通过减去 $\vect{m}$ 来将变量 $\vect{x}$ 中心化，得到 $\vect{X}$，并将该变量旋转得到 $\vect{Y} = \mat{Q}^\T \vect{X}$ 时，$p(\vect{x})$ 的积分不改变。矩阵 $\mat{\Lambda}$ 是对角的。因此，我们想要的积分分成 $M$ 个 1 维积分：
+\begin{align}
+  \int \cdots \int \mathrm{e}^{-\vect{Y}^\T \mat{\Lambda}^{-1} \vect{Y}/2}\,\mathrm{d}\vect{Y}
+  &= \left(\int_{-\infty}^{\infty} \mathrm{e}^{-y_1^2/2\lambda_1}\,\mathrm{d}y_1\right) \cdots \left(\int_{-\infty}^{\infty} \mathrm{e}^{-y_M^2/2\lambda_M}\,\mathrm{d}y_M\right) \notag \\
+  &= \bigl(\sqrt{2\pi\lambda_1}\bigr) \cdots \bigl(\sqrt{2\pi\lambda_M}\bigr)
+  = \bigl(\sqrt{2\pi}\bigr)^M \sqrt{\det \mat{V}}
+  \tag{7}
+\end{align}
+
+\begin{supderiv}[补充推导：正交变换的 Jacobian 与多元正态下不相关等价于独立]
+（1）\textbf{积分测度不变：}由 $\vect{Y} = \mat{Q}^\T(\vect{x} - \vect{m})$ 解出反变换 $\vect{x} = \vect{m} + \mat{Q}\vect{Y}$，其 Jacobian 矩阵为 $\partial \vect{x} / \partial \vect{Y} = \mat{Q}$。因为 $\mat{Q}$ 正交满足 $\mat{Q}^\T\mat{Q} = \mat{I}$，故
+\begin{align*}
+  (\det\mat{Q})^2 &= \det(\mat{Q}^\T)\det(\mat{Q}) = \det(\mat{Q}^\T\mat{Q}) = \det\mat{I} = 1, \tag*{\small （行列式乘积与转置性质）}\\
+  \mathrm{d}\vect{x} &= |\det\mat{Q}|\,\mathrm{d}\vect{Y} = \mathrm{d}\vect{Y}. \tag*{\small （重积分换元公式，$|\det\mat{Q}| = 1$）}
+\end{align*}
+
+（2）\textbf{不相关等价于统计独立：}将 $\vect{x} - \vect{m} = \mat{Q}\vect{Y}$ 与 $\det\mat{V} = \prod_{i=1}^M \lambda_i$ 代入式 (6)，得 $\vect{Y}$ 的联合密度：
+\begin{align*}
+  p_{\vect{Y}}(\vect{y})
+  &= \frac{1}{(\sqrt{2\pi})^M \sqrt{\lambda_1\cdots\lambda_M}}\exp\!\left(-\sum_{i=1}^M \frac{y_i^2}{2\lambda_i}\right)
+    \tag*{\small （$\mat{V}^{-1} = \mat{Q}\mat{\Lambda}^{-1}\mat{Q}^\T$ 化二次型为平方和）}\\
+  &= \prod_{i=1}^M \left(\frac{1}{\sqrt{2\pi\lambda_i}}\,\mathrm{e}^{-y_i^2/(2\lambda_i)}\right).
+    \tag*{\small （指数和拆为乘积，各因子为 $\mathcal{N}(0, \lambda_i)$ 边际密度）}
+\end{align*}
+联合密度完全分解为边际密度之积，故对角协方差在多元正态分布下严格等价于各分量统计独立；这源于正态密度仅由均值与协方差唯一确定，对比 5.4 节一般分布中零协方差未必独立。
+\end{supderiv}
+
+$\mat{V}$ 的行列式（这也是 $\mat{\Lambda}$ 的行列式）是特征值 $(\lambda_1)\cdots(\lambda_M)$ 的乘积。式 (7) 得到了用来除的正确的除数，从而使式 (6) 中的 $p(x_1, \cdots, x_M)$ 如期望那样具有积分值 1。
+
+$p(\vect{x})$ 的均值与方差也是 $M$ 维积分。利用同样的想法，用特征向量 $\vect{q}_1, \cdots, \vect{q}_M$ 对角化 $\mat{V}$，令 $\vect{Y} = \mat{Q}^\T \vect{X}$，将得到这些积分：
+\begin{alignat}{2}
+  &\text{\bfseries 均值向量 } \vect{m} &\qquad& \int \cdots \int \vect{x}\,p(\vect{x})\,\mathrm{d}\vect{x} = (m_1, m_2, \cdots) = \vect{m} \tag{8} \\
+  &\text{\bfseries 协方差矩阵 } \mat{V} &\qquad& \int \cdots \int (\vect{x} - \vect{m})\,p(\vect{x})(\vect{x} - \vect{m})^\T\,\mathrm{d}\vect{x} = \mat{V} \tag{9}
+\end{alignat}
+
+结论：式 (6) 的概率密度函数 $p(\vect{x})$ 具有所有我们想要的性质。
+
+\begin{supfig}{二元正态的 Mahalanobis 距离与正交旋转去相关（模拟化验数据）}
+\supgraphic[0.92]{S05-3.pdf}
+左图取模拟化验数据（$n = 200$）中心化空腹血糖与 HbA1c（$r = 0.83$）：落在同一等欧氏圆（半径 $1.55$）上的长轴点 $A$ 与短轴点 $B$ 距均值欧氏距离相等，但按 $\mat{V}^{-1}$ 度量的 Mahalanobis 距离分别为 $1.32$ 与 $4.73$，密度悬殊。右图经正交旋转 $\vect{Y} = \mat{Q}^\T\vect{X}$（$|\det\mat{Q}| = 1$，保圆且保面积）后，椭圆主轴与坐标轴对齐，联合密度拆为两独立一维正态乘积，对应式 (7)。
+\end{supfig}
+
+\subsection*{加权最小二乘法}
+
+在第 4 章\yizhu{英文原书 p.306 与中译本 p.256 均印作“Chapter 4 / 第 4 章”（沿用 Strang《线性代数导论》第 4 章章号）；本书最小二乘法在 2.2 节。}，最小二乘法是从一个不可解的方程组 $\mat{A}\vect{x} = \vect{b}$ 开始的。我们选择 $\widehat{\vect{x}}$ 来最小化误差 $\|\vect{b} - \mat{A}\vect{x}\|^2$，这使我们得到最小二乘方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。最佳的 $\mat{A}\widehat{\vect{x}}$ 是 $\vect{b}$ 到 $\mat{A}$ 的列空间的投影。但是平方距离 $E = \|\vect{b} - \mat{A}\vect{x}\|^2$ 是使误差最小化的正确度量吗？
+
+若 $\vect{b}$ 中的测量误差是独立的随机变量，其均值为 $m = 0$、方差为 $\sigma^2 = 1$ 的正态分布，Gauss 会说“是”：使用最小二乘法。若误差不互相独立或它们的方差不相等，Gauss 会说“否”：使用加权最小二乘法。
+
+本节将证明 $E = (\vect{b} - \mat{A}\vect{x})^\T \mat{V}^{-1}(\vect{b} - \mat{A}\vect{x})$ 是对误差的一个好的度量。求最佳 $\widehat{\vect{x}}$ 的方程采用了 $\vect{b}$ 的协方差矩阵 $\mat{V}$：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 加权最小二乘法}\qquad
+  \mat{A}^\T \mat{V}^{-1} \mat{A} \widehat{\vect{x}} = \mat{A}^\T \mat{V}^{-1} \vect{b}
+  \tag{10}
+\end{equation}
+\end{keybox}
+
+% @fix: 原译“加权平均最重要的例子 $\vect{b}$ 中有”→“最重要的例子在 $\vect{b}$ 中有”（英文原文：“The most important examples have $m$ independent errors in $b$.”，此处讨论一般加权最小二乘法而非加权平均，原译误增“加权平均”且缺连接词）
+最重要的例子在 $\vect{b}$ 中有 $m$ 个独立的误差，这些误差的方差为 $\sigma_1^2, \cdots, \sigma_m^2$。根据独立性，$\mat{V}$ 是一个对角矩阵。好的权重 $1/\sigma_1^2, \cdots, 1/\sigma_m^2$ 来自 $\mat{V}^{-1}$。通过给 $\vect{b}$ 中的误差加权，使其方差 $= 1$（协方差 $= 0$）。
+
+\begin{keybox}
+\begin{equation}
+  \begin{array}{l}
+    \text{\bfseries 加权最小二乘法} \\
+    \vect{b}\text{\bfseries\ 中的独立误差}
+  \end{array}
+  \qquad
+  \operatorname{Minimize}\quad E = \sum_{i=1}^{m} \frac{(\vect{b} - \mat{A}\vect{x})_i^2}{\sigma_i^2}
+  \tag{11}
+\end{equation}
+\end{keybox}
+
+对误差加权是在“白化”噪声。\term{白噪声}{white noise}是对基于均值为 $0$、$\sigma^2 = 1$ 的标准 Gaussian 分布 $\mathcal{N}(0, 1)$ 的独立误差的一个简洁描述。
+
+获得最佳 $\widehat{\vect{x}}$ 的式 (10) 与式 (11) 的步骤：从 $\mat{A}\vect{x} = \vect{b}$ 开始（$m$ 个方程，$n$ 个未知量，$m > n$，无解）；每个右侧的变量 $b_i$ 的均值为 $0$，方差为 $\sigma_i^2$，$b_i$ 是相互独立的；用 $\sigma_i$ 除第 $i$ 个方程，使得每个 $b_i/\sigma_i$ 的方差为 $1$；这个相除将 $\mat{A}\vect{x} = \vect{b}$ 变成 $\mat{V}^{-1/2}\mat{A}\vect{x} = \mat{V}^{-1/2}\vect{b}$，其中 $\mat{V}^{-1/2} = \operatorname{diag}(1/\sigma_1, \cdots, 1/\sigma_m)$；对这些加权方程应用普通的最小二乘法，有 $\mat{A} \to \mat{V}^{-1/2}\mat{A}$，$\vect{b} \to \mat{V}^{-1/2}\vect{b}$。
+
+\begin{keybox}
+\begin{equation}
+  (\mat{V}^{-1/2}\mat{A})^\T (\mat{V}^{-1/2}\mat{A})\widehat{\vect{x}} = (\mat{V}^{-1/2}\mat{A})^\T \mat{V}^{-1/2}\vect{b}
+  \quad\text{是}\quad
+  \mat{A}^\T \mat{V}^{-1} \mat{A} \widehat{\vect{x}} = \mat{A}^\T \mat{V}^{-1} \vect{b}
+  \tag{12}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：正态极大似然视角与一般协方差矩阵 $\mat{V}^{-1/2}$ 白化]
+（1）\textbf{极大似然等价与求梯度导出式 (10)：}设 $\vect{b} = \mat{A}\vect{x} + \vect{e}$，其中 $\vect{e} \sim \mathcal{N}(\mathbf{0}, \mat{V})$（$\mat{V}$ 对称正定），则 $\vect{b} \sim \mathcal{N}(\mat{A}\vect{x}, \mat{V})$。对式 (6) 取 $-2$ 倍对数似然：
+\begin{align*}
+  -2\ln p(\vect{b}; \vect{x})
+  &= m\ln(2\pi) + \ln\det\mat{V} + (\vect{b} - \mat{A}\vect{x})^\T \mat{V}^{-1}(\vect{b} - \mat{A}\vect{x}),
+    \tag*{\small （前两项不含 $\vect{x}$，最大化似然等价于最小化 $E(\vect{x})$）}\\
+  E(\vect{x})
+  &= \vect{b}^\T\mat{V}^{-1}\vect{b} - 2\vect{x}^\T\mat{A}^\T\mat{V}^{-1}\vect{b} + \vect{x}^\T\mat{A}^\T\mat{V}^{-1}\mat{A}\vect{x},
+    \tag*{\small （展开二次型并利用 $\mat{V}^{-1}$ 对称性）}\\
+  \nabla_{\vect{x}} E(\vect{x})
+  &= -2\mat{A}^\T\mat{V}^{-1}\vect{b} + 2\mat{A}^\T\mat{V}^{-1}\mat{A}\vect{x} = \mathbf{0}
+    \iff \mat{A}^\T\mat{V}^{-1}\mat{A}\widehat{\vect{x}} = \mat{A}^\T\mat{V}^{-1}\vect{b}.
+    \tag*{\small （一阶驻点条件即广义最小二乘正规方程 (10)）}
+\end{align*}
+
+（2）\textbf{一般非对角 $\mat{V}$ 的白化：}对任意对称正定 $\mat{V} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$（$\lambda_i > 0$），定义对称平方根逆 $\mat{V}^{-1/2} = \mat{Q}\mat{\Lambda}^{-1/2}\mat{Q}^\T$，满足 $(\mat{V}^{-1/2})^\T = \mat{V}^{-1/2}$ 与 $(\mat{V}^{-1/2})^2 = \mat{V}^{-1}$：
+\begin{align*}
+  \mathrm{Cov}(\mat{V}^{-1/2}\vect{b})
+  &= \mat{V}^{-1/2}\mat{V}(\mat{V}^{-1/2})^\T
+   = \mat{Q}\mat{\Lambda}^{-1/2}\mat{\Lambda}\mat{\Lambda}^{-1/2}\mat{Q}^\T = \mat{I},
+    \tag*{\small （5.4 节式 (18) 及 $\mat{Q}^\T\mat{Q} = \mat{Q}\mat{Q}^\T = \mat{I}$）}\\
+  (\mat{V}^{-1/2}\mat{A})^\T(\mat{V}^{-1/2}\mat{A})
+  &= \mat{A}^\T(\mat{V}^{-1/2})^\T\mat{V}^{-1/2}\mat{A} = \mat{A}^\T\mat{V}^{-1}\mat{A}.
+    \tag*{\small （同理 $(\mat{V}^{-1/2}\mat{A})^\T\mat{V}^{-1/2}\vect{b} = \mat{A}^\T\mat{V}^{-1}\vect{b}$）}
+\end{align*}
+因此 $\mat{V}$ 非对角时，白化后施用普通最小二乘仍导出式 (12)（即广义最小二乘 GLS，详见后文 Ding 19.1 节）。
+\end{supderiv}
+
+因为 $\mat{V}^{-1}$ 中的 $1/\sigma^2$，更为可靠的方程（有较小的 $\sigma$）得到更大的权重。这就是加权最小二乘法的要点。
+
+那些在对角线加权（非耦合方程）是最常见和最简单的，它们适用于 $b_i$ 中的独立误差。当这些测量误差不独立时，$\mat{V}$ 不再是对角的，但式 (12) 依然是正确的加权方程。
+
+在实践中找到所有的协方差可能是一项艰巨的工作。对角的 $\mat{V}$ 则简单一些。
+
+\subsection*{估计值 $\widehat{\vect{x}}$ 的方差}
+
+% @fix: 原译“通过估计出 $\widehat{\vect{x}}$ 的方差”→“通过估计值 $\widehat{\vect{x}}$ 的方差”（英文原文：“by the variance in the estimate $\widehat{x}$”，原译误将名词 estimate 译为动词“估计出”）
+% @fix: 原译“（就像可靠性一样）”→“（可靠性向来如此衡量）”（英文原文：“(as reliability always is)”，原译误解英文省略结构，导致与前句“可靠性”循环重复）
+还有一点：通常重要的问题不是对特定的 $\vect{b}$ 找到最佳的 $\widehat{\vect{x}}$，这仅仅是一个样本！真正的目标是了解整个试验的可靠性。这是通过估计值 $\widehat{\vect{x}}$ 的方差来衡量的（可靠性向来如此衡量）。首先，$\vect{b}$ 中的零均值给出了 $\widehat{\vect{x}}$ 的零均值。然后，将输入 $\vect{b}$ 中的方差 $\mat{V}$ 与输出 $\widehat{\vect{x}}$ 的方差 $\mat{W}$ 相关联的公式变得很漂亮：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries $\widehat{\vect{x}}$ 的方差-协方差矩阵}\qquad
+  \mat{W} = \E\bigl[(\widehat{\vect{x}} - \vect{x})(\widehat{\vect{x}} - \vect{x})^\T\bigr] = (\mat{A}^\T \mat{V}^{-1} \mat{A})^{-1}
+  \tag{13}
+\end{equation}
+\end{keybox}
+
+最小的方差来自最好的权重，即 $\mat{V}^{-1}$。
+
+这个关键公式是 5.4 节的一个完美应用。若 $\vect{b}$ 有协方差矩阵 $\mat{V}$，则 $\widehat{\vect{x}} = \mat{L}\vect{b}$ 有协方差矩阵 $\mat{L}\mat{V}\mat{L}^\T$。矩阵 $\mat{L} = (\mat{A}^\T \mat{V}^{-1} \mat{A})^{-1}\mat{A}^\T \mat{V}^{-1}$，这是因为 $\widehat{\vect{x}} = \mat{L}\vect{b}$ 是加权方程 $(\mat{A}^\T \mat{V}^{-1} \mat{A})\widehat{\vect{x}} = \mat{A}^\T \mat{V}^{-1}\vect{b}$ 的解。将此代入 $\mat{L}\mat{V}\mat{L}^\T$，并且观察式 (13) 以这样的形式出现：
+\[
+  \mat{L}\mat{V}\mat{L}^\T
+  = (\mat{A}^\T \mat{V}^{-1} \mat{A})^{-1}\mat{A}^\T \mat{V}^{-1}\;\mat{V}\;\mat{V}^{-1}\mat{A}(\mat{A}^\T \mat{V}^{-1} \mat{A})^{-1}
+  = (\mat{A}^\T \mat{V}^{-1} \mat{A})^{-1}
+\]
+
+这就是输出 $\widehat{\vect{x}}$ 的协方差 $\mat{W}$。
+
+\textbf{例 1}\quad 假设一个医生三次测量你的心跳 $x$（$m = 3, n = 1$）：
+\[
+  \begin{aligned}
+    x &= b_1 \\
+    x &= b_2 \\
+    x &= b_3
+  \end{aligned}
+  \quad\text{是}\quad \mat{A}\vect{x} = \vect{b}
+  \quad\text{其中}\quad
+  \mat{A} =
+  \begin{bmatrix}
+    1 \\
+    1 \\
+    1
+  \end{bmatrix},\qquad
+  \mat{V} =
+  \begin{bmatrix}
+    \sigma_1^2 & 0 & 0 \\
+    0 & \sigma_2^2 & 0 \\
+    0 & 0 & \sigma_3^2
+  \end{bmatrix}
+\]
+
+方差为 $\sigma_1^2 = 1/9$，$\sigma_2^2 = 1/4$，$\sigma_3^2 = 1$。权重为 $3$、$2$、$1$。在进行测量时，你会变得紧张起来，$b_3$ 没有 $b_2$、$b_1$ 来得可靠。这 3 次测量都包含某些信息，因此它们都进入了最佳的（加权的）估计 $\widehat{\vect{x}}$：
+\[
+  \mat{V}^{-1/2}\mat{A}\widehat{\vect{x}} = \mat{V}^{-1/2}\vect{b}
+  \quad\text{是}\quad
+  \begin{aligned}
+    3x &= 3b_1 \\
+    2x &= 2b_2 \\
+    1x &= 1b_3
+  \end{aligned}
+  \quad\text{导致}\quad
+  \mat{A}^\T \mat{V}^{-1} \mat{A} \widehat{\vect{x}} = \mat{A}^\T \mat{V}^{-1} \vect{b}
+\]
+\[
+  \begin{bmatrix}
+    1 & 1 & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    9 & & \\
+    & 4 & \\
+    & & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 \\
+    1 \\
+    1
+  \end{bmatrix}
+  \widehat{\vect{x}}
+  =
+  \begin{bmatrix}
+    1 & 1 & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    9 & & \\
+    & 4 & \\
+    & & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    b_1 \\
+    b_2 \\
+    b_3
+  \end{bmatrix}
+\]
+
+\begin{keybox}
+\[
+  \widehat{\vect{x}} = \frac{9b_1 + 4b_2 + b_3}{14}
+  \qquad\text{\bfseries 是 $b_1$、$b_2$、$b_3$ 的最佳权重均值}
+\]
+\end{keybox}
+
+% @fix: 原书及中译本此处印作“方差 $\sigma_1$”→“方差 $\sigma_1^2$”（英文原文：“its variance $\sigma_1$”，漏印平方）
+由于 $b_1$ 的方差 $\sigma_1^2$ 最小，\yizhu{原书及中译本此处均印作“方差 $\sigma_1$”，方差应为 $\sigma_1^2$，据前文记号改。}因此它的权重最大。$\widehat{\vect{x}}$ 的方差有一个简洁的公式 $\mat{W} = (\mat{A}^\T \mat{V}^{-1} \mat{A})^{-1}$。方差 $\mat{W}$ 由于包含 $b_2$ 和 $b_3$ 从 $\frac{1}{9}$ 降为 $\frac{1}{14}$。
+\[
+  \text{\bfseries $\widehat{\vect{x}}$ 的方差}\qquad
+  \left(
+    \begin{bmatrix}
+      1 & 1 & 1
+    \end{bmatrix}
+    \begin{bmatrix}
+      9 & & \\
+      & 4 & \\
+      & & 1
+    \end{bmatrix}
+    \begin{bmatrix}
+      1 \\
+      1 \\
+      1
+    \end{bmatrix}
+  \right)^{-1}
+  = \frac{1}{14} < \frac{1}{9}
+\]
+
+由 Gauss 的“BLUE（Best Linear Unbiased Estimate）”定理可知，$\widehat{\vect{x}} = \mat{L}\vect{b}$ 是对 $\mat{A}\vect{x} = \vect{b}$ 解的最佳线性无偏估计。对任何其他无偏估计 $\vect{x}^* = \mat{L}^*\vect{b}$，方差 $\mat{W}^* = \mat{L}^*\mat{V}\mat{L}^{*\T}$ 将大于 $\mat{W} = \mat{L}\mat{V}\mat{L}^\T$。
+
+注意：“大于”意味着 $\mat{W}^* - \mat{W}$ 是半正定的。无偏是指 $\mat{L}^*\mat{A} = \mat{I}$。因此 $\mat{A}\vect{x} = \vect{b}$ 的精确解将得到正确的答案 $\vect{x} = \mat{L}^*\vect{b} = \mat{L}^*\mat{A}\vect{x}$。
+
+\begin{supderiv}[补充推导（选读）：式 (13) 的无偏性与广义 Gauss--Markov（BLUE）定理证明]
+设 $\vect{b} = \mat{A}\vect{x} + \vect{e}$，其中 $\E[\vect{e}] = \mathbf{0}$、$\mathrm{Cov}(\vect{e}) = \mat{V}$（对称正定）且 $\mat{A}$ 列满秩，记 $\mat{L} = (\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}\mat{A}^\T\mat{V}^{-1}$。
+
+（1）\textbf{无偏性与式 (13)：}由 $\mat{L}\mat{A} = \mat{I}$ 得 $\E[\widehat{\vect{x}}] = \mat{L}\E[\vect{b}] = \mat{L}\mat{A}\vect{x} = \vect{x}$；又因 $\mat{V}^{-1}$ 与 $(\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}$ 均对称，有 $\mat{L}^\T = \mat{V}^{-1}\mat{A}(\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}$，代入 $\mat{W} = \mat{L}\mat{V}\mat{L}^\T$ 即得式 (13)。
+
+（2）\textbf{BLUE 协方差最小性：}对任意线性无偏估计 $\vect{x}^* = \mat{L}^*\vect{b}$（$\mat{L}^*\mat{A} = \mat{I}$），令 $\mat{D} = \mat{L}^* - \mat{L}$，则 $\mat{D}\mat{A} = \mat{I} - \mat{I} = \mathbf{0}$：
+\begin{align*}
+  \mat{L}\mat{V}\mat{D}^\T
+  &= (\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}\mat{A}^\T\mat{V}^{-1}\mat{V}\mat{D}^\T
+    \tag*{\small （代入 $\mat{L}$，$\mat{V}^{-1}\mat{V} = \mat{I}$）}\\
+  &= (\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}(\mat{D}\mat{A})^\T = \mathbf{0},
+    \tag*{\small （利用 $\mat{A}^\T\mat{D}^\T = (\mat{D}\mat{A})^\T = \mathbf{0}$）}\\
+  \mat{W}^*
+  &= (\mat{L} + \mat{D})\mat{V}(\mat{L} + \mat{D})^\T
+   = \mat{L}\mat{V}\mat{L}^\T + \mat{L}\mat{V}\mat{D}^\T + \mat{D}\mat{V}\mat{L}^\T + \mat{D}\mat{V}\mat{D}^\T
+    \tag*{\small （展开并利用交叉项及其转置均为 $\mathbf{0}$）}\\
+  &= \mat{W} + \mat{D}\mat{V}\mat{D}^\T.
+    \tag*{\small （代入 $\mat{W} = \mat{L}\mat{V}\mat{L}^\T$）}
+\end{align*}
+因 $\mat{V}$ 正定，对任意 $\vect{c} \in \mathbf{R}^n$ 有 $\vect{c}^\T(\mat{W}^* - \mat{W})\vect{c} = (\mat{D}^\T\vect{c})^\T\mat{V}(\mat{D}^\T\vect{c}) \ge 0$，故 $\mat{W}^* - \mat{W}$ 半正定。该证明不依赖正态假设。
+\end{supderiv}
+
+补充说明：我们一开始不最小化平方误差是有原因的。一个理由是这个 $\widehat{\vect{x}}$ 通常有许多小的分量。小数字的平方非常小，而且当我们进行最小化时，它们就会出现。处理稀疏向量更容易（只有几个非零项）。统计学家更喜欢最小化非平方误差：$|(\vect{b} - \mat{A}\vect{x})_i|$ 之和。这个误差度量是 $\ell^1$ 而不是 $\ell^2$。因为使用了绝对值，所以采用 $\ell^1$ 范数的对 $\widehat{\vect{x}}$ 的方程变成了非线性的。
+
+% @fix: 原译“$\ell^1$ 递归”→“$\ell^1$ 回归”（英文原文：“regression in $\ell^1$”，误将 regression（回归）译作“递归”）
+快速新算法能很快地计算稀疏 $\widehat{\vect{x}}$，未来属于 $\ell^1$。关于压缩感知的 3.5 节是 $\ell^1$ 回归的一个令人印象深刻的应用。
+
+% @term: 原译卡尔曼滤波器→Kalman 滤波
+\subsection*{Kalman 滤波}
+
+% @term: 原译卡尔曼滤波器→Kalman 滤波
+“Kalman 滤波”是动态最小二乘法中的一个伟大的算法。动态是指新的测量结果 $\vect{b}_k$ 不断出现，因此最佳的估计 $\widehat{\vect{x}}_k$ 不断改变（基于所有的 $\vect{b}_0, \cdots, \vect{b}_k$）。不仅如此，矩阵 $\mat{A}$ 也在不断改变，因此 $\widehat{\vect{x}}_2$ 是对于观察方程与更新方程（状态方程）的整个过程的最新解的最佳最小二乘估计。直到时刻 2，存在 3 个观测值与 2 个状态方程：
+\begin{equation}
+  \mat{A}_0\vect{x}_0 = \vect{b}_0,\qquad
+  \vect{x}_1 = \mat{F}_0\vect{x}_0,\qquad
+  \mat{A}_1\vect{x}_1 = \vect{b}_1,\qquad
+  \vect{x}_2 = \mat{F}_1\vect{x}_1,\qquad
+  \mat{A}_2\vect{x}_2 = \vect{b}_2
+  \tag{14}
+\end{equation}
+
+% @fix: 原译“这是一个、不断增长的最小二乘问题。”→“这是一个大型、不断增长的最小二乘问题。”（英文原文：“A large and growing least squares problem.”，中译本 p.259 漏印“大型”致顿号残留，原录入稿仅删顿号而仍漏译 large）
+Kalman 的想法是一次引入一个方程。每个方程中都会有误差。对每个新方程，更新当前 $\vect{x}_k$ 的最佳估计 $\widehat{\vect{x}}_k$。但是，历史不会被遗忘！这个新的估计 $\widehat{\vect{x}}_k$ 用到了所有过去的观测值 $\vect{b}_0, \cdots, \vect{b}_{k-1}$ 和所有的状态方程 $\vect{x}_{\text{新}} = \mat{F}_{\text{旧}}\vect{x}_{\text{旧}}$。这是一个大型、不断增长的最小二乘问题。
+
+% @fix: 原书及中译本此处印作“$\mat{F}_1$……和 $\mat{C}_1$”→“$\mat{F}_0$……和 $\mat{C}_0$”（英文原文：“$F_1$ ... and $C_1$”，按式 (14) 中 $\vect{x}_1 = \mat{F}_0\vect{x}_0$ 下标应为 $0$）
+% @fix: 原译“作为更新之前的 $\widehat{\vect{x}}_1$”→“将其写成对先前估计 $\widehat{\vect{x}}_0$ 的更新”（英文原文：“as an update to the previous $\widehat{x}_1$”，原书误将 $\widehat{x}_0$ 印作 $\widehat{x}_1$，中译本又将“对先前估计的更新”误译为“更新之前的”）
+关于式 (14) 还有一个要点。对于每个最小二乘方程，使用 $\vect{b}_k$ 中误差的协方差矩阵 $\mat{V}_k$ 进行加权。甚至对更新方程 $\vect{x}_{k+1} = \mat{F}_k\vect{x}_k$ 中的误差还存在协方差矩阵 $\mat{C}_k$。这个最佳的 $\widehat{\vect{x}}_1$ 依赖于 $\vect{b}_0$、$\vect{b}_1$、$\mat{F}_0$、$\mat{V}_0$、$\mat{V}_1$ 和 $\mat{C}_0$。\yizhu{原书及中译本此处均印作 $\mat{F}_1$ 与 $\mat{C}_1$；按式 (14) 中 $\vect{x}_1 = \mat{F}_0\vect{x}_0$ 及前句 $\vect{x}_{k+1} = \mat{F}_k\vect{x}_k$ 的记号，连接 $\vect{x}_0$ 与 $\vect{x}_1$ 的状态方程系数矩阵及误差协方差矩阵应为 $\mat{F}_0$ 与 $\mat{C}_0$。}得到 $\widehat{\vect{x}}_1$ 的好方法是将其写成对先前估计 $\widehat{\vect{x}}_0$ 的更新\yizhu{英文原书此处印作“as an update to the previous $\widehat{\vect{x}}_1$”（其中 $\widehat{\vect{x}}_1$ 系 $\widehat{\vect{x}}_0$ 之误印，见下文式 (17)），中译本复误译作“作为更新之前的 $\widehat{\vect{x}}_1$”，此处一并改正。}。
+
+让我们专注于一个没有矩阵 $\mat{F}_k$ 与协方差 $\mat{C}_k$ 的简化问题。每一步估计相同的真实值 $\vect{x}$，如何从 $\widehat{\vect{x}}_0$ 得到 $\widehat{\vect{x}}_1$？
+
+\noindent\textbf{旧}\quad $\mat{A}_0\vect{x}_0 = \vect{b}_0$ 导致加权方程
+\begin{equation}
+  \mat{A}_0^\T \mat{V}_0^{-1} \mat{A}_0 \widehat{\vect{x}}_0 = \mat{A}_0^\T \mat{V}_0^{-1} \vect{b}_0
+  \tag{15}
+\end{equation}
+
+\noindent\textbf{新}\quad $\begin{bmatrix} \mat{A}_0 \\ \mat{A}_1 \end{bmatrix}\widehat{\vect{x}}_1 = \begin{bmatrix} \vect{b}_0 \\ \vect{b}_1 \end{bmatrix}$ 导致下面的对 $\widehat{\vect{x}}_1$ 的加权方程：
+\begin{equation}
+  \begin{bmatrix}
+    \mat{A}_0^\T & \mat{A}_1^\T
+  \end{bmatrix}
+  \begin{bmatrix}
+    \mat{V}_0^{-1} & \\
+    & \mat{V}_1^{-1}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \mat{A}_0 \\
+    \mat{A}_1
+  \end{bmatrix}
+  \widehat{\vect{x}}_1
+  =
+  \begin{bmatrix}
+    \mat{A}_0^\T & \mat{A}_1^\T
+  \end{bmatrix}
+  \begin{bmatrix}
+    \mat{V}_0^{-1} & \\
+    & \mat{V}_1^{-1}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \vect{b}_0 \\
+    \vect{b}_1
+  \end{bmatrix}
+  \tag{16}
+\end{equation}
+
+% @fix: 原译“但是旧的解 $\widehat{\vect{x}}_0$ 需要进一步的工作，可以在 $\widehat{\vect{x}}_1$ 中重用。”→“但是求旧的解 $\widehat{\vect{x}}_0$ 已耗费了工作量，我们希望在 $\widehat{\vect{x}}_1$ 中加以重用。”（英文原文：“But the old solution $\widehat{x}_0$ needed work that we hope to reuse in $\widehat{x}_1$.”，原译误将过去时 needed work 译为“需要进一步的工作”）
+是的，我们可以直接解决新问题，而忘记旧问题。但是求旧的解 $\widehat{\vect{x}}_0$ 已耗费了工作量，我们希望在 $\widehat{\vect{x}}_1$ 中加以重用。我们要找的是对 $\widehat{\vect{x}}_0$ 的更新：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries Kalman 更新从 $\widehat{\vect{x}}_0$ 给出 $\widehat{\vect{x}}_1$}\qquad
+  \widehat{\vect{x}}_1 = \widehat{\vect{x}}_0 + \mat{K}_1(\vect{b}_1 - \mat{A}_1\widehat{\vect{x}}_0)
+  \tag{17}
+\end{equation}
+\end{keybox}
+
+更新校正是旧状态 $\widehat{\vect{x}}_0$ 与新的测量结果 $\vect{b}_1$ 之间的失配 $\vect{b}_1 - \mat{A}_1\widehat{\vect{x}}_0$，再乘以 Kalman 增益矩阵 $\mat{K}_1$。$\mat{K}_1$ 的公式来自比较式 (15) 和式 (16) 的解 $\widehat{\vect{x}}_1$ 和 $\widehat{\vect{x}}_0$。并且当基于新数据 $\vect{b}_1$ 将 $\widehat{\vect{x}}_0$ 更新到 $\widehat{\vect{x}}_1$ 时，也将协方差矩阵 $\mat{W}_0$ 更新为 $\mat{W}_1$。
+
+记住来自式 (13) 的 $\mat{W}_0 = (\mat{A}_0^\T \mat{V}_0^{-1} \mat{A}_0)^{-1}$。将逆矩阵从 $\mat{W}_0^{-1}$ 更新到 $\mat{W}_1^{-1}$：
+
+\begin{keybox}
+\begin{alignat}{2}
+  &\text{\bfseries $\widehat{\vect{x}}_1$ 中误差的协方差 } \mat{W}_1 &\qquad& \mat{W}_1^{-1} = \mat{W}_0^{-1} + \mat{A}_1^\T \mat{V}_1^{-1} \mat{A}_1 \tag{18} \\
+  &\text{\bfseries Kalman 增益矩阵 } \mat{K}_1 &\qquad& \mat{K}_1 = \mat{W}_1 \mat{A}_1^\T \mat{V}_1^{-1} \tag{19}
+\end{alignat}
+\end{keybox}
+
+\begin{supderiv}[补充推导（选读）：Kalman 更新公式与 Woodbury 降维求逆]
+（1）\textbf{导出式 (17)--(19)：}将式 (16) 左右两端按分块展开：左端系数矩阵为 $\mat{A}_0^\T\mat{V}_0^{-1}\mat{A}_0 + \mat{A}_1^\T\mat{V}_1^{-1}\mat{A}_1 = \mat{W}_0^{-1} + \mat{A}_1^\T\mat{V}_1^{-1}\mat{A}_1$，这即式 (18) 的 $\mat{W}_1^{-1}$；右端由式 (15) 化为 $\mat{W}_0^{-1}\widehat{\vect{x}}_0 + \mat{A}_1^\T\mat{V}_1^{-1}\vect{b}_1$：
+\begin{align*}
+  \mat{W}_1^{-1}\widehat{\vect{x}}_1
+  &= \mat{W}_0^{-1}\widehat{\vect{x}}_0 + \mat{A}_1^\T\mat{V}_1^{-1}\vect{b}_1
+    \tag*{\small （展开式 (16) 并代入式 (15) 与式 (18)）}\\
+  &= (\mat{W}_1^{-1} - \mat{A}_1^\T\mat{V}_1^{-1}\mat{A}_1)\widehat{\vect{x}}_0 + \mat{A}_1^\T\mat{V}_1^{-1}\vect{b}_1
+    \tag*{\small （由式 (18) 代换 $\mat{W}_0^{-1} = \mat{W}_1^{-1} - \mat{A}_1^\T\mat{V}_1^{-1}\mat{A}_1$）}\\
+  &= \mat{W}_1^{-1}\widehat{\vect{x}}_0 + \mat{A}_1^\T\mat{V}_1^{-1}(\vect{b}_1 - \mat{A}_1\widehat{\vect{x}}_0),
+    \tag*{\small （合并后两项公因子 $\mat{A}_1^\T\mat{V}_1^{-1}$）}\\
+  \widehat{\vect{x}}_1
+  &= \widehat{\vect{x}}_0 + \mat{W}_1\mat{A}_1^\T\mat{V}_1^{-1}(\vect{b}_1 - \mat{A}_1\widehat{\vect{x}}_0).
+    \tag*{\small （两端左乘 $\mat{W}_1$，即得式 (17) 与 $\mat{K}_1$ 式 (19)）}
+\end{align*}
+
+（2）\textbf{Woodbury 降维求逆：}设 $\vect{x} \in \mathbf{R}^n$、新观测 $\vect{b}_1 \in \mathbf{R}^k$（通常 $k \ll n$）。对式 (18) 右端套用 3.1 节 Sherman--Morrison--Woodbury 公式：
+\begin{align*}
+  \mat{W}_1
+  &= (\mat{W}_0^{-1} + \mat{A}_1^\T\mat{V}_1^{-1}\mat{A}_1)^{-1}
+    \tag*{\small （式 (18) 两端求逆）}\\
+  &= \mat{W}_0 - \mat{W}_0\mat{A}_1^\T(\mat{V}_1 + \mat{A}_1\mat{W}_0\mat{A}_1^\T)^{-1}\mat{A}_1\mat{W}_0.
+    \tag*{\small （矩阵求逆引理，仅需对 $k \times k$ 矩阵求逆）}
+\end{align*}
+括号内矩阵维数为 $k \times k$（新增单个观测 $k = 1$ 时退化为标量除法），避免每步对 $n \times n$ 矩阵求逆。
+\end{supderiv}
+
+% @term: 原译卡尔曼滤波器→Kalman 滤波
+这是 Kalman 滤波的核心。注意协方差矩阵 $\mat{W}_k$ 的重要性。这些矩阵衡量整个过程的可靠性，其中向量 $\widehat{\vect{x}}_k$ 估计基于特定测定值 $\vect{b}_0, \cdots, \vect{b}_k$ 的当前状态。
+
+% @term: 原译卡尔曼滤波器→Kalman 滤波
+当状态 $\vect{x}_k$ 也发生变化时（基于矩阵 $\mat{F}_k$），关于动态 Kalman 滤波介绍很多。使用 $\mat{F}$ 预测 $\vect{x}_k$，再使用新数据 $\vect{b}$ 进行校正。
+
+% @term: 原译递归最小二乘法→递推最小二乘
+% @term: 原译卡尔曼滤波器→Kalman 滤波
+关于\term{递推最小二乘}{recursive least squares}：加入新数据 $\vect{b}_k$ 并基于所有的数据更新最佳的当前估计 $\widehat{\vect{x}}_k$，同时更新其协方差矩阵 $\mat{W}_k$。这种更新的方法开始于 3.1 节的 Sherman--Morrison--Woodbury 对 $(\mat{A} - \mat{U}\mat{V}^\T)^{-1}$ 的公式。从数值上讲，这是 Kalman 滤波成功的关键，将大小为 $n$ 的逆矩阵交换成大小为 $k$ 的逆矩阵。
+
+\begin{supfig}{异方差序贯观测下的递推最小二乘（Kalman 更新）与方差收缩}
+\supgraphic[0.92]{S05-4.pdf}
+模拟单名患者收缩压（真值 $128.0\,\mathrm{mmHg}$）的 $12$ 次序贯监测，第 $1, 4, 7, 10$ 次为高精度诊室测量（$\sigma = 3$），其余为家用高噪声测量（$\sigma = 9$）。左图比较递推最小二乘与等权平均：Kalman 更新终值（$128.02$）比等权平均（$129.71$）更贴近真值，且不受高噪声偏离点牵引。右图显示 $W_k$ 按式 (18) 由 $9.00$ 单调收缩至 $1.84$（显著低于等权平均方差 $4.75$），Kalman 增益 $K_k$ 随精度自动调节（如 $K_4 = 0.45$ 对比 $K_5 = 0.05$）。
+\end{supfig}
+
+\begin{problemset}{习题 5.5}[其余习题见中译本第 260 页]
+  \prob{1}\recmark{} 对同一个变量 $x$ 的两次测量得到方程 $x = b_1$，$x = b_2$。假设均值为零，方差为 $\sigma_1^2$ 和 $\sigma_2^2$，其误差互相独立：$\mat{V}$ 是对角元为 $\sigma_1^2$ 和 $\sigma_2^2$ 的对角矩阵。将两个方程写成 $\mat{A}\vect{x} = \vect{b}$（$\mat{A}$ 是 $2 \times 1$ 矩阵）。如例 1 所示，求出基于 $b_1$ 和 $b_2$ 的最佳估计 $\widehat{\vect{x}}$：
+  \[
+    \widehat{\vect{x}} = \frac{b_1/\sigma_1^2 + b_2/\sigma_2^2}{1/\sigma_1^2 + 1/\sigma_2^2},\qquad
+    \E\bigl[\widehat{\vect{x}}\widehat{\vect{x}}^\T\bigr] = \left(\frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2}\right)^{-1}
+  \]
+
+  \prob{3}\recmark{} 若 $x$ 与 $y$ 是互相独立的，分别有概率 $p_1(x)$ 和 $p_2(y)$，则 $p(x, y) = p_1(x)p_2(y)$。通过将二重积分分离成 $(-\infty, \infty)$ 上单重积分的乘积，证明 $\iint p(x, y)\,\mathrm{d}x\,\mathrm{d}y = 1$，$\iint (x + y)\,p(x, y)\,\mathrm{d}x\,\mathrm{d}y = m_1 + m_2$。
+
+  \prob{4}\recmark{} 对独立的 $x$、$y$ 继续习题 3，证明 $p(x, y) = p_1(x)p_2(y)$ 有
+  \[
+    \iint (x - m_1)^2 p(x, y)\,\mathrm{d}x\,\mathrm{d}y = \sigma_1^2,\qquad
+    \iint (x - m_1)(y - m_2)\,p(x, y)\,\mathrm{d}x\,\mathrm{d}y = 0
+  \]
+  因此 $2 \times 2$ 协方差矩阵 $\mat{V}$ 是对角的，且其分量为\underline{\hspace{2.5em}}。
+
+  \prob{5}\recmark{} 若 $\widehat{x}_k$ 是 $b_1, b_2, \cdots, b_k$ 的平均，得到了一个新的测量 $b_{k+1}$。Kalman 更新式 (17) 给出了新的平均 $\widehat{x}_{k+1}$：
+  \[
+    \text{\bfseries 验证}\quad
+    \widehat{x}_{k+1} = \widehat{x}_k + \frac{1}{k + 1}(b_{k+1} - \widehat{x}_k)
+    \quad\text{是 } b_1, b_2, \cdots, b_{k+1} \text{ 正确的平均值}
+  \]
+  假设 $W_k = \sigma^2/k$，$b_{k+1}$ 有方差 $V = \sigma^2$，也对这个均值 $\widehat{x}$ 的方差 $W_{k+1} = \sigma^2/(k + 1)$ 检查更新方程 (18)。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+结合 5.4 节协方差矩阵性质与 5.5 节加权最小二乘及递推更新，完成下列生物统计应用中的矩阵推导。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item \textbf{随机截距纵向模型的协方差结构：}对同一研究对象重复测量 $m$ 次某生物标志物，建立模型 $\vect{Y} = \mathbf{1}_m \mu + \mathbf{1}_m u + \vect{\varepsilon}$，其中 $\mathbf{1}_m = (1, \dots, 1)^\T$，随机截距 $u \sim \mathcal{N}(0, \tau^2)$ 与测量误差 $\vect{\varepsilon} \sim \mathcal{N}(\mathbf{0}, \sigma^2\mat{I}_m)$ 相互独立（$\tau^2 > 0$，$\sigma^2 > 0$）。用 5.4 节式 (18) 与独立方差可加性写出 $\vect{Y}$ 的协方差矩阵 $\mat{V}$ 与相关矩阵 $\mat{R} = \mat{D}\mat{V}\mat{D}$（用组内相关系数 $\rho = \tau^2 / (\tau^2 + \sigma^2)$ 表示），用能量判别法证明 $\mat{V}$ 严格正定，并计算两次测量差值 $Y_2 - Y_1$ 的方差。
+  \item \textbf{固定效应 Meta 分析的逆方差加权：}设有 $K$ 项独立临床试验估计同一治疗效应标量 $\theta$，第 $k$ 项试验的估计值满足 $b_k \sim \mathcal{N}(\theta, \sigma_k^2)$（方差 $\sigma_k^2 > 0$ 已知）。将模型写作 $\mat{A}\theta = \vect{b}$ 与对角协方差阵 $\mat{V} = \operatorname{diag}(\sigma_1^2, \dots, \sigma_K^2)$，写出加权最小二乘（亦即极大似然）估计 $\widehat{\theta}$ 及其方差 $W = (\mat{A}^\T\mat{V}^{-1}\mat{A})^{-1}$，并证明对任意满足 $\sum_{k=1}^K c_k = 1$ 的线性无偏合并估计 $\theta^* = \sum_{k=1}^K c_k b_k$ 均有 $\mathrm{Var}(\theta^*) \ge W$。
+  \item \textbf{累积 Meta 分析的 Kalman 序贯更新：}承接（2），若随后新发表第 $K + 1$ 项独立试验，报告估计值 $b_{K+1}$ 与方差 $\sigma_{K+1}^2$。记前 $K$ 项试验的合并估计与方差为 $\widehat{\theta}_K$ 与 $W_K$，利用 5.5 节式 (17)--(19) 写出递推更新后的 $\widehat{\theta}_{K+1}$、$W_{K+1}$ 与 Kalman 增益 $K_{K+1}$ 的显式表达式，并说明当 $\sigma_{K+1}^2 \to \infty$ 与 $\sigma_{K+1}^2 \to 0$ 时 $\widehat{\theta}_{K+1}$ 各自的极限行为。
+\end{enumerate}
+\end{selftest}

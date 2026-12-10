@@ -1,0 +1,353 @@
+\strangsec{1.9}{主成分和最佳低秩矩阵}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section I.9）：}从谱范数、Frobenius 范数与核范数的酉不变性出发，依次用子空间维数交集（$\ell^2$ 范数）、Stewart 分块消去法与矩阵求导（Frobenius 范数）证明 Eckart--Young 定理，说明截断 SVD $\mat{A}_k = \sum_{i=1}^k \sigma_i \vect{u}_i \vect{v}_i^\T$ 是秩不超过 $k$ 的最佳低秩逼近；随后将该定理落脚于主成分分析（PCA），从统计（样本协方差矩阵 $\mat{S}$ 的特征分解）、几何（垂直最小二乘与投影方差最大化）与线性代数（总方差分解及碎石图有效秩）三个角度贯通 PCA 与 SVD，并附 1-0 矩阵的渐近秩与奇异间隔示例。与统计记号的对应（详见卷首 P01）：本节后半的原始数据矩阵 $\mat{A}_0$ 与中心化矩阵 $\mat{A}$ 为 $m \times n$（每行 1 个变量、每列 1 个样本），与统计教材常用的 $n \times p$ 中心化数据矩阵 $\mat{X}_c$ 互为转置（$\mat{A} = \mat{X}_c^\T$，$m \leftrightarrow p$），故样本协方差矩阵 $\mat{S} = \frac{1}{n-1}\mat{A}\mat{A}^\T$ 对应 $\hat{\mat{\Sigma}} = \frac{1}{n-1}\mat{X}_c^\T \mat{X}_c$，主成分方向由左奇异向量 $\vect{u}_j$ 对应为 $\mat{X}_c$ 的右奇异向量；此外，本节 $\mat{S}$ 指样本协方差矩阵，$\mat{H}$ 在式 (16) 中指分块子阵、在图 1.13 处指 Hilbert 矩阵，均区别于回归中的帽子矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}《统计学习要素（ESL）译注版》卷一 3.5 节（PDF 第 90 页起）以主成分方向构造主成分回归应对共线性，卷三 14.5 节（PDF 第 102 页起）系统展开主成分、核主成分与稀疏主成分，14.6 节（PDF 第 118 页起）与 14.8 节（PDF 第 135 页起）将低秩逼近拓展至非负矩阵分解与多维缩放，18.6 节（PDF 第 176 页起）在高维 $p \gg N$ 回归与生存结局中使用监督主成分；《GLM / LMM 译注版》卷三 Fitzmaurice 第 3 章 3.2--3.3 节（第 3 章 PDF 第 45--75 页）讨论多元正态与纵向样本协方差结构；Bishop《深度学习：基础与概念》第 19 章 19.1 节（第 19 章印刷页 479--491）将自编码器与 PCA 对照（概率 PCA 另见 16.2 节）。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 7 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 7 集；人工精译版 \texttt{BV1vosD6YExr} 已收录本讲）。
+\end{guidebox}
+
+$\mat{A}$ 的主成分是它的两个正交矩阵 $\mat{U}$ 和 $\mat{V}$ 中的奇异向量，即列 $\vect{u}_j$ 和 $\vect{v}_j$。主成分分析（Principal Component Analysis, PCA）使用与前面的 $\vect{u}$ 和 $\vect{v}$ 相对应的那些最大的 $\sigma$ 来理解数据矩阵 $\mat{A}$ 中的信息。对于给定矩阵 $\mat{A}$，提取其最重要的部分 $\mat{A}_k$（对应于最大的 $\sigma$）：
+\[
+  \mat{A}_k = \sigma_1 \vect{u}_1 \vect{v}_1^\T + \cdots + \sigma_k \vect{u}_k \vect{v}_k^\T, \qquad \rank(\mat{A}_k) = k
+\]
+
+$\mat{A}_k$ 解决了一个矩阵优化问题（从这里开始）。最接近于 $\mat{A}$ 的秩为 $k$ 的矩阵是 $\mat{A}_k$。在统计学中，识别 $\mat{A}$ 中具有最大方差的部分，这就将 SVD 置于数据科学的核心地位。
+
+% @fix: 原译“在 SVD 中”→“在数据科学领域中”（英文原文：“In that world”，承接上句的数据科学，非“在 SVD 中”）
+% @fix: 原译“是受到监管”→“受监督”（英文原文：“When the learning is supervised”，与前文“无监督”学习相对，非“监管”）
+在数据科学领域中，PCA 是“无监督”学习。线性代数中 SVD 说明如何选择 $\mat{A}_k$。当学习过程受监督时，有一个大的训练数据集。深度学习（7.1 节）构造了一个（非线性）函数 $F$，它正确地分类了大部分训练数据，然后将 $F$ 应用到新数据中。
+
+主成分分析是基于 $\mat{A}_k$ 来近似矩阵。$\mat{A}_k$ 是最佳选择的证明是由 Schmidt 于 1907 年开始的。他的定理针对函数空间中的算子 $\mat{A}$，然后扩展到向量空间的矩阵。Eckart 和 Young 于 1936 年给出了一个新的证明（使用矩阵的 Frobenius 范数）。Mirsky 于 1955 年给出了更一般的证明，允许只依赖于奇异值的 $\|\mat{A}\|$ 的任何范数，就如在式 (2)、式 (3) 和式 (4) 列出的定义那样。
+
+下面是秩为 $k$ 的特殊矩阵 $\mat{A}_k = \sigma_1 \vect{u}_1 \vect{v}_1^\T + \cdots + \sigma_k \vect{u}_k \vect{v}_k^\T$ 的关键性质：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries Eckart--Young 定理}\qquad
+  \text{若 } \mat{B} \text{ 的秩为 } k\text{，则 } \|\mat{A} - \mat{B}\| \ge \|\mat{A} - \mat{A}_k\|
+  \tag{1}
+\end{equation}
+\end{keybox}
+
+矩阵范数 $\|\mat{A}\|$ 的三个定义选择具有特殊的重要性，它们各自命名如下：
+\begin{align}
+  \text{\bfseries 谱范数}\quad & \|\mat{A}\|_2 = \max \frac{\|\mat{A}\vect{x}\|}{\|\vect{x}\|} = \sigma_1 && \text{（常称为 $\ell^2$ 范数）} \tag{2} \\
+  \text{\bfseries Frobenius 范数}\quad & \|\mat{A}\|_F = \sqrt{\sigma_1^2 + \cdots + \sigma_r^2} && \text{式 (12) 与式 (13) 也定义了 } \|\mat{A}\|_F \tag{3} \\
+  \text{\bfseries 核范数}\quad & \|\mat{A}\|_N = \sigma_1 + \sigma_2 + \cdots + \sigma_r && \text{（迹范数）} \tag{4}
+\end{align}
+
+这些范数对 $n \times n$ 的单位矩阵已经具有不同的值：
+\begin{equation}
+  \|\mat{I}\|_2 = 1, \qquad \|\mat{I}\|_F = \sqrt{n}, \qquad \|\mat{I}\|_N = n
+  \tag{5}
+\end{equation}
+
+用任何正交矩阵 $\mat{Q}$ 来替换 $\mat{I}$，其范数保持不变（因为所有的 $\sigma_i = 1$）：
+\begin{equation}
+  \|\mat{Q}\|_2 = 1, \qquad \|\mat{Q}\|_F = \sqrt{n}, \qquad \|\mat{Q}\|_N = n
+  \tag{6}
+\end{equation}
+
+还不止于此，任意矩阵 $\mat{A}$（在任意一侧）乘以一个正交矩阵，它的谱范数、Frobenius 范数和核范数保持不变。
+
+当 $\mat{U}$ 和 $\mat{V}$ 变为 $\mat{Q}_1 \mat{U}$ 和 $\mat{Q}_2 \mat{V}$ 时，奇异值并不变。对复矩阵，用酉（unitary）矩阵取代正交矩阵，有 $\overline{\mat{Q}}^\T \mat{Q} = \mat{I}$。这三个范数是酉不变的：$\|\mat{Q}_1 \mat{A} \overline{\mat{Q}}_2^\T\| = \|\mat{A}\|$。Mirsky 对式 (1) 中 Eckart--Young 定理的证明适用于所有的酉不变范数：$\|\mat{A}\|$ 可由 $\mat{\Sigma}$ 算出。
+\begin{equation}
+  \text{\bfseries 这三个范数对正交矩阵 } \mat{Q}_1 \text{ \bfseries 和 } \mat{Q}_2 \text{ \bfseries 有}\quad
+  \|\mat{Q}_1 \mat{A} \mat{Q}_2^\T\| = \|\mat{A}\|
+  \tag{7}
+\end{equation}
+
+\begin{supderiv}[补充推导：正交变换为何不改变奇异值与酉不变范数]
+设 $\mat{A} \in \mathbf{R}^{m \times n}$ 的完整 SVD 为 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$，$\mat{Q}_1 \in \mathbf{R}^{m \times m}$ 与 $\mat{Q}_2 \in \mathbf{R}^{n \times n}$ 为正交矩阵。先验证乘积 $\widetilde{\mat{U}} = \mat{Q}_1 \mat{U}$ 与 $\widetilde{\mat{V}} = \mat{Q}_2 \mat{V}$ 仍为正交矩阵：
+\begin{align*}
+  \widetilde{\mat{U}}^\T \widetilde{\mat{U}} &= \mat{U}^\T (\mat{Q}_1^\T \mat{Q}_1) \mat{U} = \mat{U}^\T \mat{I}_m \mat{U} = \mat{I}_m, \tag*{\small （正交矩阵乘积仍正交）}\\
+  \widetilde{\mat{V}}^\T \widetilde{\mat{V}} &= \mat{V}^\T (\mat{Q}_2^\T \mat{Q}_2) \mat{V} = \mat{V}^\T \mat{I}_n \mat{V} = \mat{I}_n. \tag*{\small （同上）}
+\end{align*}
+代入 $\mat{Q}_1 \mat{A} \mat{Q}_2^\T$ 得
+\begin{align*}
+  \mat{Q}_1 \mat{A} \mat{Q}_2^\T
+  &= \mat{Q}_1 (\mat{U}\mat{\Sigma}\mat{V}^\T) \mat{Q}_2^\T \tag*{\small （代入 $\mat{A}$ 的 SVD）}\\
+  &= (\mat{Q}_1 \mat{U})\mat{\Sigma}(\mat{Q}_2 \mat{V})^\T = \widetilde{\mat{U}}\mat{\Sigma}\widetilde{\mat{V}}^\T. \tag*{\small （转置性质 $\mat{V}^\T \mat{Q}_2^\T = (\mat{Q}_2 \mat{V})^\T$）}
+\end{align*}
+这直接给出 $\mat{Q}_1 \mat{A} \mat{Q}_2^\T$ 的一个 SVD，故其奇异值矩阵仍为 $\mat{\Sigma}$（亦可由 $(\mat{Q}_1 \mat{A} \mat{Q}_2^\T)^\T(\mat{Q}_1 \mat{A} \mat{Q}_2^\T) = \mat{Q}_2 (\mat{A}^\T \mat{A}) \mat{Q}_2^\T$ 与 $\mat{A}^\T \mat{A}$ 正交相似、特征值相同确认）。因式 (2)--(4) 的谱范数、Frobenius 范数与核范数仅依赖于奇异值 $\sigma_1, \dots, \sigma_r$，故三者均满足式 (7)。
+\end{supderiv}
+
+下面对 $\ell^2$ 范数和 Frobenius 范数给出式 (1) 的更简单的证明。
+
+\subsection*{Eckart--Young 定理：$\mat{A}_k$ 给出最佳逼近}
+
+在进行证明之前看一个例子，有助于人们了解定理。这个例子中，$\mat{A}$ 是对角矩阵，$k = 2$：
+\[
+  \text{最接近于 } \mat{A} =
+  \begin{bmatrix}
+    \mathbf{4} & 0 & 0 & 0 \\
+    0 & \mathbf{3} & 0 & 0 \\
+    0 & 0 & \mathbf{2} & 0 \\
+    0 & 0 & 0 & \mathbf{1}
+  \end{bmatrix}
+  \text{ 的秩为 2 的矩阵是 } \mat{A}_2 =
+  \begin{bmatrix}
+    \mathbf{4} & 0 & 0 & 0 \\
+    0 & \mathbf{3} & 0 & 0 \\
+    0 & 0 & \mathbf{0} & 0 \\
+    0 & 0 & 0 & \mathbf{0}
+  \end{bmatrix}
+\]
+
+% @fix: 原译“对任意的 $\mat{Q}_1$ 和 $\mat{Q}_2$ 而言”→“对任意正交矩阵 $\mat{Q}_1$ 和 $\mat{Q}_2$ 而言”（英文原文：“for any orthogonal $Q_1$ and $Q_2$”，漏译关键限定词“正交”）
+这肯定是对的。也许觉得这个对角矩阵太简单了，不典型。但当矩阵 $\mat{A}$ 变成 $\mat{Q}_1 \mat{A} \mat{Q}_2$ 时（对任意正交矩阵 $\mat{Q}_1$ 和 $\mat{Q}_2$ 而言），$\ell^2$ 范数和 Frobenius 范数是不变的。因此，这个例子包含了任意具有奇异值 4、3、2、1 的 $4 \times 4$ 矩阵。Eckart--Young 定理说明保留 4 和 3，因为它们是最大的。误差的 $\ell^2$ 范数是 $\|\mat{A} - \mat{A}_2\| = 2$。而对 Frobenius 范数，误差则是 $\|\mat{A} - \mat{A}_2\|_F = \sqrt{5}$。
+
+这个问题中有点棘手的部分是那些“秩为 2 的矩阵”。这个集合不是凸的。$\mat{A}_2$ 和 $\mat{B}_2$（它们的秩都为 2）的平均值能够很容易有秩 4。是否有可能 $\mat{B}_2$ 比 $\mat{A}_2$ 更接近 $\mat{A}$？
+\[
+  \begin{array}{@{}l@{}}
+    \text{可能这个 } \mat{B}_2 \text{ 是} \\[4pt]
+    \mat{A} \text{ 的秩为 2 的} \\[4pt]
+    \text{更好的近似？}
+  \end{array}
+  \qquad
+  \begin{bmatrix}
+    3.5 & 3.5 &     &     \\
+    3.5 & 3.5 &     &     \\
+        &     & 1.5 & 1.5 \\
+        &     & 1.5 & 1.5
+  \end{bmatrix}
+\]
+
+在主对角线上误差 $\mat{A} - \mat{B}_2$ 仅是 0.5，而误差 $\mat{A} - \mat{A}_2$ 有 2 和 1，对角线之外的误差是 3.5 和 1.5，太大了。
+
+$\mat{A}_2$ 在秩为 $k = 2$ 的矩阵中是最好的。现在对 $\ell^2$ 范数来证明这一点，然后讨论 Frobenius 范数。
+
+\begin{keybox}
+\begin{equation}
+  \begin{array}{@{}c@{}}
+    \text{\bfseries $\ell^2$ 范数下的} \\
+    \text{\bfseries Eckart--Young} \\
+    \text{\bfseries 定理}
+  \end{array}
+  \qquad
+  \text{若 } \rank(\mat{B}) \le k\text{，则 } \|\mat{A} - \mat{B}\| = \max \frac{\|(\mat{A} - \mat{B})\vect{x}\|}{\|\vect{x}\|} \ge \sigma_{k+1}
+  \tag{8}
+\end{equation}
+\end{keybox}
+
+已知 $\|\mat{A} - \mat{A}_k\| = \sigma_{k+1}$。$\|\mat{A} - \mat{B}\| \ge \sigma_{k+1}$ 的证明依赖于计算范数 $\|\mat{A} - \mat{B}\|$ 时对向量 $\vect{x}$ 的良好选择：
+\begin{equation}
+  \text{选择 } \vect{x} \neq \mathbf{0}\text{，使得 } \mat{B}\vect{x} = \mathbf{0} \text{ 且 } \vect{x} = \sum_{i=1}^{k+1} c_i \vect{v}_i
+  \tag{9}
+\end{equation}
+
+首先，由于 $\rank(\mat{B}) \le k$，$\mat{B}$ 的零空间的维数 $\ge n - k$。其次，$\vect{v}_1, \vect{v}_2, \dots, \vect{v}_{k+1}$ 的组合产生了维数为 $k + 1$ 的子空间。这两个子空间必须相交。当维数相加得到 $(n - k) + (k + 1) = n + 1$ 时，这些子空间必定（至少）过公共直线。考虑 $\mathbf{R}^3$ 中过 $(0, 0, 0)$ 的两个平面（有公共直线），因为 $2 + 2 > 3$。在这条线上选取一个非零向量 $\vect{x}$。
+
+用这个 $\vect{x}$ 来估计式 (8) 中 $\mat{A} - \mat{B}$ 的范数。$\mat{B}\vect{x} = \mathbf{0}$，$\mat{A}\vect{v}_i = \sigma_i \vect{u}_i$：
+\begin{equation}
+  \|(\mat{A} - \mat{B})\vect{x}\|^2 = \|\mat{A}\vect{x}\|^2 = \left\|\sum c_i \sigma_i \vect{u}_i\right\|^2 = \sum_{i=1}^{k+1} c_i^2 \sigma_i^2
+  \tag{10}
+\end{equation}
+
+这个和至少与 $(\sum c_i^2)\sigma_{k+1}^2$ 一样大，而 $(\sum c_i^2)\sigma_{k+1}^2$ 恰等于 $\|\vect{x}\|^2 \sigma_{k+1}^2$。式 (10) 证明了 $\|(\mat{A} - \mat{B})\vect{x}\| \ge \sigma_{k+1}\|\vect{x}\|$。这个 $\vect{x}$ 给出了 $\|\mat{A} - \mat{B}\|$ 的下界：
+
+\begin{keybox}
+\begin{equation}
+  \frac{\|(\mat{A} - \mat{B})\vect{x}\|}{\|\vect{x}\|} \ge \sigma_{k+1}\text{，意味着 } \|\mat{A} - \mat{B}\| \ge \sigma_{k+1} = \|\mat{A} - \mat{A}_k\|\text{。证毕。}
+  \tag{11}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：$\ell^2$ 范数下 Eckart--Young 定理的维数交集与正交展开]
+（1）\textbf{非零向量 $\vect{x}$ 的存在性：}记 $W = \operatorname{span}\{\vect{v}_1, \dots, \vect{v}_{k+1}\} \subseteq \mathbf{R}^n$。因右奇异向量标准正交从而线性无关，$\dim(W) = k + 1$；由秩--零度定理，$\dim(\nullsp(\mat{B})) = n - \rank(\mat{B}) \ge n - k$。应用子空间维数公式：
+\begin{align*}
+  \dim\bigl(\nullsp(\mat{B}) \cap W\bigr)
+  &= \dim\bigl(\nullsp(\mat{B})\bigr) + \dim(W) - \dim\bigl(\nullsp(\mat{B}) + W\bigr) \tag*{\small （子空间维数公式）}\\
+  &\ge (n - k) + (k + 1) - n = 1. \tag*{\small （$\nullsp(\mat{B}) + W \subseteq \mathbf{R}^n$，维数不超过 $n$）}
+\end{align*}
+因此交空间至少为一维，必存在非零向量 $\vect{x} = \sum_{i=1}^{k+1} c_i \vect{v}_i$ 满足 $\mat{B}\vect{x} = \mathbf{0}$。
+
+（2）\textbf{范数展开与下界：}利用标准正交性 $\vect{v}_i^\T \vect{v}_j = \delta_{ij}$ 与 $\vect{u}_i^\T \vect{u}_j = \delta_{ij}$，先计算 $\|\vect{x}\|^2$，再计算 $\|(\mat{A} - \mat{B})\vect{x}\|^2$：
+\begin{align*}
+  \|\vect{x}\|^2
+  &= \biggl(\sum_{i=1}^{k+1} c_i \vect{v}_i\biggr)^{\!\T} \biggl(\sum_{j=1}^{k+1} c_j \vect{v}_j\biggr) = \sum_{i=1}^{k+1} c_i^2, \tag*{\small （交叉项因 $\vect{v}_i^\T \vect{v}_j = 0$ 消去）}\\
+  \|(\mat{A} - \mat{B})\vect{x}\|^2
+  &= \|\mat{A}\vect{x}\|^2 = \biggl\|\sum_{i=1}^{k+1} c_i \sigma_i \vect{u}_i\biggr\|^2 \tag*{\small （$\mat{B}\vect{x} = \mathbf{0}$ 且 $\mat{A}\vect{v}_i = \sigma_i \vect{u}_i$）}\\
+  &= \sum_{i=1}^{k+1} c_i^2 \sigma_i^2 \ge \sigma_{k+1}^2 \sum_{i=1}^{k+1} c_i^2 = \sigma_{k+1}^2 \|\vect{x}\|^2. \tag*{\small （$\vect{u}_i$ 标准正交，且 $\sigma_1 \ge \cdots \ge \sigma_{k+1}$）}
+\end{align*}
+两侧开方并除以 $\|\vect{x}\| > 0$ 即得式 (11)。而对 $\mat{A}_k$，误差矩阵 $\mat{A} - \mat{A}_k = \sum_{i=k+1}^r \sigma_i \vect{u}_i \vect{v}_i^\T$ 的最大奇异值恰为 $\sigma_{k+1}$，故下界可由 $\mat{A}_k$ 达到。
+\end{supderiv}
+
+\subsection*{Frobenius 范数}
+
+下面讨论 Frobenius 范数，证明 $\mat{A}_k$ 也是最佳近似。这个范数的下面三个不同的公式是有用的。第一个公式中将 $\mat{A}$ 看成一个长向量，然后取这个向量通常的 $\ell^2$ 范数。第二个公式中 $\mat{A}^\T \mat{A}$ 的主对角线包含了 $\mat{A}$ 每一列的 $\ell^2$ 范数（平方）。
+
+% @fix: [印刷错误] 中译本原印“$|a_{11}|^2 + |a_{12}|^2 + \cdots + |a_{m1}|^2$”→“$|a_{11}|^2 + |a_{21}|^2 + \cdots + |a_{m1}|^2$”（英文原文：“$|a_{11}|^2 + \cdots + |a_{m1}|^2$”，第 1 列第二项应为 $a_{21}$）
+例如，$\mat{A}^\T \mat{A}$ 的 $(1, 1)$ 分量是从列 1 得来的 $|a_{11}|^2 + |a_{21}|^2 + \cdots + |a_{m1}|^2$。\yizhu{中译本此处印作 $|a_{11}|^2 + |a_{12}|^2 + \cdots + |a_{m1}|^2$，第二项下标有误（第 1 列应为 $a_{21}$）；英文原书为 $|a_{11}|^2 + \cdots + |a_{m1}|^2$。}因此式 (12) 与式 (13) 相同，是在一次一列地取出数 $|a_{ij}|^2$。
+
+之后的 Frobenius 范数的式 (14) 使用了 $\mat{A}^\T \mat{A}$ 的特征值 $\sigma_i^2$（迹总是特征值的和）。式 (14) 也是直接从 SVD 得到的——$\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$ 的 Frobenius 范数不受 $\mat{U}$ 和 $\mat{V}$ 影响，因此，$\|\mat{A}\|_F^2 = \|\mat{\Sigma}\|_F^2$，即 $\sigma_1^2 + \cdots + \sigma_r^2$。
+
+\begin{keybox}
+\begin{align}
+  \|\mat{A}\|_F^2 &= |a_{11}|^2 + |a_{12}|^2 + \cdots + |a_{mn}|^2 \quad \text{（每个 } a_{ij}^2\text{）} \tag{12} \\
+  \|\mat{A}\|_F^2 &= \mat{A}^\T \mat{A} \text{ 的迹} = (\mat{A}^\T \mat{A})_{11} + \cdots + (\mat{A}^\T \mat{A})_{nn} \tag{13} \\
+  \|\mat{A}\|_F^2 &= \sigma_1^2 + \sigma_2^2 + \cdots + \sigma_r^2 \tag{14}
+\end{align}
+\end{keybox}
+
+\subsection*{Frobenius 范数下的 Eckart--Young 定理}
+
+对于范数 $\|\mat{A} - \mat{B}\|_F$，Pete Stewart 发现并慷慨分享了这个简洁的证明。
+
+假设秩 $\le k$ 的矩阵 $\mat{B}$ 是最接近于 $\mat{A}$ 的。想要证明 $\mat{B} = \mat{A}_k$，令人惊奇的是从 $\mat{B}$（而非 $\mat{A}$）的奇异值分解开始：
+\begin{equation}
+  \mat{B} = \mat{U}
+  \begin{bmatrix}
+    \mat{D} & \mathbf{0} \\
+    \mathbf{0} & \mathbf{0}
+  \end{bmatrix}
+  \mat{V}^\T\text{，其中对角矩阵 } \mat{D} \text{ 是 } k \times k \text{ 的}
+  \tag{15}
+\end{equation}
+
+从 $\mat{B}$ 得到的正交矩阵 $\mat{U}$ 和 $\mat{V}$ 不一定能对角化 $\mat{A}$：
+\begin{equation}
+  \mat{A} = \mat{U}
+  \begin{bmatrix}
+    \mat{L} + \mat{E} + \mat{R} & \mat{F} \\
+    \mat{G} & \mat{H}
+  \end{bmatrix}
+  \mat{V}^\T
+  \tag{16}
+\end{equation}
+
+这里 $\mat{L}$ 在前 $k$ 行是严格下三角矩阵，$\mat{E}$ 是对角矩阵，$\mat{R}$ 是严格上三角矩阵。步骤 1 将 $\mat{A}$ 和 $\mat{B}$ 与下面这个明显秩 $\le k$ 的矩阵 $\mat{C}$ 进行比较，得出 $\mat{L}$、$\mat{R}$ 和 $\mat{F}$ 都是零。
+\begin{equation}
+  \mat{C} = \mat{U}
+  \begin{bmatrix}
+    \mat{L} + \mat{D} + \mat{R} & \mat{F} \\
+    \mathbf{0} & \mathbf{0}
+  \end{bmatrix}
+  \mat{V}^\T
+  \tag{17}
+\end{equation}
+
+这是 Stewart 的关键想法，即构造带有零行的矩阵 $\mat{C}$ 来显示它的秩。这些正交矩阵 $\mat{U}$ 与 $\mat{V}^\T$ 保持 Frobenius 范数不变。将所有的矩阵元的平方和相加，注意 $\mat{A} - \mat{B}$ 出现矩阵 $\mat{L}$、$\mat{R}$、$\mat{F}$ 处，$\mat{A} - \mat{C}$ 的矩阵元都变成了零。
+\begin{equation}
+  \|\mat{A} - \mat{B}\|_F^2 = \|\mat{A} - \mat{C}\|_F^2 + \|\mat{L}\|_F^2 + \|\mat{R}\|_F^2 + \|\mat{F}\|_F^2
+  \tag{18}
+\end{equation}
+
+因为 $\|\mat{A} - \mat{B}\|_F^2$ 尽可能小，已知 $\mat{L}$、$\mat{R}$、$\mat{F}$ 都是零。类似地，可知 $\mat{G} = \mathbf{0}$。至此，已知 $\mat{U}^\T \mat{A} \mat{V}$ 有两个块，并且块 $\mat{E}$ 是对角的（如 $\mat{D}$）：
+\[
+  \mat{U}^\T \mat{A} \mat{V} =
+  \begin{bmatrix}
+    \mat{E} & \mathbf{0} \\
+    \mathbf{0} & \mat{H}
+  \end{bmatrix},
+  \qquad
+  \mat{U}^\T \mat{B} \mat{V} =
+  \begin{bmatrix}
+    \mat{D} & \mathbf{0} \\
+    \mathbf{0} & \mathbf{0}
+  \end{bmatrix}
+\]
+
+\begin{keybox}
+若 $\mat{B}$ 最接近 $\mat{A}$，则 $\mat{U}^\T \mat{B} \mat{V}$ 最接近 $\mat{U}^\T \mat{A} \mat{V}$。
+
+矩阵 $\mat{D}$ 必须与 $\mat{E} = \operatorname{diag}(\sigma_1, \dots, \sigma_k)$ 相同。
+
+$\mat{H}$ 的奇异值必是 $\mat{A}$ 的最小的 $n - k$ 个奇异值。
+
+最小误差 $\|\mat{A} - \mat{B}\|_F = \|\mat{H}\|_F = \sqrt{\sigma_{k+1}^2 + \cdots + \sigma_r^2}$：\textbf{Eckart--Young 定理}。
+\end{keybox}
+
+\begin{supderiv}[补充推导（选读）：Stewart 证明的分块分解与 $\mat{G} = \mathbf{0}$ 的推得]
+将式 (15)--(17) 同时左乘 $\mat{U}^\T$、右乘 $\mat{V}$，得到两个误差矩阵的分块形式：
+\[
+  \mat{U}^\T (\mat{A} - \mat{B})\mat{V}
+  = \begin{bmatrix}
+      \mat{L} + (\mat{E} - \mat{D}) + \mat{R} & \mat{F} \\
+      \mat{G} & \mat{H}
+    \end{bmatrix},
+  \qquad
+  \mat{U}^\T (\mat{A} - \mat{C})\mat{V}
+  = \begin{bmatrix}
+      \mat{E} - \mat{D} & \mathbf{0} \\
+      \mat{G} & \mat{H}
+    \end{bmatrix}.
+\]
+在左上 $k \times k$ 块中，$\mat{L}$（严格下三角）、$\mat{E} - \mat{D}$（主对角）与 $\mat{R}$（严格上三角）的非零元位置互不重叠，故各块元素平方和直接相加：
+\begin{align*}
+  \|\mat{A} - \mat{B}\|_F^2
+  &= \|\mat{U}^\T (\mat{A} - \mat{B})\mat{V}\|_F^2 \tag*{\small （Frobenius 范数的正交不变性）}\\
+  &= \|\mat{L}\|_F^2 + \|\mat{E} - \mat{D}\|_F^2 + \|\mat{R}\|_F^2 + \|\mat{F}\|_F^2 + \|\mat{G}\|_F^2 + \|\mat{H}\|_F^2 \tag*{\small （各子块及三角/对角元互不重叠）}\\
+  &= \|\mat{A} - \mat{C}\|_F^2 + \|\mat{L}\|_F^2 + \|\mat{R}\|_F^2 + \|\mat{F}\|_F^2. \tag*{\small （合并 $\|\mat{E} - \mat{D}\|_F^2 + \|\mat{G}\|_F^2 + \|\mat{H}\|_F^2$，即式 (18)）}
+\end{align*}
+因 $\mat{U}^\T \mat{C}\mat{V}$ 仅有前 $k$ 行非零，故 $\rank(\mat{C}) \le k$；由 $\mat{B}$ 的最优性知 $\|\mat{A} - \mat{B}\|_F^2 \le \|\mat{A} - \mat{C}\|_F^2$，必有 $\mat{L} = \mathbf{0}$、$\mat{R} = \mathbf{0}$、$\mat{F} = \mathbf{0}$。对称地，令 $\widetilde{\mat{C}} = \mat{U}\begin{bmatrix}\mat{D} & \mathbf{0} \\ \mat{G} & \mathbf{0}\end{bmatrix}\mat{V}^\T$，其仅有前 $k$ 列非零，仍满足 $\rank(\widetilde{\mat{C}}) \le k$，且 $\|\mat{A} - \mat{B}\|_F^2 = \|\mat{A} - \widetilde{\mat{C}}\|_F^2 + \|\mat{G}\|_F^2$，从而强制 $\mat{G} = \mathbf{0}$。
+
+此时 $\mat{U}^\T \mat{A}\mat{V} = \operatorname{diag}(\mat{E}, \mat{H})$ 为分块对角阵，其奇异值集合等于 $\mat{E}$ 对角元绝对值与 $\mat{H}$ 奇异值的并集。对一般 $m \times n$、秩为 $r$ 的矩阵 $\mat{A}$，$(m - k) \times (n - k)$ 子块 $\mat{H}$ 的非零奇异值共有 $r - k$ 个（正文所写“最小的 $n - k$ 个”对应 $m \ge n = r$ 情形）；要使 $\|\mat{E} - \mat{D}\|_F^2 + \|\mat{H}\|_F^2$ 最小，须令 $\mat{D} = \mat{E}$ 并把 $\mat{A}$ 最大的 $k$ 个奇异值放入 $\mat{E}$，留下其余 $r - k$ 个奇异值于 $\mat{H}$ 中。
+\end{supderiv}
+
+在本节开始的 $4 \times 4$ 例子中，$\mat{A}_2$ 是最优的：$\|\mat{A} - \mat{A}_2\|_F = \sqrt{5}$。对于非凸优化问题，得到这样一个显式解是例外的。
+
+\begin{supfig}{Eckart--Young 最佳低秩逼近误差与下界验证（模拟化验数据）}
+\supgraphic[0.92]{S07-1.pdf}
+取共用模拟化验数据（$n = 200$，8 项指标标准化后转置为 Strang 记号下的 $8 \times 200$ 矩阵 $\mat{A}$），对每个秩 $k = 1, \dots, 7$ 比较截断 SVD $\mat{A}_k$ 与随机 $k$ 维子空间投影矩阵 $\mat{B}$ 的逼近误差。无论按谱范数（左，下界 $\sigma_{k+1}$）还是 Frobenius 范数（右，下界 $\sqrt{\sum_{i>k}\sigma_i^2}$），全部同秩矩阵 $\mat{B}$ 的误差均严格落在最优曲线 $\mat{A}_k$ 上方；且当 $k = 5$ 时 $\sigma_{k+1}$ 显著跌落，反映 8 项指标存在低秩相关结构。
+\end{supfig}
+
+\subsection*{最小化 Frobenius 距离 $\|\mat{A} - \mat{B}\|_F^2$}
+
+% @fix: 原译“可以求 $\mat{C}$ 中有……”→“可以要求 $\mat{C}$ 中有……”（英文原文：“we can require ...”，原译漏“要”字）
+% @fix: [印刷错误] 原书及中译本原印“$r$ 个正交列”“$r$ 个单位正交行”→“$k$ 个正交列”“$k$ 个标准正交行”（$\mat{C}$ 为 $m \times k$、$\mat{R}$ 为 $k \times n$，$r$ 为 $\mat{A}$ 的秩）
+% @term: 原译单位正交行→标准正交行
+这里有一种不同，但更直接的方法来证明 Eckart--Young 定理：设 $\|\mat{A} - \mat{B}\|_F^2$ 的导数为零。每个秩为 $k$ 矩阵分解成 $\mat{B} = \mat{C}\mat{R}$，即 $(m \times k)(k \times n)$。通过 SVD，可以要求 $\mat{C}$ 中有 $k$ 个正交列（因此 $\mat{C}^\T \mat{C} =$ 对角矩阵 $\mat{D}$）和 $\mat{R}$ 中有 $k$ 个标准正交行\yizhu{原书及中译本此处均印作 $r$，按前句维度 $(m \times k)(k \times n)$ 与下句 $\mat{C} = \mat{U}_k \mat{\Sigma}_k$、$\mat{R} = \mat{V}_k^\T$，应为 $k$（本节 $r$ 表示 $\mat{A}$ 的秩）。}（因此 $\mat{R}\mat{R}^\T = \mat{I}$）。我们的目标是 $\mat{C} = \mat{U}_k \mat{\Sigma}_k$，$\mat{R} = \mat{V}_k^\T$。
+
+\textbf{对 $E = \|\mat{A} - \mat{C}\mat{R}\|_F^2$ 求导，求出最小化 $E$ 的矩阵 $\mat{C}$ 和 $\mat{R}$：}
+\begin{align}
+  \frac{\partial E}{\partial \mat{C}} &= 2(\mat{C}\mat{R} - \mat{A})\mat{R}^\T = 0 \tag{19a} \\
+  \left(\frac{\partial E}{\partial \mat{R}}\right)^\T &= 2(\mat{R}^\T \mat{C}^\T - \mat{A}^\T)\mat{C} = 0 \tag{19b}
+\end{align}
+
+参看本书的网站了解 Dan Drucker 的计算。式 (19a) 给出 $\mat{A}\mat{R}^\T = \mat{C}\mat{R}\mat{R}^\T = \mat{C}$，式 (19b) 给出 $\mat{R}^\T \mat{D} = \mat{A}^\T \mat{C} = \mat{A}^\T \mat{A} \mat{R}^\T$。因为 $\mat{D}$ 是对角矩阵，这意味着：
+\begin{center}
+  $\mat{R}^\T$ 的列是 $\mat{A}^\T \mat{A}$ 的特征向量。它们是 $\mat{A}$ 的右奇异向量 $\vect{v}_j$。
+\end{center}
+
+同样，$\mat{C}$ 的列是 $\mat{A}\mat{A}^\T$ 的特征向量：$\mat{A}\mat{A}^\T \mat{C} = \mat{A}\mat{R}^\T \mat{D} = \mat{C}\mat{D}$。则 $\mat{C}$ 包含左奇异向量 $\vect{u}_j$。哪些奇异向量能使误差 $E$ 最小化？
+
+$E$ 是 $\mat{C}$ 和 $\mat{R}$ 中没有涉及的所有 $\sigma^2$ 的和。要使其最小，必须取 $\mat{A}$ 的最小奇异值。这样留下的那些最大的奇异值就得到最佳的 $\mat{B} = \mat{C}\mat{R} = \mat{A}_k$，满足 $\|\mat{A} - \mat{C}\mat{R}\|_F^2 = \sigma_{k+1}^2 + \cdots + \sigma_r^2$。Nathan Srebro 在 MIT 的博士论文（\url{ttic.uchicago.edu/~nati/Publications/thesis.pdf}）已对此进行了证明。
+
+\begin{supderiv}[补充推导（选读）：$E = \|\mat{A} - \mat{C}\mat{R}\|_F^2$ 的矩阵求导与特征向量推导]
+记残差矩阵 $\mat{M} = \mat{C}\mat{R} - \mat{A}$，由式 (13) 写 $E = \tr(\mat{M}^\T \mat{M})$。按标量函数对矩阵求导的微分法则 $\mathrm{d}E = \tr\bigl((\partial E / \partial \mat{X})^\T \mathrm{d}\mat{X}\bigr)$（详见后续 Magnus 配套译读）：
+\begin{align*}
+  \mathrm{d}_{\mat{C}} E
+  &= \tr\bigl((\mathrm{d}\mat{C}\,\mat{R})^\T \mat{M} + \mat{M}^\T (\mathrm{d}\mat{C}\,\mat{R})\bigr) \tag*{\small （固定 $\mat{R}$，对 $\mat{M}^\T \mat{M}$ 取微分）}\\
+  &= 2\tr(\mat{R}\mat{M}^\T \,\mathrm{d}\mat{C}) = 2\tr\bigl((\mat{M}\mat{R}^\T)^\T \,\mathrm{d}\mat{C}\bigr), \tag*{\small （迹的转置不变性与循环性）}\\
+  \mathrm{d}_{\mat{R}} E
+  &= 2\tr(\mat{M}^\T \mat{C}\,\mathrm{d}\mat{R}) = 2\tr\bigl((\mat{C}^\T \mat{M})^\T \,\mathrm{d}\mat{R}\bigr). \tag*{\small （固定 $\mat{C}$，$\mathrm{d}\mat{M} = \mat{C}\,\mathrm{d}\mat{R}$）}
+\end{align*}
+令梯度为零得 $\frac{\partial E}{\partial \mat{C}} = 2(\mat{C}\mat{R} - \mat{A})\mat{R}^\T = \mathbf{0}$ 与 $\frac{\partial E}{\partial \mat{R}} = 2\mat{C}^\T(\mat{C}\mat{R} - \mat{A}) = \mathbf{0}$，后者转置即式 (19b)。
+
+再结合条件 $\mat{R}\mat{R}^\T = \mat{I}_k$ 与 $\mat{C}^\T \mat{C} = \mat{D}$：式 (19a) 化为 $\mat{A}\mat{R}^\T = \mat{C}(\mat{R}\mat{R}^\T) = \mat{C}$，式 (19b) 化为 $\mat{A}^\T \mat{C} = \mat{R}^\T (\mat{C}^\T \mat{C}) = \mat{R}^\T \mat{D}$。两式交叉代入得特征方程：
+\begin{align*}
+  (\mat{A}^\T \mat{A})\mat{R}^\T &= \mat{A}^\T (\mat{A}\mat{R}^\T) = \mat{A}^\T \mat{C} = \mat{R}^\T \mat{D}, \tag*{\small （代入 $\mat{A}\mat{R}^\T = \mat{C}$ 与 $\mat{A}^\T \mat{C} = \mat{R}^\T \mat{D}$）}\\
+  (\mat{A}\mat{A}^\T)\mat{C} &= \mat{A}(\mat{A}^\T \mat{C}) = \mat{A}\mat{R}^\T \mat{D} = \mat{C}\mat{D}. \tag*{\small （先代 $\mat{A}^\T \mat{C} = \mat{R}^\T \mat{D}$，再代 $\mat{A}\mat{R}^\T = \mat{C}$）}
+\end{align*}
+将驻点关系代回目标函数，有 $E = \tr(\mat{A}^\T \mat{A}) - 2\tr(\mat{A}^\T \mat{C}\mat{R}) + \tr(\mat{R}^\T \mat{D}\mat{R}) = \sum_{i=1}^r \sigma_i^2 - \tr(\mat{D})$，故选取最大的 $k$ 个特征值 $\sigma_1^2, \dots, \sigma_k^2$ 构成 $\mat{D}$ 时 $E$ 最小。
+\end{supderiv}
+
+\subsection*{主成分分析（PCA）}
+
+现在开始使用 SVD。矩阵 $\mat{A}$ 充满了数据。有 $n$ 个样本，对每个样本测量 $m$ 个变量（如高度与质量）。数据矩阵 $\mat{A}_0$ 有 $n$ 列 $m$ 行。在许多应用中，它是一个很大的矩阵。
+
+第一步是求出 $\mat{A}_0$ 中每行的平均值（样本均值）。从这一行的所有 $n$ 项中减去这个均值，现在这个中心化矩阵 $\mat{A}$ 每行的均值为零。$\mat{A}$ 的列是 $\mathbf{R}^m$ 中的 $n$ 个点。因为中心化，$n$ 个列向量的和为零，因此平均列是零向量。
+
+% @term: 原译居中→中心化
+通常，这 $n$ 点聚集在一条直线或一个平面上，或 $\mathbf{R}^m$ 的另一个低维子空间附近。图 1.12 显示了沿 $\mathbf{R}^2$ 中一条直线聚集的一组典型的数据点（将 $\mat{A}_0$ 中心化以左右、上下移动点获得 $\mat{A}$ 的均值处于 $(0, 0)$ 之后）。
+
+线性代数如何找到过 $(0, 0)$ 的最近直线？它沿着 $\mat{A}$ 的第一个奇异向量 $\vect{u}_1$。这就是 PCA 的关键点。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig1_12}   % crop: en-p89 0.16 0.755 0.785 0.905
+  \caption*{图 1.12\quad 数据点（$\mat{A}$ 的列）通常接近 $\mathbf{R}^2$ 中的一条线或 $\mathbf{R}^m$ 的一个子空间}
+\end{figure}

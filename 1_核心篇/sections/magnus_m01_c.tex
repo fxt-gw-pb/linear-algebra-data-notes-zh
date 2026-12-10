@@ -1,0 +1,407 @@
+\compsub{Magnus 第 13 节}{例 2：极大似然}
+
+考虑来自多元正态分布的 $m \times 1$ 向量样本 $y_1, y_2, \ldots, y_n$，其均值为 $\mu$、方差为 $\Omega$，其中 $\Omega$ 正定且 $n \ge m + 1$。$y_i$ 的密度为
+\[
+  f(y_i) = (2\pi)^{-m/2} |\Omega|^{-1/2} \exp\left(-\frac{1}{2}(y_i - \mu)^{\T} \Omega^{-1}(y_i - \mu)\right),
+\]
+由于各 $y_i$ 独立同分布，$(y_1, \ldots, y_n)$ 的联合密度由 $\prod_i f(y_i)$ 给出。似然等于联合密度，但此时视作参数 $\mu$ 与 $\Omega$ 的函数，而非观测值的函数。取对数即得对数似然，其形式为
+\begin{equation}
+  \Lambda(\mu, \Omega) = -\frac{mn}{2}\log 2\pi - \frac{n}{2}\log|\Omega| - \frac{1}{2}\sum_{i=1}^{n} (y_i - \mu)^{\T} \Omega^{-1}(y_i - \mu). \tag{Magnus 43}
+\end{equation}
+
+极大似然（ML）估计量通过最大化对数似然得到（这与最大化似然等价，但通常更简便）。为此，对 $\Lambda$ 求微分，得
+\begin{align}
+  \mathrm{d}\Lambda &= -\frac{n}{2}\,\mathrm{d}\log|\Omega| + \frac{1}{2}\sum_{i=1}^{n} (\mathrm{d}\mu)^{\T} \Omega^{-1}(y_i - \mu) \notag \\
+  &\quad - \frac{1}{2}\sum_{i=1}^{n} (y_i - \mu)^{\T} (\mathrm{d}\Omega^{-1})(y_i - \mu) + \frac{1}{2}\sum_{i=1}^{n} (y_i - \mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \notag \\
+  &= -\frac{n}{2}\,\mathrm{d}\log|\Omega| - \frac{1}{2}\sum_{i=1}^{n} (y_i - \mu)^{\T} (\mathrm{d}\Omega^{-1})(y_i - \mu) + \sum_{i=1}^{n} (y_i - \mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \notag \\
+  &= -\frac{n}{2}\tr(\Omega^{-1}\,\mathrm{d}\Omega + S\,\mathrm{d}\Omega^{-1}) + \sum_{i=1}^{n} (y_i - \mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu, \tag{Magnus 44}
+\end{align}
+其中
+\[
+  S = S(\mu) = \frac{1}{n}\sum_{i=1}^{n} (y_i - \mu)(y_i - \mu)^{\T}.
+\]
+记 ML 估计量为 $\hat{\mu}$ 与 $\hat{\Omega}$，令 $\hat{S} = S(\hat{\mu})$，并置 $\mathrm{d}\Lambda = 0$，由此推出
+\[
+  \tr\big(\hat{\Omega}^{-1} - \hat{\Omega}^{-1}\hat{S}\hat{\Omega}^{-1}\big)\,\mathrm{d}\Omega = 0, \qquad
+  \sum_{i=1}^{n} (y_i - \hat{\mu})^{\T} \hat{\Omega}^{-1}\,\mathrm{d}\mu = 0,
+\]
+对任意 $\mathrm{d}\Omega$ 与任意 $\mathrm{d}\mu$ 均成立。由此进一步推出
+\[
+  \hat{\Omega}^{-1} = \hat{\Omega}^{-1}\hat{S}\hat{\Omega}^{-1}, \qquad
+  \sum_{i=1}^{n} (y_i - \hat{\mu}) = 0.
+\]
+因此，ML 估计量为
+\begin{equation}
+  \hat{\mu} = \frac{1}{n}\sum_{i=1}^{n} y_i = \bar{y}, \qquad
+  \hat{\Omega} = \frac{1}{n}\sum_{i=1}^{n} (y_i - \bar{y})(y_i - \bar{y})^{\T}. \tag{Magnus 45}
+\end{equation}
+注意到这里并未施加 $\Omega$ 对称的条件。但由于所得解 $\hat{\Omega}$ 本身就是对称的，施加该条件并不会改变结果。
+
+\begin{supderiv}[补充推导：多元正态对数似然一阶微分与 MLE 求解（式 44--45）]
+利用 $\Omega^{-1}$ 对称、标量转置不变性以及标量等于自身迹与命题 1 循环置换，逐步化简式 (44) 并解出一阶条件：
+\begin{align*}
+  (\mathrm{d}\mu)^{\T}\Omega^{-1}(y_i - \mu)
+  &= \bigl((\mathrm{d}\mu)^{\T}\Omega^{-1}(y_i - \mu)\bigr)^{\T}
+   = (y_i - \mu)^{\T}\Omega^{-1}\,\mathrm{d}\mu,
+    \tag*{\small （标量转置与 $\Omega^{-1}$ 对称）}\\
+  \sum_{i=1}^{n}(y_i - \mu)^{\T}(\mathrm{d}\Omega^{-1})(y_i - \mu)
+  &= \sum_{i=1}^{n}\tr\bigl((y_i - \mu)(y_i - \mu)^{\T}\,\mathrm{d}\Omega^{-1}\bigr)
+   = n\tr(S\,\mathrm{d}\Omega^{-1}),
+    \tag*{\small （标量取迹并循环移位）}\\
+  \tr(\Omega^{-1}\,\mathrm{d}\Omega + S\,\mathrm{d}\Omega^{-1})
+  &= \tr\bigl(\Omega^{-1}\,\mathrm{d}\Omega - S\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\bigr)
+    \tag*{\small （代入式 (32) $\mathrm{d}\Omega^{-1}$）}\\
+  &= \tr\bigl((\Omega^{-1} - \Omega^{-1}S\Omega^{-1})\,\mathrm{d}\Omega\bigr).
+    \tag*{\small （命题 1 循环置换）}
+\end{align*}
+令 $\mathrm{d}\Lambda = 0$ 对任意 $\mathrm{d}\Omega$ 与 $\mathrm{d}\mu$ 成立，由命题 5 与命题 2(i) 得 $\hat{\Omega}^{-1} - \hat{\Omega}^{-1}\hat{S}\hat{\Omega}^{-1} = 0$ 与 $\sum_{i=1}^{n}(y_i - \hat{\mu})^{\T}\hat{\Omega}^{-1} = 0$；对前式两端同时左乘、右乘 $\hat{\Omega}$ 得 $\hat{\Omega} = \hat{S}$，对后式右乘 $\hat{\Omega}$ 得 $\hat{\mu} = \bar{y}$。
+\end{supderiv}
+
+对式 (44) 再次求微分即可得二阶微分：
+\begin{align}
+  \mathrm{d}^2\Lambda &= -\frac{n}{2}\tr\big((\mathrm{d}\Omega^{-1})\,\mathrm{d}\Omega + (\mathrm{d}S)\,\mathrm{d}\Omega^{-1} + S\,\mathrm{d}^2\Omega^{-1}\big) - n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \notag \\
+  &\quad + \sum_{i=1}^{n} (y_i - \mu)^{\T} (\mathrm{d}\Omega^{-1})\,\mathrm{d}\mu. \tag{Magnus 46}
+\end{align}
+
+由二阶微分式 (46) 继续求微分即可得到 Hessian 矩阵；但若只关心信息矩阵（即 Hessian 矩阵期望的负值），在此阶段直接取期望是一条重要捷径。由于 $\E(S) = \Omega$ 且 $\E(\mathrm{d}S) = 0$，可得
+\begin{align}
+  \E\,\mathrm{d}^2\Lambda &= -\frac{n}{2}\tr\big((\mathrm{d}\Omega^{-1})\,\mathrm{d}\Omega + \Omega\,\mathrm{d}^2\Omega^{-1}\big) - n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \notag \\
+  &= \frac{n}{2}\tr \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\,\mathrm{d}\Omega - n\tr(\mathrm{d}\Omega)\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1} - n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \notag \\
+  &= -\frac{n}{2}\tr \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\,\mathrm{d}\Omega - n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu, \tag{Magnus 47}
+\end{align}
+其中用到了 $\mathrm{d}\Omega^{-1} = -\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}$ 以及
+\begin{align*}
+  \mathrm{d}^2\Omega^{-1} &= -(\mathrm{d}\Omega^{-1})(\mathrm{d}\Omega)\Omega^{-1} - \Omega^{-1}(\mathrm{d}\Omega)\,\mathrm{d}\Omega^{-1} \\
+  &= 2\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}.
+\end{align*}
+
+为求得信息矩阵，必须考虑 $\Omega$ 的对称性，复制矩阵正是在此处登场。至此我们一直避免使用 $\operatorname{vec}$ 算子；在实际计算中，也应尽可能长时间地用微分（而非导数）进行推导。但推进到式 (47) 之后，不使用 $\operatorname{vec}$ 算子就无法继续。于是，由式 (47) 得
+\begin{align*}
+  -\E\,\mathrm{d}^2\Lambda &= \frac{n}{2}\tr \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\,\mathrm{d}\Omega + n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \\
+  &= \frac{n}{2}(\mathrm{d}\operatorname{vec}\Omega)^{\T} (\Omega^{-1} \otimes \Omega^{-1})\,\mathrm{d}\operatorname{vec}\Omega + n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu \\
+  &= \frac{n}{2}(\mathrm{d}\operatorname{vech}(\Omega))^{\T} D_m^{\T} (\Omega^{-1} \otimes \Omega^{-1}) D_m\,\mathrm{d}\operatorname{vech}(\Omega) + n(\mathrm{d}\mu)^{\T} \Omega^{-1}\,\mathrm{d}\mu,
+\end{align*}
+这表明 $\mu$ 与 $\operatorname{vech}(\Omega)$ 的信息矩阵具有形式
+\begin{equation}
+  \mathcal{F} = n\begin{pmatrix}
+    \Omega^{-1} & 0 \\
+    0 & \tfrac{1}{2} D_m^{\T} (\Omega^{-1} \otimes \Omega^{-1}) D_m
+  \end{pmatrix}. \tag{Magnus 48}
+\end{equation}
+
+利用第 2.6 节关于复制矩阵的结果，可以求得其逆矩阵：
+\[
+  (\mathcal{F}/n)^{-1} = \begin{pmatrix}
+    \Omega & 0 \\
+    0 & 2(D_m^{\T} D_m)^{-1} D_m^{\T} (\Omega \otimes \Omega) D_m (D_m^{\T} D_m)^{-1}
+  \end{pmatrix}
+\]
+% @fix: 原文 p. 20 第 13 节末无编号公式左侧误印“$|\mathcal{F}/n|$”→“$|(\mathcal{F}/n)^{-1}|$”（中间展开式与右端 $2^m|\Omega|^{m+2}$ 均为 $(\mathcal{F}/n)^{-1}$ 的行列式）
+以及行列式\yizhu{原文 p.\ 20 此处左端误印作 $|\mathcal{F}/n|$，漏印逆号 $^{-1}$；由紧邻上式及第 2.6 节命题 10，中间展开式与右端 $2^m|\Omega|^{m+2}$ 均为 $(\mathcal{F}/n)^{-1}$ 的行列式（而 $|\mathcal{F}/n| = 2^{-m}|\Omega|^{-(m+2)}$），此处补正。}：
+\[
+  |(\mathcal{F}/n)^{-1}| = |\Omega| \cdot \big|2(D_m^{\T} D_m)^{-1} D_m^{\T} (\Omega \otimes \Omega) D_m (D_m^{\T} D_m)^{-1}\big| = 2^m |\Omega|^{m+2}.
+\]
+
+\begin{supderiv}[补充推导：多元正态 Fisher 信息矩阵与行列式化简（式 46--48）]
+在式 (46) 中，$\mu$ 与 $\Omega$ 为底层自变量故 $\mathrm{d}^{2}\mu = 0$、$\mathrm{d}^{2}\Omega = 0$，但 $\Omega^{-1}$ 与 $S(\mu)$ 关于 $(\mu, \Omega)$ 非线性，故须保留 $\mathrm{d}^{2}\Omega^{-1}$ 与 $\mathrm{d}S$。展开 $\mathrm{d}S$ 并取期望：
+\begin{align*}
+  \mathrm{d}S
+  &= -\frac{1}{n}\sum_{i=1}^{n}\bigl((\mathrm{d}\mu)(y_i - \mu)^{\T} + (y_i - \mu)(\mathrm{d}\mu)^{\T}\bigr),
+    \tag*{\small （对 $S(\mu)$ 用乘积法则）}\\
+  \E(\mathrm{d}S)
+  &= -\frac{1}{n}\sum_{i=1}^{n}\bigl((\mathrm{d}\mu)\E(y_i - \mu)^{\T} + \E(y_i - \mu)(\mathrm{d}\mu)^{\T}\bigr) = 0.
+    \tag*{\small （由 $\E(y_i - \mu) = 0$）}
+\end{align*}
+式 (47) 化为 $\operatorname{vech}(\Omega)$ 二次型时，利用 $\mathrm{d}\Omega = (\mathrm{d}\Omega)^{\T}$、命题 5--6 与式 (5)：
+\begin{align*}
+  \tr\bigl(\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\,\mathrm{d}\Omega\bigr)
+  &= \tr\bigl((\mathrm{d}\Omega)^{\T}\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\bigr)
+   = (\mathrm{d}\operatorname{vec}\Omega)^{\T}(\Omega^{-1} \otimes \Omega^{-1})\,\mathrm{d}\operatorname{vec}\Omega
+    \tag*{\small （循环置换与命题 5--6）}\\
+  &= (\mathrm{d}\operatorname{vech}(\Omega))^{\T}D_m^{\T}(\Omega^{-1} \otimes \Omega^{-1})D_m\,\mathrm{d}\operatorname{vech}(\Omega).
+    \tag*{\small （式 (5) $\operatorname{vec}\Omega = D_m\operatorname{vech}(\Omega)$）}
+\end{align*}
+最后化简行列式 $|(\mathcal{F}/n)^{-1}|$：右下分块阶数为 $q = \frac{1}{2}m(m + 1)$，提出标量 $2$ 得 $2^{q}$，再代入命题 10 中 $|D_m^{\T}D_m| = 2^{\frac{1}{2}m(m-1)}$ 与 $|D_m^{\T}(\Omega \otimes \Omega)D_m| = 2^{\frac{1}{2}m(m-1)}|\Omega|^{m+1}$：
+\begin{align*}
+  \big|2(D_m^{\T}D_m)^{-1}D_m^{\T}(\Omega \otimes \Omega)D_m(D_m^{\T}D_m)^{-1}\big|
+  &= 2^{\frac{1}{2}m(m+1)}|D_m^{\T}D_m|^{-2}|D_m^{\T}(\Omega \otimes \Omega)D_m|
+    \tag*{\small （$|cM| = c^{q}|M|$ 与乘积行列式）}\\
+  &= 2^{\frac{1}{2}m(m+1) - m(m-1) + \frac{1}{2}m(m-1)}|\Omega|^{m+1}
+   = 2^{m}|\Omega|^{m+1},
+    \tag*{\small （指数合并）}
+\end{align*}
+乘以左上块 $|\Omega|$ 即得 $|(\mathcal{F}/n)^{-1}| = 2^{m}|\Omega|^{m+2}$。
+\end{supderiv}
+
+\begin{supfig}{多元正态极大似然估计（式 48）的信息矩阵分块正交与协方差耦合}
+\supgraphic[0.92]{M01-3.pdf}
+基于模拟化验数据中的收缩压与舒张压二元正态分布（$n = 200$，$400$ 次重复抽样，式 (45) 极大似然估计），叠加由式 (48) 逆矩阵 $(\mathcal{F}/n)^{-1}$ 计算的理论 95\% 渐近置信椭圆。图 (a) 中均值估计 $\hat{\mu}_1$ 与方差估计 $\hat{\omega}_{11}$ 的理论椭圆长短轴严格水平、垂直对齐，直观体现式 (48) 的分块对角零块；图 (b) 中 $\hat{\omega}_{11}$ 与 $\hat{\omega}_{12}$ 的椭圆明显倾斜（理论相关 $\rho = 0.85$），刻画了由复制矩阵分块 $D_2^{\T}(\Omega^{-1}\otimes\Omega^{-1})D_2$ 决定的协方差参数估计耦合。
+\end{supfig}
+
+\compsub{Magnus 第 14 节}{例 3：设计矩阵含参数的极大似然}
+
+考虑线性模型 $y = X\beta + u$，其中 $\E(u) = 0$，$\operatorname{var}(u) = \Omega(\theta)$。与标准线性模型不同，这里额外假定 $X$ 依赖于参数向量 $\psi$。我们的目标是求 $\beta$、$\psi$ 和 $\theta$ 的 ML 估计量，以及信息矩阵（其逆矩阵近似于 ML 估计量的方差）。该模型见于 Ikefuji 等（2022）。
+
+在正态性假定下，对数似然的形式为
+\begin{equation}
+  \Lambda(\beta, \psi, \theta) = \text{常数} - (1/2)\log|\Omega| - (1/2)(y - X\beta)^{\T} \Omega^{-1}(y - X\beta). \tag{Magnus 49}
+\end{equation}
+关于 $\beta$ 与 $\theta$ 最大化 $\Lambda$（相对）容易，而关于 $\psi$ 最大化则更为困难。对 $X\beta$ 求微分，得
+\[
+  \mathrm{d}(X\beta) = X\,\mathrm{d}\beta + (\mathrm{d}X)\beta = X\,\mathrm{d}\beta + (\beta^{\T} \otimes I_n) Z\,\mathrm{d}\psi,
+\]
+其中 $Z = \partial\operatorname{vec} X / \partial\psi^{\T}$。对对数似然求微分，可得
+\begin{align}
+  \mathrm{d}\Lambda &= -(1/2)\tr(\Omega^{-1}\,\mathrm{d}\Omega) + (1/2)(y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(y - X\beta) \notag \\
+  &\quad + (y - X\beta)^{\T} \Omega^{-1} X\,\mathrm{d}\beta + (y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}X)\beta, \tag{Magnus 50}
+\end{align}
+由此分别得到关于 $\beta$、$\theta$ 和 $\psi$ 的一阶条件：
+\begin{align*}
+  (y - X\beta)^{\T} \Omega^{-1} X\,\mathrm{d}\beta &= 0, \\
+  (y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(y - X\beta) &= \tr(\Omega^{-1}\,\mathrm{d}\Omega), \\
+  (y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}X)\beta &= 0.
+\end{align*}
+这意味着 $\hat{\beta}$ 具有简洁形式
+\begin{equation}
+  \hat{\beta}(\psi, \theta) = (X^{\T} \Omega^{-1} X)^{-1} X^{\T} \Omega^{-1} y, \tag{Magnus 51}
+\end{equation}
+从而可以关于 $\beta$ 集中似然。集中对数似然为
+\[
+  \Lambda_c(\psi, \theta) = \text{常数} - (1/2)\log|\Omega| - (1/2)\hat{u}^{\T} \Omega^{-1}\hat{u},
+\]
+其中 $\hat{u} = y - X\hat{\beta} = y - X(X^{\T} \Omega^{-1} X)^{-1} X^{\T} \Omega^{-1} y$。通过最大化 $\Lambda_c$ 求得 $\hat{\psi}$ 与 $\hat{\theta}$，再由式 (51) 求得 $\hat{\beta}$。
+
+最大化 $\Lambda_c$ 的一种方法是对 $\psi$ 进行网格搜索。固定 $\psi = \psi_0$，则有 $X = X(\psi_0)$ 且 $\mathrm{d}\psi = 0$。于是
+\begin{align*}
+  \mathrm{d}\hat{\beta} &= [\mathrm{d}(X^{\T} \Omega^{-1} X)^{-1}] X^{\T} \Omega^{-1} y + (X^{\T} \Omega^{-1} X)^{-1}\,\mathrm{d}(X^{\T} \Omega^{-1} y) \\
+  &= -(X^{\T} \Omega^{-1} X)^{-1} X^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\hat{u},
+\end{align*}
+从而
+\begin{align*}
+  \mathrm{d}\Lambda_c(\psi_0, \theta) &= -(1/2)\tr(\Omega^{-1}\,\mathrm{d}\Omega) + (1/2)\hat{u}^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\hat{u} \\
+  &\quad - \hat{u}^{\T} \Omega^{-1} X(X^{\T} \Omega^{-1} X)^{-1} X^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\hat{u}.
+\end{align*}
+由 $\mathrm{d}\Lambda_c(\psi_0, \theta) = 0$ 解出 $\theta$ 得 $\hat{\theta}(\psi_0)$，进而得到 $\Lambda_c(\psi_0, \hat{\theta}(\psi_0))$。对 $\psi$ 进行网格搜索，即可找到使 $\Lambda_c(\psi, \hat{\theta}(\psi))$ 达到最大值的 $\hat{\psi}$。给定 $\hat{\psi}$ 与 $\hat{\theta}$ 后，再由式 (51) 计算 $\hat{\beta}$。
+
+为求得信息矩阵，对式 (50) 中的 $\mathrm{d}\Lambda$ 再求微分。令 $\mu = X\beta$，得
+\begin{align}
+  \mathrm{d}^2\Lambda &= (1/2)\tr(\Omega^{-1}\,\mathrm{d}\Omega)^2 - (y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(y - X\beta) \notag \\
+  &\quad - (\mathrm{d}\mu)^{\T} \Omega^{-1}(\mathrm{d}\mu) - 2(y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(\mathrm{d}\mu) + (y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}^2\mu) \notag \\
+  &\quad - (1/2)\tr(\Omega^{-1}\,\mathrm{d}^2\Omega) + (1/2)(y - X\beta)^{\T} \Omega^{-1}(\mathrm{d}^2\Omega)\Omega^{-1}(y - X\beta). \tag{Magnus 52}
+\end{align}
+二阶微分期望的负值具有简洁形式
+\[
+  -\E(\mathrm{d}^2\Lambda) = (1/2)\tr(\Omega^{-1}\,\mathrm{d}\Omega)^2 + (\mathrm{d}\mu)^{\T} \Omega^{-1}(\mathrm{d}\mu),
+\]
+这表明信息矩阵关于 $(\beta, \psi)$ 与 $\theta$ 分块对角。因此，计算 ML 估计量 $(\hat{\beta}, \hat{\psi})$ 的方差时，不必考虑 ML 估计量 $\hat{\theta}$ 的方差。%
+% @fix: 原文 p. 21 第 14 节倒数两处关于 $\mathcal{F}_{\theta\theta}$ 的无编号公式误印作“$\tr(\Omega^{-1}\,\mathrm{d}^2\Omega) = (\mathrm{d}\operatorname{vec}\Omega)^{\T}(\Omega^{-1}\otimes\Omega^{-1})(\mathrm{d}\operatorname{vec}\Omega) = (\mathrm{d}\theta)^{\T}\mathcal{F}_{\theta\theta}\,\mathrm{d}\theta$”及“$\mathcal{F}_{\theta\theta} = (\partial\operatorname{vec}\Omega/\partial\theta^{\T})^{\T}(\Omega^{-1}\otimes\Omega^{-1})(\partial\operatorname{vec}\Omega/\partial\theta^{\T})$”（误将 $(\Omega^{-1}\,\mathrm{d}\Omega)^2$ 印作 $\Omega^{-1}\,\mathrm{d}^2\Omega$，且漏印前导系数 $1/2$）
+现写出\yizhu{原文 p.\ 21 此处误将 $(\Omega^{-1}\,\mathrm{d}\Omega)^2$ 印作 $\Omega^{-1}\,\mathrm{d}^2\Omega$，且该式与下方 $\mathcal{F}_{\theta\theta}$ 表达式均漏印系数 $1/2$；对照上式 $-\E(\mathrm{d}^2\Lambda) = (1/2)\tr(\Omega^{-1}\,\mathrm{d}\Omega)^2 + (\mathrm{d}\mu)^{\T}\Omega^{-1}(\mathrm{d}\mu)$ 及第 13 节式 (48) 补正。}
+\[
+  (1/2)\tr(\Omega^{-1}\,\mathrm{d}\Omega)^2 = (1/2)(\mathrm{d}\operatorname{vec}\Omega)^{\T} (\Omega^{-1} \otimes \Omega^{-1})(\mathrm{d}\operatorname{vec}\Omega) = (\mathrm{d}\theta)^{\T} \mathcal{F}_{\theta\theta}\,\mathrm{d}\theta,
+\]
+其中
+\[
+  \mathcal{F}_{\theta\theta} = \frac{1}{2}\left(\frac{\partial\operatorname{vec}\Omega}{\partial\theta^{\T}}\right)^{\T} (\Omega^{-1} \otimes \Omega^{-1}) \left(\frac{\partial\operatorname{vec}\Omega}{\partial\theta^{\T}}\right),
+\]
+以及
+\[
+  (\mathrm{d}\mu)^{\T} \Omega^{-1}(\mathrm{d}\mu) = \begin{pmatrix}
+    \mathrm{d}\beta \\
+    \mathrm{d}\psi
+  \end{pmatrix}^{\T}
+  \begin{pmatrix}
+    \mathcal{F}_{\beta\beta} & \mathcal{F}_{\beta\psi} \\
+    \mathcal{F}_{\psi\beta} & \mathcal{F}_{\psi\psi}
+  \end{pmatrix}
+  \begin{pmatrix}
+    \mathrm{d}\beta \\
+    \mathrm{d}\psi
+  \end{pmatrix},
+\]
+其中
+\[
+  \mathcal{F}_{\beta\beta} = X^{\T} \Omega^{-1} X, \qquad
+  \mathcal{F}_{\beta\psi} = \mathcal{F}_{\psi\beta}^{\T} = X^{\T} (\beta^{\T} \otimes \Omega^{-1}) Z,
+\]
+与
+\[
+  \mathcal{F}_{\psi\psi} = Z^{\T} (\beta\beta^{\T} \otimes \Omega^{-1}) Z,
+\]
+由此得到信息矩阵
+\[
+  \mathcal{F} = \begin{pmatrix}
+    \mathcal{F}_{\beta\beta} & \mathcal{F}_{\beta\psi} & 0 \\
+    \mathcal{F}_{\psi\beta} & \mathcal{F}_{\psi\psi} & 0 \\
+    0 & 0 & \mathcal{F}_{\theta\theta}
+  \end{pmatrix},
+\]
+其逆矩阵 $\mathcal{F}^{-1}$ 近似于 ML 估计量的方差矩阵。
+
+\begin{supderiv}[补充推导（选读）：含参数设计矩阵的集中似然与分块信息矩阵（第 14 节）]
+四处关键步骤的代数细节如下。第一，由命题 6 将 $(\mathrm{d}X)\beta$ 改写为 $\mathrm{d}\psi$ 的线性式：
+\begin{align*}
+  (\mathrm{d}X)\beta
+  &= \operatorname{vec}\bigl(I_n(\mathrm{d}X)\beta\bigr)
+   = (\beta^{\T} \otimes I_n)\,\mathrm{d}\operatorname{vec} X
+   = (\beta^{\T} \otimes I_n)Z\,\mathrm{d}\psi.
+    \tag*{\small （命题 6 与 $Z = \partial\operatorname{vec} X/\partial\psi^{\T}$）}
+\end{align*}
+第二，固定 $\psi = \psi_0$ 时 $\mathrm{d}X = 0$，利用式 (32) 对 $(X^{\T}\Omega^{-1}X)^{-1}$ 求微分合并 $\mathrm{d}\hat{\beta}$：
+\begin{align*}
+  \mathrm{d}\hat{\beta}
+  &= -(X^{\T}\Omega^{-1}X)^{-1}X^{\T}(\mathrm{d}\Omega^{-1})X\hat{\beta}
+     + (X^{\T}\Omega^{-1}X)^{-1}X^{\T}(\mathrm{d}\Omega^{-1})y
+    \tag*{\small （式 (32) 与式 (51)）}\\
+  &= (X^{\T}\Omega^{-1}X)^{-1}X^{\T}(\mathrm{d}\Omega^{-1})(y - X\hat{\beta})
+   = -(X^{\T}\Omega^{-1}X)^{-1}X^{\T}\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}\hat{u}.
+    \tag*{\small （合并 $\hat{u}$ 并代入 $\mathrm{d}\Omega^{-1}$）}
+\end{align*}
+因 GLS 正规方程满足 $X^{\T}\Omega^{-1}\hat{u} = 0$（即 $\hat{u}^{\T}\Omega^{-1}X = 0$），正文 $\mathrm{d}\Lambda_c(\psi_0, \theta)$ 展开式末项恒等于 $0$（包络定理）。
+
+第三，式 (52) 中 $\mu = X(\psi)\beta$ 与 $\Omega = \Omega(\theta)$ 均非底层参数的线性函数，故保留 $\mathrm{d}^{2}\mu$ 与 $\mathrm{d}^{2}\Omega$；记 $u = y - X\beta$，取期望时由 $\E(u) = 0$ 与 $\E(uu^{\T}) = \Omega$ 消去全部含二阶微分项：
+\begin{align*}
+  \E\bigl(u^{\T}\Omega^{-1}\,\mathrm{d}^{2}\mu\bigr)
+  &= \E(u)^{\T}\Omega^{-1}\,\mathrm{d}^{2}\mu = 0,
+    \tag*{\small （$\E(u) = 0$）}\\
+  \E\bigl(u^{\T}\Omega^{-1}(\mathrm{d}^{2}\Omega)\Omega^{-1}u\bigr)
+  &= \tr\bigl(\Omega^{-1}(\mathrm{d}^{2}\Omega)\Omega^{-1}\E(uu^{\T})\bigr)
+   = \tr(\Omega^{-1}\,\mathrm{d}^{2}\Omega),
+    \tag*{\small （$\E(uu^{\T}) = \Omega$，与前项抵消）}
+\end{align*}
+同理 $\E\bigl(u^{\T}\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}(\mathrm{d}\Omega)\Omega^{-1}u\bigr) = \tr\bigl((\Omega^{-1}\,\mathrm{d}\Omega)^{2}\bigr)$，与首项合并得 $-\E(\mathrm{d}^{2}\Lambda)$。
+
+第四，将 $\mathrm{d}\mu = X\,\mathrm{d}\beta + (\beta^{\T} \otimes I_n)Z\,\mathrm{d}\psi$ 代入 $(\mathrm{d}\mu)^{\T}\Omega^{-1}(\mathrm{d}\mu)$ 并用命题 3 混合积性质：
+\begin{align*}
+  X^{\T}\Omega^{-1}(\beta^{\T} \otimes I_n)Z
+  &= X^{\T}(1 \otimes \Omega^{-1})(\beta^{\T} \otimes I_n)Z
+   = X^{\T}(\beta^{\T} \otimes \Omega^{-1})Z = \mathcal{F}_{\beta\psi},
+    \tag*{\small （命题 3 混合积）}\\
+  Z^{\T}(\beta \otimes I_n)\Omega^{-1}(\beta^{\T} \otimes I_n)Z
+  &= Z^{\T}(\beta \otimes I_n)(1 \otimes \Omega^{-1})(\beta^{\T} \otimes I_n)Z
+   = Z^{\T}(\beta\beta^{\T} \otimes \Omega^{-1})Z = \mathcal{F}_{\psi\psi}.
+    \tag*{\small （命题 3 混合积）}
+\end{align*}
+该分块对角结构亦说明，在正态线性混合效应模型中，均值固定效应参数与协方差成分参数的 Fisher 信息矩阵正交。
+\end{supderiv}
+
+\compsub{Magnus 第 15 节}{例 4：Eckart–Young 定理}
+
+下一个例子与约束最小二乘（见第 6 节）有一定关联，% @fix: 原文“approximating a vector $Ab$”→ 按第 6 节改为以 $Ax$ 逼近向量 $b$
+但这里不再用 $Ax$ 逼近向量 $b$，\yizhu{原文此处作“逼近向量 $Ab$”；按第 6 节的记号，应指以 $Ax$ 逼近向量 $b$。}而是要逼近矩阵 $A$ 本身。更确切地说，给定 $m \times n$ 矩阵 $A$，希望用矩阵 $XZ^{\T}$ 逼近 $A$，使得
+\begin{equation}
+  f(X, Z) = \tr(A - XZ^{\T})(A - XZ^{\T})^{\T} \tag{Magnus 53}
+\end{equation}
+达到最小。设 $r$ 为给定的（较小）整数，$X$ 的维数为 $m \times r$，$Z$ 的维数为 $n \times r$，且后者通过半正交条件 $Z^{\T} Z = I_r$ 归一化。
+
+Eckart–Young 定理（Eckart 与 Young，1936；Magnus 与 Neudecker，2019，定理 17.7）指出，当 $Z$ 包含 $A^{\T} A$ 的 $r$ 个\emph{最大}特征值对应的特征向量且 $X = AZ$ 时，$f$ 取得最小值。此时 $A$ 的（秩为 $r$ 的）“最佳”逼近 $\tilde{A}$ 为 $\tilde{A} = AZZ^{\T}$，而 $f$ 的约束最小值等于 $A^{\T} A$ 的 $n - r$ 个\emph{最小}特征值之和。
+
+为证明 Eckart–Young 定理，定义 Lagrange 函数
+\begin{equation}
+  \mathcal{L}(X, Z) = \frac{1}{2}\tr(A - XZ^{\T})(A - XZ^{\T})^{\T} - \frac{1}{2}\tr L(Z^{\T} Z - I_r), \tag{Magnus 54}
+\end{equation}
+其中 $L$ 为对称的 $r \times r$ 阶 Lagrange 乘子矩阵（见习题 18）。对 $\mathcal{L}$ 求微分，得
+\begin{align*}
+  \mathrm{d}\mathcal{L}(X, Z) &= \tr(A - XZ^{\T})\,\mathrm{d}(A - XZ^{\T})^{\T} - \frac{1}{2}\tr L\big((\mathrm{d}Z)^{\T} Z + Z^{\T}\,\mathrm{d}Z\big) \\
+  &= -\tr(A - XZ^{\T}) Z(\mathrm{d}X)^{\T} - \tr(A - XZ^{\T})(\mathrm{d}Z) X^{\T} - \tr L Z^{\T}\,\mathrm{d}Z \\
+  &= -\tr(A - XZ^{\T}) Z(\mathrm{d}X)^{\T} - \tr(X^{\T} A - X^{\T} X Z^{\T} + L Z^{\T})\,\mathrm{d}Z.
+\end{align*}
+因此，一阶条件为
+\begin{align}
+  (A - XZ^{\T})Z &= 0, \notag \\
+  X^{\T} A - X^{\T} X Z^{\T} + L Z^{\T} &= 0, \notag \\
+  Z^{\T} Z &= I_r. \tag{Magnus 55}
+\end{align}
+由这些条件可得 $X = AZ$，进而 $L = X^{\T} X - X^{\T} AZ = 0$，于是得到方程
+\begin{equation}
+  (A^{\T} A)Z = Z(Z^{\T} A^{\T} AZ). \tag{Magnus 56}
+\end{equation}
+现设 $P$ 为 $r \times r$ 正交矩阵，使得
+\[
+  P^{\T} (Z^{\T} A^{\T} AZ) P = \Lambda_1,
+\]
+其中 $\Lambda_1$ 为 $r \times r$ 对角矩阵，其对角元为 $Z^{\T} A^{\T} AZ$ 的特征值。令 $T_1 = ZP$，则式 (56) 可写为 $A^{\T} A T_1 = T_1 \Lambda_1$，其中 $T_1$ 是对角化 $A^{\T} A$ 的 $n \times r$ 半正交矩阵（即满足 $T_1^{\T} T_1 = I_r$），而 $\Lambda_1$ 的 $r$ 个对角元均为 $A^{\T} A$ 的特征值。（矩阵 $A^{\T} A$ 共有 $n$ 个特征值，其中 $r$ 个包含在 $\Lambda_1$ 中。）
+
+给定 $X = AZ$，有
+\[
+  (A - XZ^{\T})(A - XZ^{\T})^{\T} = A(I - ZZ^{\T})A^{\T},
+\]
+从而
+\begin{equation}
+  \tr(A - XZ^{\T})(A - XZ^{\T})^{\T} = \tr A^{\T} A - \tr\Lambda_1. \tag{Magnus 57}
+\end{equation}
+为最小化式 (57)，必须最大化 $\tr\Lambda_1$。因此，$\Lambda_1$ 必包含 $A^{\T} A$ 的 $r$ 个\emph{最大}特征值，而 $T_1$ 包含这 $r$ 个特征值对应的特征向量。此时对 $A$ 的“最佳”逼近为
+\[
+  XZ^{\T} = AZZ^{\T} = A T_1 T_1^{\T},
+\]
+故一个最优选择为 $Z = T_1$、$X = A T_1$。由式 (57) 可见，约束最小值等于 $A^{\T} A$ 的 $n - r$ 个最小特征值之和。
+
+\begin{supderiv}[补充推导：Eckart--Young 定理一阶条件与迹误差化简（式 55--57）]
+由式 (55) 逐步解出 $X$、$L$ 与特征方程 (56)：
+\begin{align*}
+  (A - XZ^{\T})Z = 0 &\implies AZ - X(Z^{\T}Z) = 0 \implies X = AZ,
+    \tag*{\small （代入 $Z^{\T}Z = I_r$）}\\
+  (X^{\T}A - X^{\T}XZ^{\T} + LZ^{\T})Z = 0 &\implies L = X^{\T}X - X^{\T}AZ = Z^{\T}A^{\T}AZ - Z^{\T}A^{\T}AZ = 0,
+    \tag*{\small （第二式右乘 $Z$ 并代入 $X = AZ$）}\\
+  Z^{\T}A^{\T}A - (Z^{\T}A^{\T}AZ)Z^{\T} = 0 &\implies (A^{\T}A)Z = Z(Z^{\T}A^{\T}AZ).
+    \tag*{\small （$L = 0$ 代回第二式后取转置）}
+\end{align*}
+对式 (56) 右乘 $r \times r$ 正交阵 $P$ 并插入 $PP^{\T} = I_r$，令 $T_1 = ZP$：
+\begin{align*}
+  A^{\T}A(ZP)
+  &= Z(PP^{\T})(Z^{\T}A^{\T}AZ)P = (ZP)\Lambda_1 = T_1\Lambda_1,
+    \tag*{\small （$P^{\T}Z^{\T}A^{\T}AZP = \Lambda_1$）}\\
+  T_1^{\T}T_1 &= P^{\T}(Z^{\T}Z)P = P^{\T}P = I_r,
+    \tag*{\small （$T_1$ 各列为标准正交特征向量）}
+\end{align*}
+最后验证式 (57)。因 $Z^{\T}Z = I_r$，矩阵 $ZZ^{\T}$ 与 $I_n - ZZ^{\T}$ 均对称幂等，故 $(I_n - ZZ^{\T})(I_n - ZZ^{\T})^{\T} = I_n - ZZ^{\T}$：
+\begin{align*}
+  (A - XZ^{\T})(A - XZ^{\T})^{\T}
+  &= A(I_n - ZZ^{\T})(I_n - ZZ^{\T})^{\T}A^{\T} = A(I_n - ZZ^{\T})A^{\T},
+    \tag*{\small （$X = AZ$ 与幂等性）}\\
+  \tr\bigl(A(I_n - ZZ^{\T})A^{\T}\bigr)
+  &= \tr(AA^{\T}) - \tr(AZZ^{\T}A^{\T})
+   = \tr(A^{\T}A) - \tr(Z^{\T}A^{\T}AZ)
+    \tag*{\small （命题 1 循环置换）}\\
+  &= \tr(A^{\T}A) - \tr(P\Lambda_1 P^{\T}) = \tr(A^{\T}A) - \tr\Lambda_1.
+    \tag*{\small （$P^{\T}P = I_r$ 与循环置换）}
+\end{align*}
+\end{supderiv}
+
+\compsub{Magnus 第 16 节}{默会知识}
+
+想要成为木匠、医生或厨师，需要听课、读书并通过考试，之后还会到工坊、诊所或餐厅实习。在实习过程中，会学到许多书本上没有、课堂上也未曾讲授的重要经验，这类知识称为“默会知识”。在这最后一节中，我试着写下自己多年来积累的几点体会，希望对读者有所裨益。以下建议适用于一般的矩阵代数。
+
+\begin{itemize}
+  \item 将矩阵视为高阶代数的基本单元，不要按矩阵的单个元素来思考。
+  \item 证明关于 $n \times n$ 矩阵的定理时，先尝试对 $n = 2$ 和 $n = 3$ 证明。若对 $n = 2$ 成立，这是好消息，但尚无保证；若对 $n = 3$ 也成立，则一般情形多半成立。
+  \item 当矩阵对称时，先令其为对角矩阵，检验定理在该情形下是否成立。
+  \item 若需证明 $A = B$，改为证明 $C = A - B = 0$ 几乎总是更容易。证明 $C = 0$ 的方法有很多，但逐一证明对所有 $i$ 和 $j$ 均有 $c_{ij} = 0$ 通常并非最有效的方法；或许可以改为证明与之等价的 $\tr C^{\T} C = 0$。
+  \item 若矩阵 $B$ 与矩阵 $A$ 仅在（例如）缺少最后一列这一点上不同，切勿记作 $B = \tilde{A}$，而应显式地用 $A$ 来表示 $B$；在本例中可写为 $B = AE$，其中 $E$ 为由 $0$ 和 $1$ 构成的矩阵。
+\end{itemize}
+
+以下建议则专门针对矩阵微积分。
+
+\begin{itemize}
+  \item 始终采用正确的矩阵导数定义。$\tr X$ 的导数不是单位矩阵，而是行向量 $(\operatorname{vec} I)^{\T}$。
+  \item 需要求 Hessian 矩阵时，不要从一阶导数出发，而应从一阶微分出发，先求二阶微分，再识别 Hessian 矩阵（见第 12 节的习题）。
+  \item 牢记 Cauchy 不变性对二阶微分不成立。我通常避免对二阶微分使用链式法则，而是先把一阶微分用最终的矩阵变量表示出来，除非存在线性关系（如对称性、对角性），这类条件可以在最后安全地施加。
+  \item 若 $\mathrm{d}^2 f(x) = (\mathrm{d}x)^{\T} B(x)\,\mathrm{d}x$，切记将矩阵 $B$“对称化”，因为 $B$ 一般并不对称。此时 Hessian 矩阵为 $H f(x) = (B(x) + B(x)^{\T})/2$。
+\end{itemize}
+
+\paragraph{利益冲突声明}
+作者声明，不存在任何已知的可能影响本文所报告工作的竞争性经济利益或个人关系。
+
+\paragraph{致谢}
+感谢 Serena Ng 提醒我关注这一“方法指南”系列论文，感谢编委支持撰写一篇矩阵微积分入门教程的构想，并感谢两位格外富有建设性的审稿人与 Yannick van Etten 提供的宝贵意见。一如既往，Henk Pijls 是我在各类数学问题上有求必应的“咨询台”。出版商 John Wiley 慷慨许可我自由使用 \emph{Matrix Differential Calculus} 第 3 版中的材料。
+
+\paragraph{参考文献}
+参考文献见原文。
+
+\begin{selftest}[统计迁移题]
+在一项多中心糖尿病随访队列中，记录 $n$ 名独立患者在 $m$ 个固定随访时点的糖化血红蛋白（HbA1c）向量 $y_i \in \mathbb{R}^{m}$ 及设计矩阵 $X_i \in \mathbb{R}^{m \times p}$。采用正态随机截距线性混合效应模型 $y_i \sim \mathrm{N}\bigl(X_i\beta,\, \Omega(\theta)\bigr)$（$i = 1, \dots, n$），其中边际协方差矩阵呈复合对称结构 $\Omega(\theta) = \sigma_b^{2}\mathbf{1}_m\mathbf{1}_m^{\T} + \sigma_e^{2}I_m$，参数向量为 $\beta \in \mathbb{R}^{p}$ 与 $\theta = (\sigma_b^{2}, \sigma_e^{2})^{\T}$（$\sigma_b^{2} > 0,\, \sigma_e^{2} > 0$，$\mathbf{1}_m$ 为全 $1$ 列向量），且 $\sum_{i=1}^{n} X_i^{\T}\Omega^{-1}X_i$ 非奇异。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 写出对数似然 $\Lambda(\beta, \theta)$，利用矩阵微分法则（式 (31) 与式 (32)）计算一阶微分 $\mathrm{d}\Lambda$，导出固定效应的广义最小二乘估计 $\hat{\beta}(\theta)$ 及方差成分 $\sigma_b^{2}, \sigma_e^{2}$ 满足的得分方程。
+  \item 对 $\mathrm{d}\Lambda$ 再次求微分并取负期望 $-\E(\mathrm{d}^{2}\Lambda)$，证明参数 $\beta$ 与 $\theta$ 之间的 Fisher 信息矩阵呈分块对角形式；将 $2 \times 2$ 协方差参数信息分块 $\mathcal{F}_{\theta\theta}$ 同时写成迹形式 $\frac{n}{2}\tr\bigl(\Omega^{-1}\frac{\partial\Omega}{\partial\theta_j}\Omega^{-1}\frac{\partial\Omega}{\partial\theta_k}\bigr)$（$j, k \in \{1, 2\}$）与基于 $\operatorname{vec}\Omega$ 及 $\Omega^{-1} \otimes \Omega^{-1}$ 的矩阵乘积形式。
+  \item 若协变量维数 $p$ 较大，在固定 $\theta$ 下极大化带岭惩罚的对数似然 $\Lambda(\beta, \theta) - \frac{\lambda}{2}\beta^{\T}\beta$（$\lambda > 0$）。用微分法求惩罚估计量 $\hat{\beta}_{\mathrm{ridge}}(\lambda)$，并借助式 (32) 推导 $\hat{\beta}_{\mathrm{ridge}}(\lambda)$ 关于惩罚参数 $\lambda$ 扰动 $\mathrm{d}\lambda$ 的敏感性微分 $\mathrm{d}\hat{\beta}_{\mathrm{ridge}}$ 及其导数向量 $\partial\hat{\beta}_{\mathrm{ridge}}/\partial\lambda$。
+\end{enumerate}
+\end{selftest}

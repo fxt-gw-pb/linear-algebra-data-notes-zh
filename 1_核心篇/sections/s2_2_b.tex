@@ -1,0 +1,317 @@
+% @term: 原译列置换→列选主元
+\subsection*{列选主元的 Gram--Schmidt 方法}
+
+% @term: 原译四舍五入的错误→舍入误差
+Gram--Schmidt 方法的直接描述是对 $\mat{A}$ 的各列按照原始顺序 $\vect{a}_1, \vect{a}_2, \vect{a}_3, \dots$ 使用。这可能是危险的。我们从来不接受不允许行交换的消元代码，舍入误差可能会把事情搞砸。
+
+% @term: 原译独立于→线性无关
+类似地，Gram--Schmidt 方法的每一步应该从一个新的列开始，该列与已经处理过的列尽可能线性无关。需要列交换来挑选最大的剩余列，也就是随着挑选的进行，要改变列的顺序。
+
+为了正确选择 $\mat{A}$ 的剩余列，对 Gram--Schmidt 方法做了一个简单的改变：
+\begin{itemize}[label={},leftmargin=2em,itemsep=2pt,topsep=4pt]
+  \item \textbf{旧的}\quad 接受 $\vect{a}_j$ 列为下一个。减去它在 $\vect{q}_1, \dots, \vect{q}_{j-1}$ 方向上的分量
+  \item \textbf{新的}\quad 当找到 $\vect{q}_{j-1}$ 时，从所有剩余的列中减去沿 $\vect{q}_{j-1}$ 的分量
+\end{itemize}
+这看起来需要做更多的工作，但其实不是。我们迟早要从剩下的每列 $\vect{a}_i$ 中减去 $(\vect{a}_i^\T \vect{q}_{j-1})\vect{q}_{j-1}$。现在只是做得早了些，一旦知道了 $\vect{q}_{j-1}$ 就做。这样，就可以自由选择下一列，这里选择最大的一列。
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+  \textbf{消元法} & 对 $\mat{A}$ 的行交换得到 $\mat{P}\mat{A} = \mat{L}\mat{U}$（置换矩阵 $\mat{P}$） \\[2pt]
+  \textbf{Gram--Schmidt 方法} & 列交换则得到 $\mat{A}\mat{P} = \mat{Q}\mat{R}$（置换矩阵 $\mat{P}$）
+\end{tabular}
+\end{center}
+
+% @term: 原译列交换→列选主元
+下面是经过带有列选主元的 $j - 1$ 步 Gram--Schmidt 方法之后的情形。在矩阵 $\mat{Q}_{j-1}$ 的列中有 $j - 1$ 个正交的单位向量 $\vect{q}_1, \dots, \vect{q}_{j-1}$。有一个方阵 $\mat{R}_{j-1}$ 来将 $\mat{Q}_{j-1}$ 的那些列组合成 $\mat{A}$ 的 $j - 1$ 个列，它们可能不是 $\mat{A}$ 的前 $j - 1$ 列（我们正在优化列的顺序）。$\mat{A}$ 的所有剩余列都与向量 $\vect{q}_1, \dots, \vect{q}_{j-1}$ 正交。
+
+\textbf{第 $j$ 步。}\ 在 $\mat{A}$ 的剩余列中选择最大的一列，规范其长度为 $1$。
+
+这就是 $\vect{q}_j$。然后从仍然待选的 $n - j$ 个向量中的每个减去这个最新的 $\vect{q}_j$ 方向上的分量。现在就可以进行第 $j + 1$ 步。
+
+我们将依照 Gunnar Martinsson 2016 年的 APPM 5720 课程讲义用伪代码来表述第 $j$ 步。最初的 $\mat{A}$ 为 $\mat{A}_0$，且矩阵 $\mat{Q}_0$ 和 $\mat{R}_0$ 是空的。
+
+% @term: 原译主列置换→列选主元
+第 $j$ 步是下面的循环，从 $\mat{A}_{j-1}$ 开始，到 $\mat{A}_j$ 结束。当 $j$ 达到 $\min(m, n)$ 时，代码结束。下面是 Gram--Schmidt 方法中的列选主元：
+\begin{keybox}
+\noindent$\begin{aligned}
+  & i = \argmax \|\mat{A}_{j-1}({:}, \ell)\| \quad \text{发现尚未被选为基的最大的列} \\[3pt]
+  & \vect{q}_j = \mat{A}_{j-1}({:}, i) / \|\mat{A}_{j-1}({:}, i)\| \quad \text{单位化这一列，得到新的单位向量 $\vect{q}_j$} \\[3pt]
+  & \mat{Q}_j = \begin{bmatrix} \mat{Q}_{j-1} & \vect{q}_j \end{bmatrix} \quad \text{用新的正交单位向量 $\vect{q}_j$ 更新 $\mat{Q}_{j-1}$} \\[3pt]
+  & \vect{r}_j = \vect{q}_j^\T \mat{A}_{j-1} \quad \text{找到由 $\mat{A}$ 的剩余列与 $\vect{q}_j$ 做内积组成的行} \\[3pt]
+  & \mat{R}_j = \begin{bmatrix} \mat{R}_{j-1} \\ \vect{r}_j \end{bmatrix} \quad \text{用内积的新行更新 $\mat{R}_{j-1}$} \\[3pt]
+  & \mat{A}_j = \mat{A}_{j-1} - \vect{q}_j \vect{r}_j \quad \text{从每列减去新的秩为 $1$ 的部分，得到 $\mat{A}_j$}
+\end{aligned}$
+\end{keybox}
+
+当这个循环结束时，可以得到 $\mat{Q}$、$\mat{R}$ 和 $\mat{A} = \mat{Q}\mat{R}$。$\mat{R}$ 是一个上三角矩阵的置换（如果第 $1$ 步中最大的列在前，它为上三角矩阵，因此每个 $i = j$）。实际得到的结果可以是一个上三角矩阵加上一个需要知道的以置换顺序排列的数 $1, 2, \dots, n$ 的向量，来构造 $\mat{R}$。
+
+\begin{supnote}[补充理解：列选主元伪代码的维数与秩一更新]
+上述循环中 $\mat{A}_j \in \mathbf{R}^{m \times n}$ 与 $\mat{R}_j \in \mathbf{R}^{j \times n}$ 的列数均保持为 $n$：行向量 $\vect{r}_j = \vect{q}_j^\T\mat{A}_{j-1}$ 记录 $\vect{q}_j$ 与全部列的内积（已选出的列在 $\mat{A}_{j-1}$ 中已清零，对应分量恒为 $0$）。更新式 $\mat{A}_j = \mat{A}_{j-1} - \vect{q}_j\vect{r}_j$ 的第 $\ell$ 列为 $\mat{A}_{j-1}({:}, \ell) - (\vect{q}_j^\T\mat{A}_{j-1}({:}, \ell))\vect{q}_j$，即同时从各剩余列减去沿 $\vect{q}_j$ 的投影，并维持不变式 $\mat{A}_0 = \mat{Q}_j\mat{R}_j + \mat{A}_j$；按选主元次序重排 $\mat{R}$ 的列（$\mat{R}\mat{P}$）即得标准上三角矩阵。
+\end{supnote}
+
+% @term: 原译重新单位正交化→重新标准正交化
+在实践中，列主元 QR 算法通过重新标准正交化可以变得更安全：
+\begin{align*}
+  \vect{q}_j &= \vect{q}_j - \mat{Q}_{j-1}(\mat{Q}_{j-1}^\T \vect{q}_j) \\
+  \vect{q}_j &= \vect{q}_j / \|\vect{q}_j\| \quad \text{（确认）}
+\end{align*}
+% @term: 原译主列置换→列选主元
+“带有 Householder 矩阵的 QR”也有类似的重新排序，以减少舍入误差。列选主元的要点：好的列首先出现。
+
+% @term: 原译单位正交基→标准正交基
+\textbf{问题：}来自 Gram--Schmidt 方法的 $\mat{Q}$ 与来自 SVD 的 $\mat{U}$ 都包含列空间 $\colsp(\mat{A})$ 的标准正交基。这两组基会是相同的基吗？
+
+% @term: 原译5 阶或更高阶→5 次或更高次
+\textbf{答案：}它们不同。$\mat{U}$ 的列是 $\mat{A}\mat{A}^\T$ 的特征向量。若矩阵的大小是 $n > 4$，则不可能在有限步的精确“算术”得到特征向量（或特征值）。$\det(\mat{A} - \lambda \mat{I}) = 0$ 将是 5 次或更高次：5 次方程不存在求根公式（Abel）。Gram--Schmidt 方法只要求内积与平方根，因此 $\mat{Q}$ 必定是不同于 $\mat{U}$ 的。
+
+% @fix: 原译“大得多的 $n^3$ 浮点运算”→“大得多的 $n^3$ 倍数的浮点运算”（英文原文：“a much larger multiple of $n^3$ floating point operations”，原译漏译 multiple of）
+在过去，计算一个接近精确的特征值需要比消元法或 Gram--Schmidt 方法大得多的 $n^3$ 倍数的浮点运算，现在不再是这样了。
+
+\subsection*{得到 $\mat{Q}$ 的另一种方法：Householder 反射}
+
+% @fix: 原译“下面是 $\vect{q}_3$ 对 $\vect{a}_3$ 的两次单独的减法运算”→“下面是对 $\vect{a}_3$ 做两次单独的减法运算以求得 $\vect{q}_3$”（英文原文：“Here is $q_3$ with two separate subtractions from $a_3$”）
+在没有列交换的情况下，Gram--Schmidt 方法从每个向量 $\vect{a}_j$ 中减去其在已经设置好的方向 $\vect{q}_1, \dots, \vect{q}_{j-1}$ 的分量。为了保证数值稳定性，这些减法必须一次做一个。下面是对 $\vect{a}_3$ 做两次单独的减法运算以求得 $\vect{q}_3$：
+\[
+  \text{计算}\quad
+  \vect{a}_3 - (\vect{a}_3^\T \vect{q}_1)\vect{q}_1 = \vect{a}_3',\quad
+  \vect{a}_3' - (\vect{a}_3^{\prime\T} \vect{q}_2)\vect{q}_2 = \vect{A}_3,\quad
+  \vect{q}_3 = \vect{A}_3 / \|\vect{A}_3\|
+\]
+但这样计算出来的 $\vect{q}_3$ 依然不会精确地正交于 $\vect{q}_1$ 和 $\vect{q}_2$，这是很难的。创建一个完全正交的 $\mat{Q}$ 的好方法可以像 Householder 反射矩阵这样：
+\begin{keybox}
+\begin{equation}
+  \textbf{Householder 反射矩阵}\qquad
+  \mat{H} = \mat{I} - 2\frac{\vect{v}\vect{v}^\T}{\|\vect{v}\|^2} = \mat{I} - 2\vect{u}\vect{u}^\T
+  \tag{15}
+\end{equation}
+\end{keybox}
+$\vect{u}$ 是单位向量 $\vect{v}/\|\vect{v}\|$，然后 $\vect{u}\vect{u}^\T = \vect{v}\vect{v}^\T / \|\vect{v}\|^2$。$\mat{H}$ 是对称且正交的。
+\begin{equation}
+  \mat{H}^\T \mat{H} = (\mat{I} - 2\vect{u}\vect{u}^\T)^2 = \mat{I} - 4\vect{u}\vect{u}^\T + 4\vect{u}(\vect{u}^\T \vect{u})\vect{u}^\T = \mat{I}
+  \tag{16}
+\end{equation}
+
+% @fix: 原译“在主对角线下 $k$ 列中产生零”→“在第 $k$ 列的主对角线下方产生零”（英文原文：“To produce zeros in column $k$ below the main diagonal”）
+% @fix: 原译“$\vect{v} = (\vect{a}_{\text{lower}} - \vect{r}_{\text{lower}})$”→“$\vect{v} = (\vect{a}_{\text{下}} - \vect{r}_{\text{下}})$”（英文原文：“$\boldsymbol{v} = (\boldsymbol{a}_{\text{lower}} - \boldsymbol{r}_{\text{lower}})$”，与式 (17) 中下标 $\vect{a}_{\text{下}}$ 统一）
+关键点：若 $\vect{v} = \vect{a} - \vect{r}$，$\|\vect{a}\| = \|\vect{r}\|$，则 $\mat{H}\vect{a} = \vect{r}$（见习题 6）。为了在第 $k$ 列的主对角线下方产生零，用这个带有 $\vect{v} = (\vect{a}_{\text{下}} - \vect{r}_{\text{下}})$ 的 $\mat{H}_k$，$\vect{u} = \vect{v}/\|\vect{v}\|$。这样就在 $\mat{H}\mat{A}$ 中创造零，而且可以选择 $\vect{r}$ 的符号：
+\begin{equation}
+  \mat{H}_k[\text{列}\ k] =
+  \begin{bmatrix}
+    \mat{I} & \\
+    & \mat{I} - 2\vect{u}\vect{u}^\T
+  \end{bmatrix}
+  \begin{bmatrix}
+    \vect{a}_{\text{上}} \\
+    \vect{a}_{\text{下}}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \vect{a}_{\text{上}} \\
+    \pm \|\vect{a}_{\text{下}}\| \\
+    n - k \text{ 个零}
+  \end{bmatrix}
+  = \vect{r}_k
+  \tag{17}
+\end{equation}
+
+$\mat{A}_1$ 是原始的矩阵 $\mat{A}$。第一步得到 $\mat{H}_1\mat{A}$，而下一步得到 $\mat{H}_2\mat{H}_1\mat{A}$。通过一列列地运算，$\mat{H}_1, \dots, \mat{H}_{n-1}$ 的反射乘起来就得到 $\mat{Q}$。而且，依反向的顺序进行，这些反射在 $\mat{A}$ 中创造了零，而最后得到了三角矩阵 $\mat{R}$：
+\begin{keybox}
+\begin{equation}
+  \mat{H}_{n-1} \cdots \mat{H}_2 \mat{H}_1 \mat{A} =
+  \begin{bmatrix} \vect{r}_1 & \vect{r}_2 & \cdots & \vect{r}_n \end{bmatrix}
+  \quad \text{变成} \quad
+  \mat{Q}^\T \mat{A} = \mat{R}
+  \tag{18}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：Householder 反射消零验证与 $\mat{Q}$ 的反序乘积]
+（1）设 $\vect{v} = \vect{a} - \vect{r}$ 且 $\|\vect{a}\| = \|\vect{r}\|$，验证 $\mat{H}\vect{a} = \vect{r}$：
+\begin{align*}
+  \|\vect{v}\|^2
+  &= (\vect{a} - \vect{r})^\T(\vect{a} - \vect{r}) = \|\vect{a}\|^2 - 2\vect{a}^\T\vect{r} + \|\vect{r}\|^2
+    \tag*{\small （展开内积并利用 $\vect{r}^\T\vect{a} = \vect{a}^\T\vect{r}$）}\\
+  &= 2(\|\vect{a}\|^2 - \vect{a}^\T\vect{r}) = 2(\vect{a} - \vect{r})^\T\vect{a} = 2\vect{v}^\T\vect{a}
+    \tag*{\small （代入 $\|\vect{r}\|^2 = \|\vect{a}\|^2$ 与 $\vect{v} = \vect{a} - \vect{r}$）}\\
+  \mat{H}\vect{a}
+  &= \vect{a} - 2\frac{\vect{v}^\T\vect{a}}{\|\vect{v}\|^2}\vect{v} = \vect{a} - \vect{v} = \vect{r}.
+    \tag*{\small （代入 $\|\vect{v}\|^2 = 2\vect{v}^\T\vect{a}$ 并消去系数）}
+\end{align*}
+式 (17) 按 $n \times n$ 方阵记第 $k$ 列主对角线下方有 $n - k$ 个零；对一般 $m \times n$（$m \ge n$）矩阵，该处为 $m - k$ 个零，当 $m > n$ 时需依次做 $n$ 次反射 $\mat{H}_1, \dots, \mat{H}_n$。符号取与 $\vect{a}_{\text{下}}$ 首元相反的符号可避免 $\vect{v}$ 中相近数相减的舍入损失。
+（2）因各反射矩阵对称（$\mat{H}_k^\T = \mat{H}_k$），由式 (18) 中 $\mat{Q}^\T = \mat{H}_{n-1}\cdots\mat{H}_2\mat{H}_1$ 取转置：
+\begin{align*}
+  \mat{Q}
+  &= (\mat{Q}^\T)^\T = (\mat{H}_{n-1}\cdots\mat{H}_2\mat{H}_1)^\T
+    \tag*{\small （双重转置还原）}\\
+  &= \mat{H}_1^\T\mat{H}_2^\T\cdots\mat{H}_{n-1}^\T = \mat{H}_1\mat{H}_2\cdots\mat{H}_{n-1},
+    \tag*{\small （乘积转置反序，再代入对称性 $\mat{H}_k^\T = \mat{H}_k$）}
+\end{align*}
+从而 $\mat{Q}^\T\mat{A} = \mat{R}$ 等价于 $\mat{A} = \mat{Q}\mat{R}$。
+\end{supderiv}
+
+% @term: 原译反向替代→回代
+关键之处在于通过只保存向量 $\vect{v}_j = \vect{a}_j - \vect{r}_j$，而不是矩阵来保持 $\mat{H}_j$ 的记录。然后每个 $\mat{H}_j = \mat{I} - 2\vect{v}_j \vect{v}_j^\T / \|\vect{v}_j\|^2$ 就是精确地正交的。为了通过最小二乘法来解 $\mat{A}\vect{x} = \vect{b}$，可以像消元法那样，从矩阵 $[\,\mat{A}\ \ \vect{b}\,]$ 开始，乘以所有的 $\mat{H}$ 来得到 $[\,\mat{R}\ \ \mat{Q}^\T \vect{b}\,]$。然后通过普通的回代来解三角方程组 $\mat{R}\hat{\vect{x}} = \mat{Q}^\T \vect{b}$。这样就会发现最小二乘解 $\hat{\vect{x}} = \mat{R}^{-1}\mat{Q}^\T \vect{b}$。
+\begin{align*}
+  \text{\textbf{例}\quad 由}\quad
+  &\mat{A} = \begin{bmatrix} 4 & * \\ 3 & * \end{bmatrix}
+  \quad \text{有}\quad
+  \vect{a} = \begin{bmatrix} 4 \\ 3 \end{bmatrix},\quad
+  \vect{r} = \begin{bmatrix} 5 \\ 0 \end{bmatrix},\quad
+  \|\vect{a}\| = \|\vect{r}\| \\[4pt]
+  \text{选取}\quad
+  &\vect{v} = \vect{a} - \vect{r} = \begin{bmatrix} -1 \\ 3 \end{bmatrix},\quad
+  \vect{u} = \frac{\vect{v}}{\|\vect{v}\|} = \frac{1}{\sqrt{10}}\begin{bmatrix} -1 \\ 3 \end{bmatrix} \\[4pt]
+  \text{则}\quad
+  &\mat{H} = \mat{I} - 2\vect{u}\vect{u}^\T = \frac{1}{5}\begin{bmatrix} 4 & 3 \\ 3 & -4 \end{bmatrix} = \mat{Q}^\T,\quad
+  \mat{H}\mat{A} = \begin{bmatrix} 5 & * \\ 0 & * \end{bmatrix} = \mat{R}
+\end{align*}
+
+\subsection*{带有惩罚项的最小二乘}
+
+% @term: 原译相关列→线性相关列
+% @term: 原译规范→正则化
+若 $\mat{A}$ 有线性相关列，$\mat{A}\vect{x} = \mathbf{0}$ 有非零解，则 $\mat{A}^\T \mat{A}$ 不是可逆的，这就需要 $\mat{A}^+$。一种比较恰当的做法是去“正则化”最小二乘：
+\begin{keybox}
+\begin{equation}
+  \textbf{惩罚项}\quad
+  \text{Minimize}\ \|\mat{A}\vect{x} - \vect{b}\|^2 + \delta^2 \|\vect{x}\|^2,\quad
+  \text{解}\ (\mat{A}^\T \mat{A} + \delta^2 \mat{I})\hat{\vect{x}} = \mat{A}^\T \vect{b}
+  \tag{19}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：岭回归正规方程的求导与正定性]
+记目标函数 $J(\vect{x}) = \|\mat{A}\vect{x} - \vect{b}\|^2 + \delta^2\|\vect{x}\|^2$，展开并对 $\vect{x}$ 求梯度置零：
+\begin{align*}
+  J(\vect{x})
+  &= (\mat{A}\vect{x} - \vect{b})^\T(\mat{A}\vect{x} - \vect{b}) + \delta^2\vect{x}^\T\vect{x}
+    \tag*{\small （欧氏范数平方定义）}\\
+  &= \vect{x}^\T(\mat{A}^\T\mat{A} + \delta^2\mat{I})\vect{x} - 2\vect{b}^\T\mat{A}\vect{x} + \vect{b}^\T\vect{b}
+    \tag*{\small （展开并合并标量项 $\vect{x}^\T\mat{A}^\T\vect{b} = \vect{b}^\T\mat{A}\vect{x}$）}\\
+  \nabla J(\vect{x})
+  &= 2(\mat{A}^\T\mat{A} + \delta^2\mat{I})\vect{x} - 2\mat{A}^\T\vect{b} = \mathbf{0}
+    \tag*{\small （对称二次型与线性项对 $\vect{x}$ 求梯度置零）}\\
+  (\mat{A}^\T\mat{A} + \delta^2\mat{I})\hat{\vect{x}} &= \mat{A}^\T\vect{b}.
+    \tag*{\small （两边同除 $2$ 并移项，即式 (19)）}
+\end{align*}
+令 $\delta = 0$ 亦直接给出普通正规方程的微积分推导。对任意 $\delta > 0$ 与非零 $\vect{z} \in \mathbf{R}^n$，有 $\vect{z}^\T(\mat{A}^\T\mat{A} + \delta^2\mat{I})\vect{z} = \|\mat{A}\vect{z}\|^2 + \delta^2\|\vect{z}\|^2 \ge \delta^2\|\vect{z}\|^2 > 0$，故 $\mat{A}^\T\mat{A} + \delta^2\mat{I}$ 恒对称正定且可逆（即使 $\mat{A}$ 秩亏或高维 $p > n$），式 (19) 的解为唯一全局最小值。
+\end{supderiv}
+
+% @fix: 原译“这种最小二乘法”→“这第四种最小二乘方法”（英文原文：“This fourth approach to least squares”，原译漏译“第四种”，此处正对应本节标题“4 种方法”中的第 4 种）
+% @term: 原译岭回归法→岭回归
+这第四种最小二乘方法被称为岭回归。下面将证明当这个惩罚项消失（$\delta \to 0$）时，$\hat{\vect{x}}$ 趋近于最短的解 $\vect{x}^+ = \mat{A}^+ \vect{b}$。
+
+3.4 节将描述一个不同的惩罚项：加上 $\ell^1$ 范数 $\lambda \|\vect{x}\|_1$。那将带来一个漂亮的结果：不是具有最小范数的 $\vect{x}^+$，而是 $\ell^1$ 范数导致了稀疏解。
+
+\subsection*{伪逆 $\mat{A}^+$ 是 $(\mat{A}^\T \mat{A} + \delta^2 \mat{I})^{-1} \mat{A}^\T$ 的极限}
+
+% @fix: 原译“这些到了 $\delta = 0$ 的最后时刻可逆的矩阵”→“这些矩阵在达到 $\delta = 0$ 的最后时刻之前一直是可逆的”（英文原文：“Those are invertible matrices up to the very last minute when $\delta = 0$.”，原译漏译“之前一直”，易误解为 $\delta = 0$ 时才可逆）
+式 (19) 从正定矩阵 $\mat{A}^\T \mat{A} + \delta^2 \mat{I}$ 得到了伪逆 $\mat{A}^+$（这些矩阵在达到 $\delta = 0$ 的最后时刻之前一直是可逆的）。在那个时刻，$\mat{A}^+$ 突然分裂。若 $\mat{A}$ 是 $1 \times 1$ 矩阵，只是一个单一的数 $\sigma$，则能清楚地看到这一点：
+\[
+  \text{对}\ \delta > 0 \qquad
+  (\mat{A}^\T \mat{A} + \delta^2 \mat{I})^{-1} \mat{A}^\T =
+  \begin{bmatrix} \dfrac{\sigma}{\sigma^2 + \delta^2} \end{bmatrix}
+  \text{ 是 $1 \times 1$ 矩阵} \qquad
+  \text{现在令}\ \delta \to 0
+\]
+若 $\sigma = 0$，极限是零。若 $\sigma \neq 0$，极限是 $\frac{1}{\sigma}$。即 $\mat{A}^+ = 0$ 或 $\frac{1}{\sigma}$。
+
+% @fix: 原译“因为所有的矩阵保持对角线”→“因为所有矩阵都保持为对角矩阵”（英文原文：“because all matrices stay diagonal”）
+应用到任何一个对角矩阵 $\mat{\Sigma}$ 是容易的，因为所有矩阵都保持为对角矩阵。在沿着主对角线的每个位置都看到 $1 \times 1$ 的情形。$\mat{\Sigma}$ 有正的元素 $\sigma_1, \dots, \sigma_r$，而其他元素都是零。这个惩罚项使得整个对角线为正：
+\[
+  (\mat{\Sigma}^\T \mat{\Sigma} + \delta^2 \mat{I})^{-1} \mat{\Sigma}^\T
+  \text{ 有正的对角元}\ \frac{\sigma_i}{\sigma_i^2 + \delta^2}\text{，其他项都是零。}
+\]
+正的数趋近于 $\frac{1}{\sigma_i}$。零则保持为零。当 $\delta \to 0$ 时，这个极限再次是 $\mat{\Sigma}^+$。
+
+% @fix: 原译“正交矩阵 $\mat{U}$ 和 $\mat{V}$ 都消失了”→“正交矩阵 $\mat{U}$ 和 $\mat{V}$ 都被移到了外侧”（英文原文：“The orthogonal matrices $U$ and $V$ move out of the way”，$\mat{V}$ 与 $\mat{U}^\T$ 并未消失，仅中间的 $\mat{U}^\T \mat{U}$、$\mat{V}^\T \mat{V}$ 消去）
+为了证明每个矩阵 $\mat{A}$ 的极限是 $\mat{A}^+$，引入 SVD：$\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$。将矩阵 $\mat{A}$ 代入 $(\mat{A}^\T \mat{A} + \delta^2 \mat{I})^{-1} \mat{A}^\T$。因为 $\mat{U}^\T = \mat{U}^{-1}$，$\mat{V}^\T = \mat{V}^{-1}$，正交矩阵 $\mat{U}$ 和 $\mat{V}$ 都被移到了外侧：
+\begin{gather*}
+  \mat{A}^\T \mat{A} + \delta^2 \mat{I} = \mat{V}\mat{\Sigma}^\T \mat{U}^\T \mat{U}\mat{\Sigma}\mat{V}^\T + \delta^2 \mat{I} = \mat{V}(\mat{\Sigma}^\T \mat{\Sigma} + \delta^2 \mat{I})\mat{V}^\T \\
+  (\mat{A}^\T \mat{A} + \delta^2 \mat{I})^{-1} \mat{A}^\T = \mat{V}(\mat{\Sigma}^\T \mat{\Sigma} + \delta^2 \mat{I})^{-1} \mat{V}^\T \mat{V}\mat{\Sigma}^\T \mat{U}^\T = \mat{V}\bigl[(\mat{\Sigma}^\T \mat{\Sigma} + \delta^2 \mat{I})^{-1} \mat{\Sigma}^\T\bigr]\mat{U}^\T
+\end{gather*}
+现在令 $\delta \to 0$，矩阵 $\mat{V}$ 和 $\mat{U}^\T$ 留在它们原来的位置。在方括号中的对角矩阵趋近于 $\mat{\Sigma}^+$（这就是上面确立起来的对角线情形）。$(\mat{A}^\T \mat{A} + \delta^2 \mat{I})^{-1} \mat{A}^\T$ 的极限就是伪逆 $\mat{A}^+$。
+\begin{keybox}
+\begin{equation}
+  \lim_{\delta \to 0}\ \mat{V}\bigl[(\mat{\Sigma}^\T \mat{\Sigma} + \delta^2 \mat{I})^{-1} \mat{\Sigma}^\T\bigr]\mat{U}^\T = \mat{V}\mat{\Sigma}^+ \mat{U}^\T = \mat{A}^+
+  \tag{20}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：岭回归 SVD 化简细节与奇异值收缩]
+将 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$（$\mat{U}^\T\mat{U} = \mat{I}_m$，$\mat{V}\mat{V}^\T = \mat{V}^\T\mat{V} = \mat{I}_n$）代入岭回归系数矩阵：
+\begin{align*}
+  \mat{A}^\T\mat{A} + \delta^2\mat{I}_n
+  &= \mat{V}\mat{\Sigma}^\T\mat{\Sigma}\mat{V}^\T + \mat{V}(\delta^2\mat{I}_n)\mat{V}^\T
+   = \mat{V}(\mat{\Sigma}^\T\mat{\Sigma} + \delta^2\mat{I}_n)\mat{V}^\T
+    \tag*{\small （以 $\delta^2\mat{I}_n = \mat{V}(\delta^2\mat{I}_n)\mat{V}^\T$ 提取外侧正交因子）}\\
+  (\mat{A}^\T\mat{A} + \delta^2\mat{I}_n)^{-1}
+  &= \mat{V}(\mat{\Sigma}^\T\mat{\Sigma} + \delta^2\mat{I}_n)^{-1}\mat{V}^\T
+    \tag*{\small （正交相似变换求逆 $(\mat{V}\mat{M}\mat{V}^\T)^{-1} = \mat{V}\mat{M}^{-1}\mat{V}^\T$）}\\
+  (\mat{A}^\T\mat{A} + \delta^2\mat{I}_n)^{-1}\mat{A}^\T
+  &= \mat{V}(\mat{\Sigma}^\T\mat{\Sigma} + \delta^2\mat{I}_n)^{-1}(\mat{V}^\T\mat{V})\mat{\Sigma}^\T\mat{U}^\T
+   = \mat{V}\bigl[(\mat{\Sigma}^\T\mat{\Sigma} + \delta^2\mat{I}_n)^{-1}\mat{\Sigma}^\T\bigr]\mat{U}^\T.
+    \tag*{\small （右乘 $\mat{A}^\T = \mat{V}\mat{\Sigma}^\T\mat{U}^\T$ 并消去 $\mat{V}^\T\mat{V} = \mat{I}_n$）}
+\end{align*}
+由此得 $\vect{x}_\delta = \sum_{i=1}^r \frac{\sigma_i}{\sigma_i^2 + \delta^2}(\vect{u}_i^\T\vect{b})\vect{v}_i$ 与拟合值 $\mat{A}\vect{x}_\delta = \sum_{i=1}^r \frac{\sigma_i^2}{\sigma_i^2 + \delta^2}(\vect{u}_i^\T\vect{b})\vect{u}_i$：极小奇异值方向（$\sigma_i \ll \delta$）的系数被平滑压制而非按 $1/\sigma_i$ 放大，令 $\delta \to 0$ 即收敛至最短解 $\vect{x}^+ = \mat{A}^+\vect{b}$。
+\end{supderiv}
+
+\begin{supfig}{岭回归的奇异值滤波函数与系数收缩路径（模拟化验数据）}
+\supgraphic[0.92]{S02-2.pdf}
+左图对比伪逆在 $\sigma \to 0^+$ 处的发散跳变（$\sigma = 0$ 处突变为 $0$）与岭回归有效倒数 $\sigma / (\sigma^2 + \delta^2)$：惩罚项将极小奇异值方向平滑压回零点，且 $\delta \to 0$ 时逐点逼近伪逆。右图以模拟化验数据（$n = 200$）的 6 项标准化指标预测收缩压：$\delta \to 0$ 时两对高共线指标（总胆固醇与 LDL-C、空腹血糖与 HbA1c）各自呈异号抵消，增大 $\delta$ 后同号趋稳并向零收缩。
+\end{supfig}
+
+% @fix: 原译“$\mat{A}^+$ 的值若表明 $\lambda$ 或 $\sigma$ 非常接近零，那么我们一般会将其处理为零”→“$\mat{A}^+$ 的价值在于当 $\lambda$ 或 $\sigma$ 非常接近零时警示我们——那时我们一般会将其处理为零”（英文原文：“The value of $A^+$ is to warn us when $\lambda$ or $\sigma$ is very close to zero—then we often treat it as zero without knowing for sure.”，原译将 value 误作“数值”并漏译 warn us）
+计算 $\mat{A}^+$ 的困难之处是确定一个奇异值是否为零，还是非常小。$\mat{\Sigma}^+$ 中的对角元是零或极其大。$\mat{\Sigma}^+$ 和 $\mat{A}^+$ 距离成为 $\mat{\Sigma}$ 和 $\mat{A}$ 的连续函数差得很远。$\mat{A}^+$ 的价值在于当 $\lambda$ 或 $\sigma$ 非常接近零时警示我们——那时我们一般会将其处理为零，尽管我们并不那么确信。
+
+这里是小矩阵与它们的伪逆，$\mat{A}^+$ 并不遵循所有的对 $\mat{A}^{-1}$ 的规则。当奇异值趋于零时，这是不连续的。
+\[
+  \text{从 $0$ 到 $2^{10}$}\quad
+  \begin{bmatrix} 2 & 0 \\ 0 & \mathbf{0} \end{bmatrix}^+ =
+  \begin{bmatrix} 1/2 & 0 \\ 0 & \mathbf{0} \end{bmatrix}\text{，\quad 但是}\quad
+  \begin{bmatrix} 2 & 0 \\ 0 & \symbf{2^{-10}} \end{bmatrix}^+ =
+  \begin{bmatrix} 1/2 & 0 \\ 0 & \symbf{2^{10}} \end{bmatrix}
+\]
+
+$(\mat{A}\mat{B})^+ = \mat{B}^+ \mat{A}^+$ 并不成立。伪逆不遵守逆矩阵的所有规则。它们的确服从 $(\mat{A}^\T)^+ = (\mat{A}^+)^\T$，$(\mat{A}^\T \mat{A})^+ = \mat{A}^+ (\mat{A}^\T)^+$。若 $\mat{A} = \begin{bmatrix} 1 & 0 \end{bmatrix}$，$\mat{B} = \begin{bmatrix} 1 \\ 1 \end{bmatrix}$，则 $(\mat{A}\mat{B})^+ \neq \mat{B}^+ \mat{A}^+$：
+\[
+  \mat{A}\mat{B} = \begin{bmatrix} 1 \end{bmatrix},\quad
+  (\mat{A}\mat{B})^+ = \begin{bmatrix} 1 \end{bmatrix}\text{，\quad 但是}\quad
+  \mat{B}^+ = \begin{bmatrix} \dfrac{1}{2} & \dfrac{1}{2} \end{bmatrix},\quad
+  \mat{A}^+ = \begin{bmatrix} 1 \\ 0 \end{bmatrix},\quad
+  \mat{B}^+ \mat{A}^+ = \begin{bmatrix} \dfrac{1}{2} \end{bmatrix}
+\]
+若 $\mat{C}$ 列满秩，且 $\mat{R}$ 行满秩，则 $(\mat{C}\mat{R})^+ = \mat{R}^+ \mat{C}^+$ 为真。
+
+这是一个令人吃惊而有用的结论。意味着，任何矩阵的伪逆能够在不知道其 SVD（并且不用计算任何一个特征值）的情形下计算出来。下面是其原因。第一步来自 1.1 节。
+
+每个秩为 $r$ 的 $m \times n$ 矩阵 $\mat{A}$ 可以被分解至 $\mat{A} = \mat{C}\mat{R} = (m \times r)(r \times n)$。
+
+矩阵 $\mat{C}$ 给出了列空间的一组基。$\mat{R}$ 给出了行空间的一组基。$\mat{C}^+ = (\mat{C}^\T \mat{C})^{-1} \mat{C}^\T$ 为 $\mat{C}$ 的左逆，$\mat{R}^+ = \mat{R}^\T (\mat{R}\mat{R}^\T)^{-1}$ 为 $\mat{R}$ 的右逆。
+
+于是 $\mat{A} = \mat{C}\mat{R}$ 有 $\mat{A}^+ = \mat{R}^+ \mat{C}^+$，无需特征值或奇异值就可以计算得到。
+
+\begin{supderiv}[补充推导（选读）：满秩分解的伪逆公式 $(\mat{C}\mat{R})^+ = \mat{R}^+\mat{C}^+$]
+Moore--Penrose 伪逆 $\mat{X} = \mat{A}^+$ 由四条性质唯一刻画：(i) $\mat{A}\mat{X}\mat{A} = \mat{A}$，(ii) $\mat{X}\mat{A}\mat{X} = \mat{X}$，(iii) $(\mat{A}\mat{X})^\T = \mat{A}\mat{X}$，(iv) $(\mat{X}\mat{A})^\T = \mat{X}\mat{A}$。因 $\mat{C}$ 列满秩（$\mat{C}^+\mat{C} = \mat{I}_r$）、$\mat{R}$ 行满秩（$\mat{R}\mat{R}^+ = \mat{I}_r$），取 $\mat{X} = \mat{R}^+\mat{C}^+$ 逐条验证：
+\begin{align*}
+  \mat{A}\mat{X}\mat{A}
+  &= \mat{C}(\mat{R}\mat{R}^+)(\mat{C}^+\mat{C})\mat{R} = \mat{C}\mat{I}_r\mat{I}_r\mat{R} = \mat{A}
+    \tag*{\small （验证性质 (i)，代入 $\mat{R}\mat{R}^+ = \mat{C}^+\mat{C} = \mat{I}_r$）}\\
+  \mat{X}\mat{A}\mat{X}
+  &= \mat{R}^+(\mat{C}^+\mat{C})(\mat{R}\mat{R}^+)\mat{C}^+ = \mat{R}^+\mat{C}^+ = \mat{X}
+    \tag*{\small （验证性质 (ii)，消去中间两个 $\mat{I}_r$）}\\
+  \mat{A}\mat{X}
+  &= \mat{C}(\mat{R}\mat{R}^+)\mat{C}^+ = \mat{C}(\mat{C}^\T\mat{C})^{-1}\mat{C}^\T = (\mat{A}\mat{X})^\T
+    \tag*{\small （验证性质 (iii)，正交投影阵 $\mat{C}\mat{C}^+$ 对称）}\\
+  \mat{X}\mat{A}
+  &= \mat{R}^+(\mat{C}^+\mat{C})\mat{R} = \mat{R}^\T(\mat{R}\mat{R}^\T)^{-1}\mat{R} = (\mat{X}\mat{A})^\T.
+    \tag*{\small （验证性质 (iv)，正交投影阵 $\mat{R}^+\mat{R}$ 对称）}
+\end{align*}
+四条性质均成立，故 $(\mat{C}\mat{R})^+ = \mat{R}^+\mat{C}^+$。
+\end{supderiv}
+
+% @fix: 原译“通过计算（没有截断误差）”→“通过精确计算（没有舍入误差）”（英文原文：“we need exact computations (no roundoff)”，原译漏译“精确”，且将 roundoff 误译为“截断误差”）
+注意：要求通过精确计算（没有舍入误差）确定准确的秩 $r$。当秩突然下跌时，伪逆是不连续的。一个大的数 $1/\sigma$ 突然变成零，总是有 $\mathbf{0}^+ = \mathbf{0}$。
+
+在上面这个 $(\mat{A}\mat{B})^+ \neq \mat{B}^+ \mat{A}^+$ 的例子中，可以验证若将这些矩阵倒序排列，则 $(\mat{B}\mat{A})^+ = \mat{A}^+ \mat{B}^+$ 是对的。
+
+伪逆也称为 Moore--Penrose 逆。在 MATLAB 中，命令是“\texttt{pinv(A)}”。

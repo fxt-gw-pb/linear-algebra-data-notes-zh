@@ -1,0 +1,281 @@
+\compstart{Ding 第 19 章（19.1--19.2 节）}{加权最小二乘}{Weighted Least Squares}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（Ding 19.1--19.2 节，19.3 起不收，接 Strang 5.5 节与 Ding 附录 B.2--B.4）：}以 $\Sigma^{-1/2}$ 白化广义 Gauss--Markov 模型导出广义最小二乘（GLS）估计量 $\hat{\beta}_{\Sigma}$ 与推论 19.1 的 Loewner 序不等式（19.1）；针对异方差对角阵导出加权最小二乘（WLS），并区分正确权重下的精确推断与误设权重下的 EHW 三明治渐近推断（19.2）。记号对照：$X_{n\times p}$、$\beta$、$Y$、$\sigma^{2}\Sigma$、$\hat{\beta}_{\Sigma}$ 对应 Strang 5.5 节的 $\mat{A}_{m\times n}$、$\vect{x}$、$\vect{b}$、$\mat{V}$、$\widehat{\vect{x}}$；权阵 $W = \operatorname{diag}(w_{1}, \ldots, w_{n})$ 不同于 Strang 5.5 节表协方差的 $\mat{W}$。
+
+\textbf{统计与机器学习应用：}《GLM / LMM 译注版》卷一 Dobson 4.3 节（PDF p.59--72）用 IRLS 求解 GLM，卷三 Fitzmaurice 第 4 章（p.76--88）、第 7 章（p.136--154）与 13.1--13.2 节（p.284--315）用于纵向 GLS、协方差模式与 GEE 三明治方差；《生存分析译注》第 8 章 VI 节（p.267）用稳健方差处理复发事件；《因果推断译注版》卷二 12.2--12.4 节（p.16、20、23）用于 IPW 边际结构模型；《ESL 译注版》卷一 4.4 节（p.159 起）、卷二 6.1 节（p.62 起）用于 logistic 回归 IRLS 与核加权局部回归。
+
+\textbf{对应课堂视频：}无对应 MIT 18.065（2018 年春）单讲视频（Strang 5.5 节亦无）；最小二乘基础见第 9 讲（B 站 \texttt{BV1b4411j7V3} 第 9 集；精译 \texttt{BV1vosD6YExr} 暂未收，含第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+\compsub{Ding 19.1}{广义最小二乘}
+
+% @fix: Ding 原源码 .bbl 与引用键误将 A. C. Aitken 拼作 Aitkin（1936）→Aitken（1936）
+可将 Gauss--Markov 模型推广，使误差项具有一般的协方差结构。下面的广义 Gauss--Markov 模型由 Aitken（1936）\yizhu{原书此处将作者姓氏印作 Aitkin，实为 A. C. Aitken。}提出。
+
+\paragraph{假设 19.1（广义 Gauss--Markov 模型）}
+模型为
+\[
+  Y = X\beta + \varepsilon,
+\]
+其中
+\[
+  \E(\varepsilon) = 0, \quad \mathrm{Cov}(\varepsilon) = \sigma^{2}\Sigma,
+\]
+$X$ 为具有 $p$ 个线性无关列的固定矩阵，未知参数为 $\beta$ 与 $\sigma^{2}$，$\Sigma$ 为已知的正定矩阵。
+
+广义最小二乘的两种主要情形分别为
+\begin{equation}
+  \Sigma = \operatorname{diag}\left\{ w_{1}^{-1}, \ldots, w_{n}^{-1} \right\}, \tag{Ding 19.1}
+\end{equation}
+对应于对角协方差矩阵；以及
+\begin{equation}
+  \Sigma = \operatorname{diag}\left\{ \Sigma_{1}, \ldots, \Sigma_{K} \right\}, \tag{Ding 19.2}
+\end{equation}
+对应于分块对角协方差矩阵，其中 $\Sigma_{k}$ 为 $n_{k} \times n_{k}$ 矩阵，且 $\sum_{k=1}^{K} n_{k} = n$。
+
+在假设 19.1 下，仍可使用 OLS 估计量 $\hat{\beta} = (X^{\T}X)^{-1}X^{\T}Y$。它是无偏的，因为
+\[
+  \E(\hat{\beta}) = (X^{\T}X)^{-1}X^{\T}\E(Y) = (X^{\T}X)^{-1}X^{\T}X\beta = \beta
+\]
+仅依赖于 $\E(\varepsilon) = 0$ 这一假设。其协方差矩阵为
+\begin{align}
+  \mathrm{Cov}(\hat{\beta})
+  &= \mathrm{Cov}\left\{ (X^{\T}X)^{-1}X^{\T}Y \right\} \notag \\
+  &= (X^{\T}X)^{-1}X^{\T}\mathrm{Cov}(Y)X(X^{\T}X)^{-1} \notag \\
+  &= \sigma^{2}(X^{\T}X)^{-1}X^{\T}\Sigma X(X^{\T}X)^{-1}, \tag{Ding 19.3}
+\end{align}
+% @fix: Ding 原源码 L69 漏印因子 $\sigma^{2}$，原印 $\cov(Y) = \Sigma$→$\mathrm{Cov}(Y) = \sigma^{2}\Sigma$（据假设 19.1 与上行式 (19.3) 改）
+因为 $\mathrm{Cov}(Y) = \sigma^{2}\Sigma$。\yizhu{原书此处印作 $\mathrm{Cov}(Y) = \Sigma$，漏印因子 $\sigma^{2}$，按假设 19.1 与式 (19.3) 改。}
+OLS 估计量在 Gauss--Markov 模型下是 BLUE，但在广义 Gauss--Markov 模型下则不然。那么此时的 BLUE 是什么？
+% @fix: Ding 原源码 L72 漏印因子 $\sigma^{2}$，原印“covariance $I_{n}$”→“协方差为 $\sigma^{2}I_{n}$”（据下文 L83 $\mathrm{Cov}(\varepsilon_{*}) = \sigma^{2}I_{n}$ 改）
+可将误差项标准化，使其均值为 $0$、协方差为 $\sigma^{2}I_{n}$，\yizhu{原书此处印作协方差为 $I_{n}$，漏印因子 $\sigma^{2}$，按下文 $\mathrm{Cov}(\varepsilon_{*}) = \sigma^{2}I_{n}$ 改。}从而把假设 19.1 下的模型变换为 Gauss--Markov 模型：
+\[
+  \Sigma^{-1/2}Y = \Sigma^{-1/2}X\beta + \Sigma^{-1/2}\varepsilon.
+\]
+定义 $Y_{*} = \Sigma^{-1/2}Y$、$X_{*} = \Sigma^{-1/2}X$ 和 $\varepsilon_{*} = \Sigma^{-1/2}\varepsilon$。假设 19.1 下的模型即化为
+\[
+  Y_{*} = X_{*}\beta + \varepsilon_{*},
+\]
+其中
+\[
+  \E(\varepsilon_{*}) = 0, \quad \mathrm{Cov}(\varepsilon_{*}) = \sigma^{2}I_{n},
+\]
+这正是关于变换后变量 $Y_{*}$ 与 $X_{*}$ 的 Gauss--Markov 模型。Gauss--Markov 定理保证其 BLUE 为
+\begin{align*}
+  \hat{\beta}_{\Sigma}
+  &= (X_{*}^{\T}X_{*})^{-1}X_{*}^{\T}Y_{*} \\
+  &= (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}Y.
+\end{align*}
+
+\begin{supderiv}[补充推导：$\Sigma^{-1/2}$ 白化变换与 GLS 公式的推导]
+因 $\Sigma$ 对称正定，由谱定理可写 $\Sigma = Q\Lambda Q^{\T}$（$Q$ 正交，$\Lambda$ 对角元全正），据此定义对称正定阵 $\Sigma^{1/2} = Q\Lambda^{1/2}Q^{\T}$ 及逆阵 $\Sigma^{-1/2} = Q\Lambda^{-1/2}Q^{\T}$，满足 $(\Sigma^{-1/2})^{\T} = \Sigma^{-1/2}$ 且 $\Sigma^{-1/2}\Sigma^{-1/2} = \Sigma^{-1}$：
+\begin{align*}
+  \mathrm{Cov}(\varepsilon_{*})
+  &= \Sigma^{-1/2}\mathrm{Cov}(\varepsilon)(\Sigma^{-1/2})^{\T} = \sigma^{2}\Sigma^{-1/2}\Sigma\Sigma^{-1/2} = \sigma^{2}I_{n},
+    \tag*{\small （命题 B.12 与 $\Sigma^{-1/2}$ 对称性）}\\
+  X_{*}^{\T}X_{*}
+  &= (\Sigma^{-1/2}X)^{\T}(\Sigma^{-1/2}X) = X^{\T}\Sigma^{-1/2}\Sigma^{-1/2}X = X^{\T}\Sigma^{-1}X,
+    \tag*{\small （转置律及 $\Sigma^{-1/2}\Sigma^{-1/2} = \Sigma^{-1}$）}\\
+  X_{*}^{\T}Y_{*}
+  &= (\Sigma^{-1/2}X)^{\T}(\Sigma^{-1/2}Y) = X^{\T}\Sigma^{-1}Y,
+    \tag*{\small （同上代入 $Y_{*} = \Sigma^{-1/2}Y$）}
+\end{align*}
+代入 $(X_{*}^{\T}X_{*})^{-1}X_{*}^{\T}Y_{*}$ 即得 $\hat{\beta}_{\Sigma} = (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}Y$。
+\end{supderiv}
+它是无偏的，因为
+\begin{align*}
+  \E(\hat{\beta}_{\Sigma})
+  &= (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}\E(Y) \\
+  &= (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}X\beta \\
+  &= \beta.
+\end{align*}
+% @fix: Ding 原源码 L103、L106 脚注中两处均漏印逆号，原印 $\alpha^{\T}X^{\T}\Sigma X\alpha$→$\alpha^{\T}X^{\T}\Sigma^{-1}X\alpha$（据脚注首句 $X^{\T}\Sigma^{-1}X$ 改）
+其协方差矩阵\footnote{矩阵 $X^{\T}\Sigma^{-1}X$ 正定因而可逆，原因在于：（1）$\Sigma^{-1} \succeq 0$ 蕴含对任意 $\alpha \in \mathbb{R}^{p}$ 有 $\alpha^{\T}X^{\T}\Sigma^{-1}X\alpha \geq 0$；（2）$\alpha^{\T}X^{\T}\Sigma^{-1}X\alpha = 0$ 当且仅当 $X\alpha = 0$，又因 $X$ 的列线性无关，这等价于 $\alpha = 0$。【译注】原书脚注此处两处均漏印逆号，印作 $\alpha^{\T}X^{\T}\Sigma X\alpha$，按上下文改。}为
+\begin{align}
+  \mathrm{Cov}(\hat{\beta}_{\Sigma})
+  &= \mathrm{Cov}\left\{ (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}Y \right\} \notag \\
+  &= (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}\mathrm{Cov}(Y)\Sigma^{-1}X(X^{\T}\Sigma^{-1}X)^{-1} \notag \\
+  &= \sigma^{2}(X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}\Sigma\Sigma^{-1}X(X^{\T}\Sigma^{-1}X)^{-1} \notag \\
+  &= \sigma^{2}(X^{\T}\Sigma^{-1}X)^{-1}. \tag{Ding 19.4}
+\end{align}
+特别地，在矩阵意义下，$\mathrm{Cov}(\hat{\beta}_{\Sigma})$ 小于或等于 $\mathrm{Cov}(\hat{\beta})$。因此，由式 (19.3) 与式 (19.4) 可得如下纯粹的线性代数不等式：
+
+\paragraph{推论 19.1}
+若 $X$ 具有线性无关列且 $\Sigma$ 可逆\yizhu{这里的 $\Sigma$ 应为正定矩阵（如假设 19.1 所设）；仅可逆不足以保证下面的不等式成立。}，则
+\[
+  (X^{\T}\Sigma^{-1}X)^{-1} \preceq (X^{\T}X)^{-1}X^{\T}\Sigma X(X^{\T}X)^{-1}.
+\]
+
+习题 19.1 给出了更一般的结果。
+
+\begin{supnote}[补充理解：Loewner 序与由 BLUE 导出推论 19.1]
+记号 $A \preceq B$ 为\term{Loewner 序}{Loewner order}，指 $B - A \succeq 0$（对任意 $c \in \mathbb{R}^{p}$ 有 $c^{\T}Ac \leq c^{\T}Bc$）。对任意列满秩 $X$ 与正定 $\Sigma$，构造误差协方差为 $\Sigma$（$\sigma^{2} = 1$）的广义 Gauss--Markov 模型：OLS 与 GLS 均线性无偏，由广义 Gauss--Markov 定理知 GLS 为 BLUE，即 $\mathrm{Cov}(\hat{\beta}_{\Sigma}) \preceq \mathrm{Cov}(\hat{\beta})$；代入式 (19.3) 与式 (19.4) 即得推论 19.1。
+\end{supnote}
+
+\begin{supfig}{异方差下 GLS 相对 OLS 的协方差椭圆嵌套（模拟化验数据）}
+\supgraphic[0.92]{D05-3.pdf}
+基于模拟化验数据中标准化年龄与 BMI（$n = 120$）构造异方差模型，误差标准差随年龄和 BMI 指数增大。左图比较两斜率估计误差的 $95\%$ 协方差椭圆：GLS 椭圆完整落于 OLS 椭圆内部，直观呈现推论 19.1 的 Loewner 序 $(X^{\T}\Sigma^{-1}X)^{-1} \preceq (X^{\T}X)^{-1}X^{\T}\Sigma X(X^{\T}X)^{-1}$；右图给出沿所有单位方向 $c_{\theta}$ 的标准差，GLS 全程低于 OLS，阴影区为加权白化带来的方差缩减。
+\end{supfig}
+
+\compsub{Ding 19.2}{加权最小二乘}
+
+本章聚焦于式 (19.1) 中的第一种协方差结构，Ding 第 25 章将讨论式 (19.2) 中的第二种结构。式 (19.1) 中的 $\Sigma$ 导出\term{加权最小二乘}{weighted least squares}（WLS）估计量
+\begin{align*}
+  \hat{\beta}_{w} = \hat{\beta}_{\Sigma}
+  &= (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}Y \\
+  &= \left(\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}\sum_{i=1}^{n} w_{i}x_{i}y_{i}.
+\end{align*}
+由上述推导，也可将 WLS 估计量写作
+\begin{align*}
+  \hat{\beta}_{w}
+  &= \arg\min_{b \in \mathbb{R}^{p}} (Y - Xb)^{\T}\Sigma^{-1}(Y - Xb) \\
+  &= \arg\min_{b \in \mathbb{R}^{p}} \sum_{i=1}^{n} w_{i}(y_{i} - x_{i}^{\T}b)^{2} \\
+  &= \arg\min_{b \in \mathbb{R}^{p}} (Y_{*} - X_{*}b)^{\T}(Y_{*} - X_{*}b) \\
+  &= \arg\min_{b \in \mathbb{R}^{p}} \sum_{i=1}^{n} (y_{*i} - x_{*i}^{\T}b)^{2},
+\end{align*}
+其中 $W = \operatorname{diag}(w_{1}, \ldots, w_{n})$，
+\[
+  Y_{*} = W^{1/2}Y, \quad X_{*} = W^{1/2}X,
+\]
+且
+\[
+  y_{*i} = w_{i}^{1/2}y_{i}, \quad x_{*i} = w_{i}^{1/2}x_{i}.
+\]
+因此，WLS 等价于对变换后变量作 OLS，且权重与误差的方差成反比。借助这一等价性，WLS 继承了 OLS 的诸多性质，详见 Ding 原书 19.6 节的习题。
+
+\begin{supderiv}[补充推导：对角权阵下 WLS 矩阵式与求和式的等价展开]
+由 $\Sigma = \operatorname{diag}\{w_{1}^{-1}, \ldots, w_{n}^{-1}\}$ 得 $\Sigma^{-1} = W = \operatorname{diag}(w_{1}, \ldots, w_{n})$。按 $X^{\T} = (x_{1}, \ldots, x_{n})$ 分块，并记残差 $r = Y - Xb$（第 $i$ 项 $r_{i} = y_{i} - x_{i}^{\T}b$）：
+\begin{align*}
+  X^{\T}\Sigma^{-1}X
+  &= (x_{1}, \ldots, x_{n})\operatorname{diag}(w_{1}, \ldots, w_{n})(x_{1}, \ldots, x_{n})^{\T}
+    = \sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T},
+    \tag*{\small （分块外积求和展开）}\\
+  X^{\T}\Sigma^{-1}Y
+  &= (x_{1}, \ldots, x_{n})(w_{1}y_{1}, \ldots, w_{n}y_{n})^{\T}
+    = \sum_{i=1}^{n} w_{i}x_{i}y_{i},
+    \tag*{\small （对角阵右乘 $Y$ 后按列线性组合）}\\
+  (Y - Xb)^{\T}\Sigma^{-1}(Y - Xb)
+  &= r^{\T}Wr = \sum_{i=1}^{n} w_{i}r_{i}^{2} = \sum_{i=1}^{n} w_{i}(y_{i} - x_{i}^{\T}b)^{2}.
+    \tag*{\small （对角二次型逐项展开）}
+\end{align*}
+\end{supderiv}
+
+与 OLS 类似，可基于广义正态线性模型推导有限样本精确推断：
+
+\paragraph{假设 19.2（广义正态线性模型）}
+对 $i = 1, \ldots, n$，有
+\[
+  y_{i} = x_{i}^{\T}\beta + \varepsilon_{i},
+\]
+其中 $x_{i}$ 为固定向量，$\varepsilon_{i} \sim \mathrm{N}(0, \sigma^{2}/w_{i})$，且各 $\varepsilon_{i}$ 在个体间相互独立。
+
+假设 19.2 中的广义正态线性模型等价于
+\[
+  y_{*i} = x_{*i}^{\T}\beta + \varepsilon_{*i},
+\]
+其中 $\varepsilon_{*i} \sim \mathrm{N}(0, \sigma^{2})$ 独立同分布。也就是说，$(x_{*i}, y_{*i})$ 满足经典正态线性模型。指定 \texttt{weights} 参数的 \texttt{lm} 函数正是基于该模型报告标准误、$t$ 统计量与 $P$ 值。
+
+假设 19.2 要求权重完全刻画异方差性，这在许多问题中并不现实。更一般地，可基于如下异方差线性模型推导渐近推断：
+
+\paragraph{假设 19.3}
+对 $i = 1, \ldots, n$，有
+\[
+  y_{i} = x_{i}^{\T}\beta + \varepsilon_{i},
+\]
+其中 $x_{i}$ 为固定向量，各 $\varepsilon_{i}$ 相互独立，均值为零，方差为 $\sigma_{i}^{2}$。
+
+假设 19.3 与 Ding 假设 6.1 中的异方差线性模型完全相同，为行文结构对称，此处重述一遍。在假设 19.3 下，可能出现 $w_{i} \neq 1/\sigma_{i}^{2}$，即构造 WLS 估计量所用的方差可能存在误设。尽管此时不能保证 $\hat{\beta}_{w}$ 为 BLUE，但它依然无偏。由分解式
+\begin{align*}
+  \hat{\beta}_{w}
+  &= \left(\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}\sum_{i=1}^{n} w_{i}x_{i}y_{i} \\
+  &= \left(\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}\sum_{i=1}^{n} w_{i}x_{i}(x_{i}^{\T}\beta + \varepsilon_{i}) \\
+  &= \beta + \left(n^{-1}\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}\left(n^{-1}\sum_{i=1}^{n} w_{i}x_{i}\varepsilon_{i}\right),
+\end{align*}
+应用大数定律可证 $\hat{\beta}_{w}$ 是 $\beta$ 的相合估计量，应用中心极限定理可证
+\[
+  \hat{\beta}_{w} \stackrel{\mathrm{a}}{\sim} \mathrm{N}(\beta, V_{w}),
+\]
+其中
+\[
+  V_{w} = n^{-1}\left(n^{-1}\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}\left(n^{-1}\sum_{i=1}^{n} w_{i}^{2}\sigma_{i}^{2}x_{i}x_{i}^{\T}\right)\left(n^{-1}\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}.
+\]
+EHW 稳健协方差推广为
+\[
+  \hat{V}_{\mathrm{EHW}, w} = n^{-1}\left(n^{-1}\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1}\left(n^{-1}\sum_{i=1}^{n} w_{i}^{2}\hat{\varepsilon}_{w,i}^{2}x_{i}x_{i}^{\T}\right)\left(n^{-1}\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T}\right)^{-1},
+\]
+其中 $\hat{\varepsilon}_{w,i} = y_{i} - x_{i}^{\T}\hat{\beta}_{w}$ 为 WLS 的残差。在上述三明治协方差中，$w_{i}$ 出现在“面包”矩阵中，而 $w_{i}^{2}$ 出现在“中间”或“夹心”矩阵中。这一公式见于 Magee（1998）与 Romano 和 Wolf（2017）。R 包 \texttt{car} 中的 \texttt{hccm} 函数可计算基于 WLS 的各类 EHW 协方差估计量。
+为节省篇幅，Ding 原书下文的算例仅报告基于广义正态线性模型的标准误，EHW 协方差的计算留作 Ding 原书习题 19.18。
+
+\begin{supderiv}[补充推导：WLS 三明治方差 $V_{w}$ 及正确权重下的退化]
+记“面包”矩阵 $B_{w} = n^{-1}\sum_{i=1}^{n} w_{i}x_{i}x_{i}^{\T} = n^{-1}X^{\T}WX$、均值项 $\xi_{w} = n^{-1}\sum_{i=1}^{n} w_{i}x_{i}\varepsilon_{i}$，则 $\hat{\beta}_{w} - \beta = B_{w}^{-1}\xi_{w}$：
+\begin{align*}
+  \mathrm{Cov}(\xi_{w})
+  &= n^{-2}\sum_{i=1}^{n}\mathrm{Cov}(w_{i}x_{i}\varepsilon_{i})
+    = n^{-2}\sum_{i=1}^{n} w_{i}^{2}\sigma_{i}^{2}x_{i}x_{i}^{\T},
+    \tag*{\small （各 $\varepsilon_{i}$ 独立，方差 $\sigma_{i}^{2}$，$w_{i}$ 平方）}\\
+  \mathrm{Cov}(\hat{\beta}_{w})
+  &= B_{w}^{-1}\mathrm{Cov}(\xi_{w})B_{w}^{-1}
+    = n^{-1}B_{w}^{-1}\left(n^{-1}\sum_{i=1}^{n} w_{i}^{2}\sigma_{i}^{2}x_{i}x_{i}^{\T}\right)B_{w}^{-1}
+    = V_{w}.
+    \tag*{\small （$B_{w}$ 对称，套用命题 B.12）}
+\end{align*}
+当权重正确设定即 $w_{i} = \sigma^{2}/\sigma_{i}^{2}$（$w_{i}\sigma_{i}^{2} = \sigma^{2}$）时，“夹心”矩阵化为 $\sigma^{2}B_{w}$：
+\begin{align*}
+  V_{w}
+  &= n^{-1}B_{w}^{-1}(\sigma^{2}B_{w})B_{w}^{-1}
+    = n^{-1}\sigma^{2}B_{w}^{-1}
+    = \sigma^{2}(X^{\T}WX)^{-1},
+    \tag*{\small （与式 (19.4) 的精确协方差一致）}
+\end{align*}
+其中用到 $B_{w}^{-1} = n(X^{\T}WX)^{-1}$。
+\end{supderiv}
+
+\begin{supfig}{权重误设下 WLS 经典标准误与三明治标准误对比（模拟化验数据）}
+\supgraphic[0.92]{D05-4.pdf}
+基于模拟化验数据（$n = 200$，噪声随年龄偏离均值增大）作 $3000$ 次模拟。左图给出反向误设权重时的年龄斜率标准误分布：经典 WLS 标准误系统性低估真实 $\mathrm{se}_{0}$，含 $w_{i}^{2}$ 夹心的 EHW 三明治标准误围绕 $\mathrm{se}_{0}$ 分布。右图显示权重正确时两者 $95\%$ 覆盖率均近 $95\%$（对应 $V_{w}$ 退化），权重误设时仅三明治标准误保持稳健。
+\end{supfig}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书第 19 章]
+  \prob{19.1}\recmark{} \textbf{与 WLS 有关的一条线性代数事实。}下面的定理 19.1 推广了推论 19.1。试证明定理 19.1。
+  \par\smallskip\noindent\textbf{定理 19.1}\quad
+  只要所涉逆矩阵存在\yizhu{此处默认 $\Sigma$ 对称正定、$\Omega$ 对称。}，就有
+  \[
+    (X^{\T}\Sigma^{-1}X)^{-1}
+    \preceq
+    (X^{\T}\Omega X)^{-1}X^{\T}\Omega\Sigma\Omega X(X^{\T}\Omega X)^{-1}.
+  \]
+  此外，当 $\Omega = \Sigma^{-1}$ 时等号成立。
+  \par\smallskip\noindent
+  注：当 $\Omega = I_{n}$ 时，定理 19.1 退化为推论 19.1。
+
+  \prob{19.2}\recmark{} \textbf{分块对角协方差下的广义最小二乘。}对应于式 (19.2) 中的 $\Sigma$，将 $X$ 与 $Y$ 分块为
+  \[
+    X = \begin{pmatrix}
+      X_{1} \\
+      \vdots \\
+      X_{K}
+    \end{pmatrix},
+    \quad
+    Y = \begin{pmatrix}
+      Y_{1} \\
+      \vdots \\
+      Y_{K}
+    \end{pmatrix},
+  \]
+  使得 $X_{k} \in \mathbb{R}^{n_{k} \times p}$，$Y_{k} \in \mathbb{R}^{n_{k}}$。证明广义最小二乘估计量为
+  \[
+    \hat{\beta}_{\Sigma}
+    = \left(\sum_{k=1}^{K} X_{k}^{\T}\Sigma_{k}^{-1}X_{k}\right)^{-1}
+      \left(\sum_{k=1}^{K} X_{k}^{\T}\Sigma_{k}^{-1}Y_{k}\right).
+  \]
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+一项多中心纵向降压随访研究共有 $K$ 名研究对象，第 $k$ 名个体在基线及随访共完成 $m$ 次重复收缩压测量，组成向量 $Y_{k} \in \mathbb{R}^{m}$（总观测数 $n = Km$）。假定不同个体间相互独立，且个体 $k$ 服从多元正态模型 $Y_{k} \sim \mathrm{N}(X_{k}\beta, \sigma^{2}\Sigma_{0})$，其中 $X_{k} \in \mathbb{R}^{m \times p}$，$\Sigma_{0} \in \mathbb{R}^{m \times m}$ 为已知的公共个体内正定相关矩阵，堆叠设计矩阵 $X = (X_{1}^{\T}, \ldots, X_{K}^{\T})^{\T}$ 列满秩。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 将单个研究对象的观测分块为随访向量 $Y_{k,1} \in \mathbb{R}^{m-1}$ 与基线标量 $Y_{k,2} \in \mathbb{R}$，并将 $\Sigma_{0}$ 对应分块为 $\begin{pmatrix}\Sigma_{11} & \Sigma_{12} \\ \Sigma_{21} & \Sigma_{22}\end{pmatrix}$。写出给定基线值 $Y_{k,2} = y_{k,2}$ 时 $Y_{k,1}$ 的条件分布，并验证条件协方差矩阵在 Loewner 序意义下小于或等于边际协方差矩阵 $\sigma^{2}\Sigma_{11}$。
+  \item 记分块对角阵 $\Sigma = \operatorname{diag}(\Sigma_{0}, \ldots, \Sigma_{0})$。写出 $\beta$ 的 GLS 估计量 $\hat{\beta}_{\Sigma}$ 及其精确协方差矩阵；定义白化残差 $\hat{\varepsilon}_{*} = \Sigma^{-1/2}(Y - X\hat{\beta}_{\Sigma})$，证明 $\hat{\varepsilon}_{*}^{\T}\hat{\varepsilon}_{*}/\sigma^{2} \sim \chi_{n - p}^{2}$ 且 $\hat{\beta}_{\Sigma} \indep \hat{\varepsilon}_{*}^{\T}\hat{\varepsilon}_{*}$。
+  \item 若分析时忽略个体内相关而误取工作相关矩阵 $\Omega_{0}^{-1} \neq \Sigma_{0}$（如 $\Omega_{0} = I_{m}$，对应 OLS），记所得估计量为 $\hat{\beta}_{\Omega}$。证明 $\hat{\beta}_{\Omega}$ 对 $\beta$ 仍无偏，写出其真实协方差矩阵的三明治形式，并说明它与 $\mathrm{Cov}(\hat{\beta}_{\Sigma})$ 在 Loewner 序下的大小关系。
+\end{enumerate}
+\end{selftest}

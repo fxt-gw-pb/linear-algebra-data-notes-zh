@@ -1,0 +1,247 @@
+将（SVD 解出的）问题先用统计方法，再用几何方法表达出来。之后是线性代数方法和一些例子。
+
+\subsection*{PCA 背后的统计学}
+
+% @term: 原译居中→中心化
+概率论与统计学中的关键参数是均值和方差。“均值”是（矩阵 $\mat{A}_0$ 的每行中）数据的平均值。$\mat{A}_0$ 的每行减去这些均值就得到了中心化的矩阵 $\mat{A}$。关键的量是“方差”和“协方差”。方差是 $\mat{A}$ 的每行到均值的距离的平方和。
+
+\begin{center}
+  \textbf{方差是矩阵 $\mat{A}\mat{A}^\T$ 的对角元}
+\end{center}
+
+假设 $\mat{A}$ 的列相应于 $x$ 轴上的儿童年龄及 $y$ 轴上的儿童身高（这些年龄和身高是相对于平均年龄和身高而言的）。
+
+我们的目标是找到最接近图中数据点的直线。必须考虑数据的年龄-身高联合分布。
+
+\begin{center}
+  \textbf{协方差是矩阵 $\mat{A}\mat{A}^\T$ 的非对角元}
+\end{center}
+
+% @fix: 原译“（$\mat{A}$ 的第 $j$ 列）”→“（$\mat{A}$ 的第 $j$ 行）”（英文原文：“$(\text{row } i \text{ of } A) \cdot (\text{row } j \text{ of } A)$”；$\mat{A}\mat{A}^\T$ 的 $(i,j)$ 元是 $\mat{A}$ 第 $i$ 行与第 $j$ 行的点积，原译将行误译为列）
+它们是点积（$\mat{A}$ 的第 $i$ 行）$\cdot$（$\mat{A}$ 的第 $j$ 行）。高协方差意味着身高随着年龄的增长而增加（负协方差意味着，当一个变量减小时，另一个变量增加）。我们的例子仅有两行，分别表示年龄和身高：对称矩阵 $\mat{A}\mat{A}^\T$ 是 $2 \times 2$ 的。随着样本儿童数量 $n$ 的增加，除以 $n - 1$ 来给 $\mat{A}\mat{A}^\T$ 提供统计上正确的尺度。
+
+\begin{keybox}
+  \centering
+  \textbf{样本的协方差矩阵定义为} $\mat{S} = \dfrac{\mat{A}\mat{A}^\T}{n - 1}$
+\end{keybox}
+
+\begin{supnote}[补充理解：Strang 记号与统计教材记号的转置对照及量纲标准化]
+统计教材（如 ESL 与 Ding 配套译读）通常将数据按“每行 1 个样本、每列 1 个变量”排成 $n \times p$ 矩阵 $\mat{X}$（中心化后记作 $\mat{X}_c$），恰好是 Strang 本节 $m \times n$ 矩阵 $\mat{A}$ 的转置（$\mat{A} = \mat{X}_c^\T$，$m = p$）：
+\begin{center}
+\small\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lll}
+\toprule
+对象 & Strang 本节（$\mat{A} \in \mathbf{R}^{m \times n}$） & 统计教材（$\mat{X}_c \in \mathbf{R}^{n \times p}$） \\
+\midrule
+样本协方差矩阵 & $\mat{S} = \frac{1}{n - 1}\mat{A}\mat{A}^\T$（$m \times m$） & $\hat{\mat{\Sigma}} = \frac{1}{n - 1}\mat{X}_c^\T \mat{X}_c$（$p \times p$） \\
+SVD 与主成分载荷 & $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$，载荷 $\vect{u}_j$ & $\mat{X}_c = \mat{U}_X \mat{\Sigma}\mat{V}_X^\T$，载荷 $\vect{v}_{X,j}$ \\
+样本主成分得分 & $\vect{u}_j^\T \mat{A} = \sigma_j \vect{v}_j^\T$（行向量） & $\mat{X}_c \vect{v}_{X,j} = \sigma_j \vect{u}_{X,j}$（列向量） \\
+\bottomrule
+\end{tabular}
+\end{center}
+此外，临床与化验指标往往量纲悬殊（如收缩压单位为 $\mathrm{mmHg}$、空腹血糖为 $\mathrm{mmol/L}$）。若仅中心化而不除以各变量标准差，方差数值最大的变量会主导第一主成分；实际做 PCA 时通常先对各变量标准化，等价于对样本相关矩阵做特征分解（见后文补充图）。
+\end{supnote}
+
+% @term: 原译居中→中心化
+这个因子之所以是 $n - 1$，是因为一个自由度已用于均值等于 0。下面是一个例子，6 个年龄和身高已经中心化，使每一行的项加起来等于零：
+\[
+  \mat{A} =
+  \begin{bmatrix}
+    3 & -4 & 7 & 1 & -4 & -3 \\
+    7 & -6 & 8 & -1 & -1 & -7
+  \end{bmatrix}
+\]
+
+对这组数据，样本协方差矩阵 $\mat{S}$ 容易计算，它是正定的。
+\[
+  \text{\textbf{方差和协方差}}\qquad
+  \mat{S} = \frac{1}{6 - 1}\mat{A}\mat{A}^\T =
+  \begin{bmatrix}
+    20 & 25 \\
+    25 & 40
+  \end{bmatrix}
+\]
+
+$\mat{S}$ 的两个正交特征向量是 $\vect{u}_1$ 和 $\vect{u}_2$。它们是 $\mat{A}$ 的左奇异向量（主成分）。Eckart--Young 定理指出，向量 $\vect{u}_1$ 指向图 1.12 中最近的直线。$\mat{S}$ 的特征向量是 $\mat{A}$ 的奇异向量。
+
+第二个奇异向量 $\vect{u}_2$ 垂直于最近的直线。
+
+\textbf{重要注解}\quad PCA 能够用对称的 $\mat{S} = \mat{A}\mat{A}^\T / (n - 1)$ 或长方形的 $\mat{A}$ 来描述。无疑 $\mat{S}$ 是一个更好的矩阵。但给出 $\mat{A}$ 中的数据，计算 $\mat{S}$ 是一个错误的计算决定。对于大矩阵而言，对 $\mat{A}$ 直接做 SVD 更快、更准确。
+
+\begin{supnote}[补充理解：为何计算 PCA 应直接对 $\mat{A}$ 做 SVD 而非先算 $\mat{A}\mat{A}^\T$]
+与 2.2 节中避免显式形成正规方程矩阵 $\mat{A}^\T \mat{A}$ 同理，计算 $\mat{S} = \mat{A}\mat{A}^\T / (n - 1)$ 存在两项数值与计算缺陷：（1）\textbf{条件数平方：}设 $\mat{A}$ 的非零奇异值为 $\sigma_1 \ge \cdots \ge \sigma_r > 0$，条件数 $\kappa(\mat{A}) = \sigma_1 / \sigma_r$，而 $\mat{S}$ 的非零特征值为 $\sigma_i^2 / (n - 1)$，条件数升为 $\kappa(\mat{S}) = (\sigma_1 / \sigma_r)^2 = \kappa(\mat{A})^2$；在双精度浮点（机器精度约 $10^{-16}$）下，凡满足 $\sigma_i / \sigma_1 \lesssim 10^{-8}$ 的较小奇异值会在形成 $\mat{A}\mat{A}^\T$ 时被舍入误差淹没。（2）\textbf{计算与存储代价：}在基因组学或影像组学等高维数据中（$m \gg n$，统计记号下 $p \gg n$），显式构造并分解 $m \times m$ 矩阵 $\mat{S}$ 耗时且占内存，而对 $\mat{A}$ 直接求精简 SVD 只需计算至多 $n$ 个非零奇异分量。
+\end{supnote}
+
+在这个例子中，$\mat{S}$ 的特征值在 57 和 3 附近。它们的和是 $20 + 40 = 60$，这就是 $\mat{S}$ 的迹。第一个秩为 1 的部分 $\sqrt{57}\vect{u}_1\vect{v}_1^\T$ 要比第二部分 $\sqrt{3}\vect{u}_2\vect{v}_2^\T$大很多。\yizhu{此处 $\sqrt{57}\vect{u}_1\vect{v}_1^\T$ 与 $\sqrt{3}\vect{u}_2\vect{v}_2^\T$ 严格而言对应缩放矩阵 $\mat{A}/\sqrt{n - 1} = \mat{A}/\sqrt{5}$ 的两个秩 1 分量；对原始中心化矩阵 $\mat{A}$ 而言，其奇异值为 $\sqrt{5 \times 57} \approx 16.9$ 与 $\sqrt{5 \times 3} \approx 3.9$（两者之比不变）。}\textbf{第一特征向量 $\vect{u}_1 \approx (0.6, 0.8)$ 说明在散点图中最近的直线的斜率接近 $8/6$。}图 1.12 中这条线的方向几乎产生了一个 6-8-10 直角三角形。
+
+% @term: 原译居中→中心化
+现在从 PCA 的代数转向几何。在何种意义上，$\vect{u}_1$ 方向的直线是离中心化数据最近的直线？
+
+\subsection*{PCA 背后的几何}
+
+% @fix: 原印“$\mat{A}^\T \mat{A}\vect{x} = \mat{A}^\T \vect{b}$”→“$\mat{A}^\T \mat{A}\hat{\vect{x}} = \mat{A}^\T \vect{b}$”（英文原文：“$A^\mathrm{T}A\widehat{\boldsymbol{x}} = A^\mathrm{T}\boldsymbol{b}$”，中译本漏印 $\hat{\vect{x}}$ 上方的脱字符）
+图 1.12 中的最佳直线解决了垂直最小二乘的一个问题，这也称为正交回归。它不同于拟合 $n$ 个数据点的标准最小二乘，也不同于线性方程组 $\mat{A}\vect{x} = \vect{b}$ 的最小二乘解。2.2 节中最小化 $\|\mat{A}\vect{x} - \vect{b}\|^2$ 的经典问题测量从上方或下方到最佳直线的距离。我们的问题是最小化垂直距离。之前的问题导致了一个线性方程组 $\mat{A}^\T \mat{A}\hat{\vect{x}} = \mat{A}^\T \vect{b}$，而现在的问题引出了特征值 $\sigma^2$ 与奇异向量 $\vect{u}_i$（$\mat{S}$ 的特征向量）。这是线性代数的两个侧面，不是同一个侧面。
+
+\begin{center}
+  \textbf{从数据点到 $\vect{u}_1$ 直线的距离的平方和是最小值}
+\end{center}
+
+为了看清这一点，将 $\mat{A}$ 的每列 $\vect{a}_j$ 分解成沿着 $\vect{u}_1$ 和 $\vect{u}_2$ 的两个分量：
+\begin{equation}
+  \sum_{1}^{n} \|\vect{a}_j\|^2 = \sum_{1}^{n} |\vect{a}_j^\T \vect{u}_1|^2 + \sum_{1}^{n} |\vect{a}_j^\T \vect{u}_2|^2
+  \tag{20}
+\end{equation}
+
+左边的求和项是由数据确定的。右边的第一个求和项有 $\vect{u}_1^\T \vect{a}_j \vect{a}_j^\T \vect{u}_1$ 项，它们相加得到 $\vect{u}_1^\T (\mat{A}\mat{A}^\T)\vect{u}_1$。因此，当在 PCA 中通过选择 $\mat{A}\mat{A}^\T$ 的第一个特征向量 $\vect{u}_1$ 最大化这个求和项时，就最小化了第二个求和项。从数据点到最佳直线（或最佳子空间）的距离平方的第二个求和项是最小的。
+
+\begin{supderiv}[补充推导：垂直距离平方和最小化与投影方差最大化的等价性]
+在 $\mathbf{R}^2$ 中，$\{\vect{u}_1, \vect{u}_2\}$ 为标准正交基，故任意样本点 $\vect{a}_j$ 可正交分解为 $\vect{a}_j = (\vect{a}_j^\T \vect{u}_1)\vect{u}_1 + (\vect{a}_j^\T \vect{u}_2)\vect{u}_2$，其中 $|\vect{a}_j^\T \vect{u}_2|$ 即 $\vect{a}_j$ 到直线 $\operatorname{span}\{\vect{u}_1\}$ 的垂直距离。由勾股定理并对 $j = 1, \dots, n$ 求和得式 (20)：
+\begin{align*}
+  \sum_{j=1}^n \|\vect{a}_j\|^2
+  &= \sum_{j=1}^n \bigl(|\vect{a}_j^\T \vect{u}_1|^2 + |\vect{a}_j^\T \vect{u}_2|^2\bigr) \tag*{\small （标准正交基下的勾股定理）}\\
+  &= \sum_{j=1}^n |\vect{a}_j^\T \vect{u}_1|^2 + \sum_{j=1}^n |\vect{a}_j^\T \vect{u}_2|^2. \tag*{\small （拆分为沿 $\vect{u}_1$ 的投影平方和与垂直距离平方和）}
+\end{align*}
+将右端第一项写成二次型：
+\begin{align*}
+  \sum_{j=1}^n |\vect{a}_j^\T \vect{u}_1|^2
+  &= \sum_{j=1}^n (\vect{u}_1^\T \vect{a}_j)(\vect{a}_j^\T \vect{u}_1) \tag*{\small （标量转置不变，$\vect{a}_j^\T \vect{u}_1 = \vect{u}_1^\T \vect{a}_j$）}\\
+  &= \vect{u}_1^\T \!\biggl(\sum_{j=1}^n \vect{a}_j \vect{a}_j^\T\biggr)\! \vect{u}_1 \tag*{\small （提取与下标 $j$ 无关的 $\vect{u}_1^\T$ 与 $\vect{u}_1$）}\\
+  &= \vect{u}_1^\T (\mat{A}\mat{A}^\T)\vect{u}_1 = (n - 1)\,\vect{u}_1^\T \mat{S}\vect{u}_1. \tag*{\small （列--行外积求和 $\sum_{j=1}^n \vect{a}_j \vect{a}_j^\T = \mat{A}\mat{A}^\T$）}
+\end{align*}
+因左端 $\sum_{j=1}^n \|\vect{a}_j\|^2$ 与 $\vect{u}_1$ 无关，最小化垂直距离平方和等价于在 $\|\vect{u}_1\| = 1$ 下最大化投影样本方差 $\vect{u}_1^\T \mat{S}\vect{u}_1$，最大值由 $\mat{S}$ 的最大特征向量 $\vect{u}_1$ 取得。对一般 $m$ 维数据与 $k$ 维正交基 $\mat{U}_k$，同理有 $\sum_{j=1}^n \|\vect{a}_j - \mat{U}_k \mat{U}_k^\T \vect{a}_j\|^2 = \|\mat{A}\|_F^2 - \tr(\mat{U}_k^\T \mat{A}\mat{A}^\T \mat{U}_k)$。
+\end{supderiv}
+
+\begin{supfig}{经典最小二乘（竖直残差）与主成分分析（垂直距离）的几何对比}
+\supgraphic[0.92]{S07-2.pdf}
+取模拟化验数据（$n = 200$）中标准化后的年龄与收缩压（样本相关系数 $r = 0.37$），两图坐标比例一致以保持真实直角。左图经典最小二乘（OLS）把收缩压视作结局、最小化竖直残差平方和，拟合直线斜率为 $r = 0.37$；右图主成分分析（正交回归）对称对待两变量、最小化到直线的垂直距离平方和，沿第一奇异向量 $\vect{u}_1$ 给出斜率 $1.00$，两者分别对应最小二乘回归与特征值分解两个不同问题。
+\end{supfig}
+
+\subsection*{PCA 背后的线性代数}
+
+% @term: 原译居中→中心化
+% @fix: 原译“（其中 $\mathbf{1}$ 是元素全为 1 的矩阵）”→“（其中 $\mathbf{1}$ 是元素全为 1 的列向量）”（英文原文仅作“$(A\mathbf{1} = \mathbf{0})$”；中译本所加括号说明误将 $n \times 1$ 全 1 列向量写为“矩阵”）
+% @fix: [非官方勘误/漏因子] 原印“$\lambda_i = \sigma_i^2$”→“$\lambda_i = \sigma_i^2/(n - 1)$”（英文原书 p.77 与中译本 p.69 均漏写分母 $n - 1$；$\mat{A}\mat{A}^\T$ 的特征值为 $\sigma_i^2$，故样本协方差矩阵 $\mat{S} = \mat{A}\mat{A}^\T/(n - 1)$ 的特征值为 $\sigma_i^2/(n - 1)$，与下文第 3 行一致）
+主成分分析是一种理解 $m$ 维空间的 $n$ 个样本点 $\vect{a}_1, \vect{a}_2, \dots, \vect{a}_n$（数据）的方式。该数据图是中心化的，$\mat{A}$ 中每行的项相加都等于零（$\mat{A}\mathbf{1} = \mathbf{0}$）（其中 $\mathbf{1}$ 是元素全为 1 的列向量）。与线性代数的关键联系在于 $\mat{A}$ 的奇异值 $\sigma_i$ 和奇异向量 $\vect{u}_i$。它们来自样本协方差矩阵 $\mat{S} = \mat{A}\mat{A}^\T / (n - 1)$ 的特征值 $\lambda_i = \sigma_i^2 / (n - 1)$ 和特征向量。\yizhu{原书及中译本此处印作 $\lambda_i = \sigma_i^2$，漏写了分母 $n - 1$（下文紧接着即写明 $\mat{S}$ 的特征值为 $\sigma_i^2/(n - 1)$），已改。}
+
+数据的总方差来自 $\mat{A}$ 的 Frobenius 范数（平方）：
+\begin{equation}
+  \text{\textbf{总方差}}\qquad
+  T = \|\mat{A}\|_F^2 / (n - 1) = (\|\vect{a}_1\|^2 + \cdots + \|\vect{a}_n\|^2) / (n - 1)
+  \tag{21}
+\end{equation}
+
+这是 $\mat{S}$ 的迹，即对角元的和。由线性代数可知，迹等于样本协方差矩阵 $\mat{S}$ 的特征值 $\sigma_i^2 / (n - 1)$ 的和。
+
+$\mat{S}$ 的迹将总方差与主成分 $\vect{u}_1, \vect{u}_2, \dots, \vect{u}_r$ 的方差之和联系起来：
+\begin{equation}
+  \text{\textbf{总方差}}\qquad
+  T = (\sigma_1^2 + \cdots + \sigma_r^2) / (n - 1)
+  \tag{22}
+\end{equation}
+
+% @fix: [非官方勘误/漏因子] 原印“$\sigma_1^2/T$”“$\sigma_2^2/T$”→“$\sigma_1^2/[(n - 1)T]$”“$\sigma_2^2/[(n - 1)T]$”（英文原书 p.78 与中译本 p.69 均漏写分母 $n - 1$；由式 (22) $T = (\sigma_1^2 + \cdots + \sigma_r^2)/(n - 1)$，第 $i$ 个主成分的方差为 $\sigma_i^2/(n - 1)$，否则各主成分所占比值之和为 $n - 1$ 而非 $1$）
+正如式 (20) 所示，第一个主成分 $\vect{u}_1$ 占（或“解释”）总方差的比值为 $\sigma_1^2 / [(n - 1)T]$。\yizhu{原书及中译本此处印作 $\sigma_1^2/T$ 与 $\sigma_2^2/T$；由式 (22) 知 $T = (\sigma_1^2 + \cdots + \sigma_r^2)/(n - 1)$，第 $i$ 个主成分的方差为 $\sigma_i^2/(n - 1)$，故其占总方差的比值应为 $\sigma_i^2/[(n - 1)T]$，已改。}$\mat{A}$ 的下一个奇异向量 $\vect{u}_2$ 解释了下一个最大的比值是 $\sigma_2^2 / [(n - 1)T]$。每个奇异向量都尽可能地捕捉矩阵中的含义，它们一起成功地表述了完整矩阵的方差。
+
+\begin{supderiv}[补充推导：总方差与主成分方差解释比例的恒等关系]
+联合式 (12)--(14) 与迹的循环不变性 $\tr(\mat{A}\mat{A}^\T) = \tr(\mat{A}^\T \mat{A})$，对中心化数据矩阵 $\mat{A} \in \mathbf{R}^{m \times n}$ 有：
+\begin{align*}
+  T
+  &= \frac{1}{n - 1}\|\mat{A}\|_F^2 = \frac{1}{n - 1}\sum_{j=1}^n \|\vect{a}_j\|^2 \tag*{\small （式 (12) 按列求和与式 (21) 定义）}\\
+  &= \frac{1}{n - 1}\tr(\mat{A}\mat{A}^\T) = \tr(\mat{S}) \tag*{\small （式 (13) 与 $\tr(\mat{A}\mat{A}^\T) = \tr(\mat{A}^\T \mat{A})$）}\\
+  &= \sum_{i=1}^r \lambda_i = \frac{1}{n - 1}\sum_{i=1}^r \sigma_i^2. \tag*{\small （迹等于特征值之和，$\lambda_i = \sigma_i^2 / (n - 1)$，即式 (22)）}
+\end{align*}
+因此第 $i$ 个主成分解释的总方差比例为 $\lambda_i / T = \sigma_i^2 / [(n - 1)T] = \sigma_i^2 / (\sigma_1^2 + \cdots + \sigma_r^2)$，对 $i = 1, \dots, r$ 求和恒等于 $1$；前 $k$ 个主成分的累积方差解释比例恰等于 $1 - \|\mat{A} - \mat{A}_k\|_F^2 / \|\mat{A}\|_F^2$。
+\end{supderiv}
+
+Eckart--Young 定理的要点是，$k$ 个奇异向量（共同作用）比任何其他 $k$ 个向量的集合解释更多的数据信息。因此，有理由选择 $\vect{u}_1$--$\vect{u}_k$ 作为最接近 $n$ 个数据点的 $k$ 维子空间的基。
+
+读者可以理解图 1.12 显示了 $m = 2$ 维空间中直线（$k = 1$）周围的一组数据点。实际的问题往往有 $k > 1$，$m > 2$。
+
+% @fix: 原译“噪声淹没数据中真实信号的点上奇异值的数量”→“位于噪声淹没数据中真实信号之点以上的奇异值数量”（英文原文：“the number of singular values above the point where noise drowns the true signal in the data”，原译将 above 误译作“点上”，易误解为仅该点处的奇异值）
+$\mat{A}$ 和 $\mat{S}$ 的“有效秩”是位于噪声淹没数据中真实信号之点以上的奇异值数量。通常，这一点在显示奇异值 $\sigma_i$（或其平方 $\sigma_i^2$）下降的“碎石图”中是可见的。图 1.13 显示了碎石图中的“肘部”，信号结束，而噪声占据了主要地位。
+
+在这个例子中，噪声来自计算病态的 Hilbert 矩阵的奇异值时的舍入误差。真实奇异值的下降仍然十分陡峭。实际上，噪声就在数据矩阵本身，即 $\mat{A}_0$ 的测量误差。3.3 节讨论像 $\mat{H}$ 这样具有快速衰减 $\sigma$ 的矩阵。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.82]{fig1_13}   % crop: en-p92 0.095 0.534 0.862 0.758
+  \caption*{图 1.13\quad 病态的 Hilbert 矩阵的 $\sigma_1, \sigma_2, \dots, \sigma_{39}$（$\sigma_{40} = 0$）碎石图（其肘部位于有效秩 $r \approx 17$，$\sigma_r \approx 10^{-16}$）}
+\end{figure}
+
+\begin{supfig}{模拟化验数据的碎石图及标准化前后第一主成分载荷对比}
+\supgraphic[0.92]{S07-3.pdf}
+左图展示 8 项标准化模拟化验指标（$n = 200$）的碎石图与累积方差比例：因血压、血脂、血糖各自成对高度相关，前 5 个主成分即解释 $93.7\%$ 的总方差，第 6--8 成分骤降至约 $2\%$ 形成肘部。右图对比第一主成分载荷绝对值 $|u_{1j}|$：未标准化时量纲数值最大的收缩压（$0.86$）与舒张压（$0.46$）几乎垄断第一主成分，血脂与血糖载荷接近零；标准化后 8 项指标载荷均衡分布于 $0.30$--$0.39$，综合反映整体代谢风险。
+\end{supfig}
+
+\subsection*{1-0 矩阵及其性质}
+
+Alex Townsend 与本书作者开始研究圆内是 1、圆外是 0 的矩阵。随着矩阵的尺寸变大，它们的秩也会增加。奇异值的图形趋近于一个极限——我们还不能预测这个极限的大小，但理解它的秩。
+
+图 1.14 绘制了正方形、三角形、$1/4$ 圆三个形状。任何一个正方形 1 矩阵的秩为 1。三角形矩阵的所有特征值 $\lambda$ 都为 1，并且它的奇异值更有趣。$1/4$ 圆矩阵的秩曾是我们的第一个难题，下面来求解。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.85]{fig1_14}   % crop: en-p93 0.108 0.134 0.875 0.314
+  \caption*{图 1.14\quad $N = 6$ 的矩阵中 1 的排布分别呈正方形、三角形与 $1/4$ 圆}
+\end{figure}
+
+这些图形关于 $x$ 轴的反射将产生一个矩形、更大的三角形及半圆，其边长为 $2N$。这些矩阵的秩不会发生变化，因为新行只是旧行的复制。然后关于 $y$ 轴做反射将产生一个正方形、一个菱形和一个整圆。这一次，新列是旧列的复制：矩阵的秩依然没有变化。
+
+从正方形及三角形排布，可知水平或垂直对齐的矩阵是低秩的。对角线带来高秩，且 $45^\circ$ 对角线带来最高秩。
+
+随着半径 $N = 6$ 的增加，什么是 $1/4$ 圆的“渐近秩”？我们寻找秩中的首项 $CN$。
+
+% @fix: 原译“图 1.14(d)”→“图 1.14 最右子图”（英文原文：“The fourth figure”；本笔记插图裁自英文版，不含中译本后加的 (a)–(d) 子图编号）
+% @term: 原译互相独立的→线性无关的
+图 1.14 最右子图给出了一种计算 $C$ 的方法。在 $1/4$ 圆内画一个内接的最大正方形。正方形的子矩阵（元素全是 1）的秩为 1。正方形上方的形状有 $N - \frac{\sqrt{2}}{2}N$ 行（约 $0.3N$），它旁边的形状有 $N - \frac{\sqrt{2}}{2}N$ 列，这两部分行与列是线性无关的。将这两个数相加会产生秩中的首项，这一点可从数值上得到证实：
+\[
+  \text{当 } N \to \infty \text{ 时，}1/4\text{ 圆矩阵的秩} \approx (2 - \sqrt{2})N
+\]
+
+转向这些矩阵的（非零）奇异值——对正方形矩阵来说是平凡的，对三角形来说是可知的，对 $1/4$ 圆来说则是可计算的。对这些形状与其他形状，总是看到一个“奇异间隔”，即奇异值并不趋于零。所有的 $\sigma$ 都在某个极限 $L$ 以上（然而不知道为什么如此）。
+
+% @fix: [非官方勘误/公式错误] 原印“$\sigma_i = \frac{1}{2}\sin\theta$”与“$\sigma_{\min} \approx \frac{1}{2}\sin\frac{\pi}{2} = \frac{1}{2}$”→“$\sigma_i = \frac{1}{2\sin\theta_i}$”与“$\sigma_{\min} \approx \frac{1}{2\sin(\pi/2)} = \frac{1}{2}$”（英文原书 p.79 与中译本 p.71 均将 $\sin\theta_i$ 误置分子；三角矩阵逆矩阵的奇异值为 $2\sin\theta_i$，故原矩阵奇异值为其倒数 $\frac{1}{2\sin\theta_i}$，且与图 1.15 左图 $N = 30$ 时 $\sigma_{\max} \approx 19.4$、$\sigma_{\min} \approx 0.5$ 吻合）
+图 1.15 分别给出了三角形的 $\sigma$ 值（精确值）与 $1/4$ 圆的 $\sigma$ 值（计算值）。对于 1 的三角矩阵，其逆矩阵恰好有 1 对角线位于 $-1$ 对角线之上；然后对 $N$ 个等间距的角 $\theta_i = (2i - 1)\pi / (4N + 2)$，有 $\sigma_i = \frac{1}{2\sin\theta_i}$。\yizhu{原书及中译本此处印作 $\sigma_i = \frac{1}{2}\sin\theta$ 与 $\sigma_{\min} \approx \frac{1}{2}\sin\frac{\pi}{2} = \frac{1}{2}$；由三角矩阵的逆矩阵奇异值为 $2\sin\theta_i$ 可知原矩阵奇异值应为其倒数 $\sigma_i = \frac{1}{2\sin\theta_i}$（$N = 30$ 时最大奇异值约 $19.4$、最小约 $0.5$，与图 1.15 左图一致），已改。}因此，没有奇异值的间隔达到 $\sigma_{\min} \approx \frac{1}{2\sin(\pi/2)} = \frac{1}{2}$。$1/4$ 圆也有 $\sigma_{\min} \approx \frac{1}{2}$。参见课程项目 \texttt{math.mit.edu/learningfromdata}。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.85]{fig1_15}   % crop: en-p94 0.084 0.062 0.875 0.198
+  \caption*{图 1.15\quad 三角形与 $1/4$ 圆的（非零）奇异值}
+\end{figure}
+
+\begin{problemset}{习题 1.9}[其余习题见中译本第 71--72 页]
+  \prob{2}\recmark{} 找到最接近这些矩阵的秩为 1 的矩阵（$\ell^2$ 或 Frobenius 范数）：
+  \[
+    \mat{A} =
+    \begin{bmatrix}
+      3 & 0 & 0 \\
+      0 & 2 & 0 \\
+      0 & 0 & 1
+    \end{bmatrix},\qquad
+    \mat{A} =
+    \begin{bmatrix}
+      0 & 3 \\
+      2 & 0
+    \end{bmatrix},\qquad
+    \mat{A} =
+    \begin{bmatrix}
+      2 & 1 \\
+      1 & 2
+    \end{bmatrix}
+  \]
+
+  \prob{6}\recmark{} 若 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 是一个对称正定矩阵，由 Eckart--Young 定理来解释 $\vect{q}_1 \lambda_1 \vect{q}_1^\T$ 是 $\ell^2$ 矩阵范数 $\|\mat{S}\|_2$ 下最接近的秩为 1 的矩阵。
+
+  \prob{7}\recmark{} 求 $n = 2$ 时式 (19) 中的导数 $\partial E / \partial \mat{C}$ 与 $\partial E / \partial \mat{R}$。
+
+  \prob{8}\recmark{} 哪些秩为 3 的矩阵有 $\|\mat{A} - \mat{A}_1\|_2 = \|\mat{A} - \mat{A}_2\|_2$？其中 $\mat{A}_2$ 是 $\sigma_1 \vect{u}_1 \vect{v}_1^\T + \sigma_2 \vect{u}_2 \vect{v}_2^\T$。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在临床化验或代谢组学队列研究中，设中心化后的样本数据矩阵为 $\mat{X}_c \in \mathbf{R}^{n \times p}$（每行代表 1 例研究对象、每列代表 1 项连续指标，满足 $\mathbf{1}_n^\T \mat{X}_c = \mathbf{0}^\T$，$n > 1$，秩为 $r$），其精简 SVD 为 $\mat{X}_c = \mat{U}_r \mat{\Sigma}_r \mat{V}_r^\T$，奇异值按 $\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0$ 排列，样本协方差矩阵为 $\hat{\mat{\Sigma}} = \frac{1}{n - 1}\mat{X}_c^\T \mat{X}_c$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 令 $\mat{A} = \mat{X}_c^\T$ 对照本节记号，利用 $\mat{X}_c$ 的 SVD 写出 $\hat{\mat{\Sigma}}$ 的谱分解；指出第 $j$ 主成分的载荷方向向量与 $n$ 例研究对象在该主成分上的得分向量，并证明各主成分得分两两不相关且第 $j$ 主成分得分的样本方差等于 $\sigma_j^2 / (n - 1)$。
+  \item 选取前 $k$（$k < r$）个主成分构造重构矩阵 $\hat{\mat{X}}_k = \mat{X}_c \mat{V}_k \mat{V}_k^\T$（其中 $\mat{V}_k \in \mathbf{R}^{p \times k}$ 为 $\mat{V}_r$ 的前 $k$ 列）。证明 $\hat{\mat{X}}_k = \sum_{i=1}^k \sigma_i \vect{u}_i \vect{v}_i^\T$；据 Eckart--Young 定理分别写出任意秩不超过 $k$ 的矩阵逼近 $\mat{X}_c$ 时在谱范数与 Frobenius 范数下的误差下界，并验证相对重构误差 $\|\mat{X}_c - \hat{\mat{X}}_k\|_F^2 / \|\mat{X}_c\|_F^2$ 与前 $k$ 个主成分累积方差解释比例之和恒为 $1$。
+  \item 记 $p$ 项指标的样本标准差构成的对角矩阵为 $\mat{D}_s = \operatorname{diag}(s_1, \dots, s_p)$（$s_j > 0$），标准化数据矩阵为 $\mat{Z} = \mat{X}_c \mat{D}_s^{-1}$。写出样本相关矩阵 $\mat{R} = \frac{1}{n - 1}\mat{Z}^\T \mat{Z}$ 与 $\hat{\mat{\Sigma}}$ 的矩阵关系，解释为何当各指标量纲不同时 $\mat{R}$ 的主成分方向通常不能由 $\hat{\mat{\Sigma}}$ 的特征向量经简单缩放得到；并从数值稳定性与计算代价两方面比较在 $p \gg n$ 情形下直接对 $\mat{X}_c$ 做精简 SVD 与先计算 $\hat{\mat{\Sigma}}$ 再求特征分解的差异。
+\end{enumerate}
+\end{selftest}

@@ -1,0 +1,134 @@
+% 切片：1.7 对称正定矩阵（b 片，中译本印刷 p.46--51 / PDF p.62--67，英文原书印刷 p.49--55 / PDF p.63--69）
+
+\begin{keybox}
+\begin{tabular}{@{}ll@{}}
+\textbf{微积分} & $f$ 的偏导数在 $\vect{x}^*$ 都是零：$\dfrac{\partial f}{\partial x_i} = 0$ \\[8pt]
+\textbf{线性代数} & 二阶导数 $\dfrac{\partial^2 f}{\partial x_i \partial x_j}$ 的矩阵 $\mat{S}$ 是正定的
+\end{tabular}
+\end{keybox}
+
+若 $\mat{S}$ 在所有点 $\vect{x} = (x_1, \dots, x_n)$ 是正定（或半正定）的，则函数 $f(\vect{x})$ 是凸函数。若 $\mat{S}$ 的特征值都大于某个正数 $\delta$，则函数 $f(\vect{x})$ 是严格凸的。这些是可进行优化的最佳函数。它们只有一个最小值，而梯度下降法能够找到这个最小值。
+
+\begin{supnote}[补充理解：强凸与统计估计中的 Hessian 正定性]
+最优化文献将特征值一致满足 $\lambda_{\min}(\mat{H}(\vect{x})) \ge \delta > 0$ 称为\term{强凸}{strongly convex}（强于严格凸，如 $f(x) = x^4$ 严格凸但 $f''(0) = 0$）。在统计估计中，最小二乘目标 $\frac{1}{2}\|\vect{Y} - \mat{X}\vect{\beta}\|^2$ 的 Hessian 为 $\mat{X}^\T\mat{X}$，列满秩时恒正定；典则连接 GLM（如 logistic 回归）的负对数似然 Hessian 为 $\mat{X}^\T\mat{W}\mat{X}$（即 Fisher 信息矩阵），$\mat{X}$ 列满秩且 $w_i > 0$ 时严格正定，保证极大似然估计唯一。
+\end{supnote}
+
+机器学习产生的“损失函数”包含数十万个变量，它们是用来测量误差的，把这些误差最小化。但是，计算所有的二阶导数是完全不可能的，可用一阶导数来决定下一步移动的方向——在最陡的方向误差下降得最快，然后朝着新的方向再下降一步。
+
+这是在最小二乘法、神经网络和深度学习中的核心运算。
+
+\subsection*{椭圆 $ax^2 + 2bxy + cy^2 = 1$}
+
+下面还是用一个正定的矩阵 $\mat{S}$ 来讨论。它的能量 $E = \vect{x}^\T \mat{S}\vect{x}$ 的图形如口朝上的碗。在高度为 $\vect{x}^\T \mat{S}\vect{x} = 1$ 处将碗切开，这个切口的曲线就是一个椭圆。
+\[
+  \mat{S} = \begin{bmatrix} 5 & 4 \\ 4 & 5 \end{bmatrix}
+  \quad \text{有 } \lambda = 9, 1
+  \qquad \text{能量椭圆 } 5x^2 + 8xy + 5y^2 = 1 \text{ 见图 1.10。}
+\]
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.78]{fig1_10}   % crop: en-p65 0.10 0.06 0.89 0.32
+  \caption*{图 1.10\quad 倾斜的椭圆 $5x^2 + 8xy + 5y^2 = 1$。将其摆正，就变成 $9X^2 + Y^2 = 1$}
+\end{figure}
+
+相应的两个特征向量分别是 $\vect{q}_1 = (1, 1)$，$\vect{q}_2 = (1, -1)$，除以 $\sqrt{2}$ 就得到了两个单位向量。于是 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$。用 $\vect{x}^\T = \begin{bmatrix} x & y \end{bmatrix}$ 乘以左侧，$\vect{x}$ 乘以右侧得到能量 $\vect{x}^\T \mat{S}\vect{x} = (\vect{x}^\T \mat{Q})\mat{\Lambda}(\mat{Q}^\T \vect{x})$。$\mat{S}$ 的特征值是 $9$ 和 $1$。
+
+\begin{keybox}
+\begin{equation}
+  \vect{x}^\T \mat{S}\vect{x} = \text{平方项的和}
+  \qquad
+  5x^2 + 8xy + 5y^2 = 9\left(\frac{x + y}{\sqrt{2}}\right)^2 + 1\left(\frac{x - y}{\sqrt{2}}\right)^2
+  \tag{6}
+\end{equation}
+\end{keybox}
+
+\noindent $9$ 和 $1$ 来自 $\mat{\Lambda}$。在那两个平方项中体现 $\vect{q}_1 = (1, 1)/\sqrt{2}$，$\vect{q}_2 = (1, -1)/\sqrt{2}$。
+
+\begin{supderiv}[补充推导：将 $(\vect{x}^\T \mat{Q})\mat{\Lambda}(\mat{Q}^\T \vect{x})$ 展开为式 (6)]
+代入 $\mat{Q} = \frac{1}{\sqrt{2}}\begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix}$、$\mat{\Lambda} = \begin{bmatrix} 9 & 0 \\ 0 & 1 \end{bmatrix}$ 与 $\vect{x} = \begin{bmatrix} x \\ y \end{bmatrix}$：
+\begin{align*}
+  \mat{Q}^\T \vect{x}
+  &= \frac{1}{\sqrt{2}} \begin{bmatrix} 1 & 1 \\ 1 & -1 \end{bmatrix} \begin{bmatrix} x \\ y \end{bmatrix}
+   = \begin{bmatrix} (x + y)/\sqrt{2} \\ (x - y)/\sqrt{2} \end{bmatrix}
+   = \begin{bmatrix} \vect{q}_1^\T \vect{x} \\ \vect{q}_2^\T \vect{x} \end{bmatrix}
+    \tag*{\small （向特征轴作内积投影）}\\
+  \vect{x}^\T \mat{S}\vect{x}
+  &= (\mat{Q}^\T \vect{x})^\T \mat{\Lambda} (\mat{Q}^\T \vect{x})
+    \tag*{\small （由 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 与转置律）}\\
+  &= \begin{bmatrix} \vect{q}_1^\T \vect{x} & \vect{q}_2^\T \vect{x} \end{bmatrix}
+     \begin{bmatrix} 9 & 0 \\ 0 & 1 \end{bmatrix}
+     \begin{bmatrix} \vect{q}_1^\T \vect{x} \\ \vect{q}_2^\T \vect{x} \end{bmatrix}
+   = 9(\vect{q}_1^\T \vect{x})^2 + 1(\vect{q}_2^\T \vect{x})^2
+    \tag*{\small （对角阵乘积消去交叉项）}\\
+  &= 9\left(\frac{x + y}{\sqrt{2}}\right)^2 + 1\left(\frac{x - y}{\sqrt{2}}\right)^2.
+    \tag*{\small （代入 $\vect{q}_1^\T \vect{x}$ 与 $\vect{q}_2^\T \vect{x}$）}
+\end{align*}
+一般地，任意 $n$ 阶实对称矩阵均有 $\vect{x}^\T \mat{S}\vect{x} = \sum_{i=1}^n \lambda_i (\vect{q}_i^\T \vect{x})^2$。
+\end{supderiv}
+
+斜椭圆的轴沿着 $\mat{S}$ 的特征向量的指向。这就解释了 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 是“主轴定理”（它显示了这些轴）。这不仅给出了方向（来自特征向量），还有轴的长度（来自 $\lambda$）：长度 $= 1/\sqrt{\lambda}$。为了看明白所有这一切，用大写字母表示摆正椭圆的新坐标 $X$、$Y$：
+\[
+  \text{摆正} \qquad
+  \frac{x + y}{\sqrt{2}} = X, \quad
+  \frac{x - y}{\sqrt{2}} = Y, \quad
+  9X^2 + Y^2 = 1
+\]
+
+$X^2$ 的最大值是 $1/9$。短轴的端点坐标是 $X = 1/3$，$Y = 0$。注意：较大的特征值 $\lambda_1 = 9$ 得到短轴，其半轴长是 $1/\sqrt{\lambda_1} = 1/3$。而较小的特征值 $\lambda_2 = 1$ 得到长轴的半轴长 $1/\sqrt{\lambda_2} = 1$：即图 1.10 中的 $Y$ 轴。
+
+在 $xy$ 坐标系中，轴沿着 $\mat{S}$ 的特征向量方向。而在 $XY$ 坐标系中，轴沿着 $\mat{\Lambda}$ 的特征向量（坐标轴方向）。所有这些都来自 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$。
+
+\begin{keybox}
+当所有的 $\lambda_i > 0$ 时，$\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 是正定的。$\vect{x}^\T \mat{S}\vect{x} = 1$ 的图是一个椭圆，其轴沿着 $\mat{S}$ 的特征向量方向。
+\begin{equation}
+  \text{椭圆} \qquad
+  \begin{bmatrix} x & y \end{bmatrix} \mat{Q}\mat{\Lambda}\mat{Q}^\T \begin{bmatrix} x \\ y \end{bmatrix}
+  = \begin{bmatrix} X & Y \end{bmatrix} \mat{\Lambda} \begin{bmatrix} X \\ Y \end{bmatrix}
+  = \lambda_1 X^2 + \lambda_2 Y^2 = 1
+  \tag{7}
+\end{equation}
+\end{keybox}
+
+\begin{supnote}[补充理解：正交旋转与多元正态等密度椭球的半轴方向]
+正交变换 $\begin{bmatrix} X & Y \end{bmatrix}^\T = \mat{Q}^\T \begin{bmatrix} x & y \end{bmatrix}^\T$ 满足 $X^2 + Y^2 = \|\mat{Q}^\T \vect{x}\|^2 = \|\vect{x}\|^2 = x^2 + y^2$，仅作旋转（或旋转加反射）而不改变长度与夹角。与统计衔接时须区分中间矩阵是否取逆：本节能量椭圆 $\vect{x}^\T \mat{S}\vect{x} = 1$ 的半轴为 $1/\sqrt{\lambda_i(\mat{S})}$，大特征值对应短轴；多元正态分布 $N(\vect{\mu}, \mat{\Sigma})$ 的等密度椭球 $(\vect{x} - \vect{\mu})^\T \mat{\Sigma}^{-1}(\vect{x} - \vect{\mu}) = c^2$ 以精度矩阵 $\mat{\Sigma}^{-1}$ 居中，其特征值为 $1/\lambda_i(\mat{\Sigma})$，故半轴为 $c\sqrt{\lambda_i(\mat{\Sigma})}$，大方差特征值对应长轴。
+\end{supnote}
+
+\begin{supfig}{等密度椭圆与能量椭圆的主轴互逆对比（模拟化验数据）}
+\supgraphic[0.86]{S04-3.pdf}
+取共用模拟化验数据（$n = 200$）中标准化的空腹血糖与 HbA1c，样本相关矩阵 $\mat{R}$（$r = 0.83$）的特征值为 $\lambda_1 = 1.83$、$\lambda_2 = 0.17$。左图等密度椭圆 $\vect{u}^\T \mat{R}^{-1}\vect{u} = 1$ 贴合散点云，半轴为 $\sqrt{\lambda_1} = 1.35$（长轴）与 $\sqrt{\lambda_2} = 0.41$（短轴）；右图直接以 $\mat{R}$ 作二次型矩阵的能量椭圆 $\vect{u}^\T \mat{R}\vect{u} = 1$ 共享同一对特征轴，但半轴互逆为 $1/\sqrt{\lambda_1} = 0.74$（短轴）与 $1/\sqrt{\lambda_2} = 2.44$（长轴）。
+\end{supfig}
+
+\begin{problemset}{习题 1.7}[其余习题见中译本第 47--51 页]
+  \prob{1}\recmark{} 假设 $\mat{S}^\T = \mat{S}$，$\mat{S}\vect{x} = \lambda\vect{x}$，$\mat{S}\vect{y} = \alpha\vect{y}$ 都是实的，试证明
+  \[
+    \vect{y}^\T \mat{S}\vect{x} = \lambda \vect{y}^\T \vect{x}, \qquad
+    \vect{x}^\T \mat{S}\vect{y} = \alpha \vect{x}^\T \vect{y}, \qquad
+    \vect{y}^\T \mat{S}\vect{x} = \vect{x}^\T \mat{S}\vect{y}
+  \]
+  并证明：若 $\lambda \neq \alpha$，则 $\vect{y}^\T \vect{x}$ 必然为零（正交特征向量）。
+
+  \prob{22}\recmark{} 在 Cholesky 分解 $\mat{S} = \mat{A}^\T \mat{A}$ 中，$\mat{A} = \sqrt{\mat{D}}\mat{L}^\T$，主元的平方根在 $\mat{A}$ 的对角线上。对下列 $\mat{S}$ 求（上三角的）$\mat{A}$：
+  \[
+    \mat{S} = \begin{bmatrix} 9 & 0 & 0 \\ 0 & 1 & 2 \\ 0 & 2 & 8 \end{bmatrix}, \qquad
+    \mat{S} = \begin{bmatrix} 1 & 1 & 1 \\ 1 & 2 & 2 \\ 1 & 2 & 7 \end{bmatrix}
+  \]
+
+  % @term: 原译“互相独立的列”→“线性无关的列”
+  \prob{23}\recmark{} 假设 $\mat{C}$ 是正定的（因此只要 $\vect{y} \neq \mathbf{0}$，就有 $\vect{y}^\T \mat{C}\vect{y} > 0$），且 $\mat{A}$ 有线性无关的列（因此只要 $\vect{x} \neq \mathbf{0}$，就有 $\mat{A}\vect{x} \neq \mathbf{0}$）。对 $\vect{x}^\T \mat{A}^\T \mat{C}\mat{A}\vect{x}$ 应用能量判别法证明 $\mat{S} = \mat{A}^\T \mat{C}\mat{A}$ 是正定的：工程应用中十分关键的矩阵。
+
+  \prob{28}\recmark{} （重要）假设 $\mat{S}$ 是正定的，且其特征值为 $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n$。
+  \par (1) 求矩阵 $\lambda_1 \mat{I} - \mat{S}$ 的特征值。它是半正定的吗？
+  \par (2) 对每个 $\vect{x}$，$\lambda_1 \vect{x}^\T \vect{x} \ge \vect{x}^\T \mat{S}\vect{x}$ 是如何得出的？
+  \par (3) 得出结论：$\vect{x}^\T \mat{S}\vect{x} / \vect{x}^\T \vect{x}$ 的最大值是 $\lambda_1$。
+  \par \textbf{注}\quad 证明习题 28 中 (3) 的另一种方法：在 $\vect{x}^\T \vect{x} = 1$ 的条件下，极大化 $\vect{x}^\T \mat{S}\vect{x}$。这导致 $\dfrac{\partial}{\partial \vect{x}}\bigl[\vect{x}^\T \mat{S}\vect{x} - \lambda(\vect{x}^\T \vect{x} - 1)\bigr] = \mathbf{0}$，从而 $\mat{S}\vect{x} = \lambda\vect{x}$，$\lambda = \lambda_1$。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在广义线性模型与纵向临床试验分析中，对称正定矩阵是参数估计唯一性与误差去相关的核心工具：
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 在二分类结局的 logistic 回归中，设设计矩阵 $\mat{X} \in \mathbf{R}^{n \times p}$ 列满秩，记第 $i$ 例患者的拟合概率为 $\pi_i \in (0, 1)$，对角权重矩阵为 $\mat{W} = \operatorname{diag}\bigl(\pi_1(1 - \pi_1), \dots, \pi_n(1 - \pi_n)\bigr)$。已知负对数似然函数 $-\ell(\vect{\beta})$ 的 Hessian 矩阵为 $\mat{H}(\vect{\beta}) = \mat{X}^\T \mat{W} \mat{X}$。用能量判别法证明 $\mat{H}(\vect{\beta})$ 为对称正定矩阵；并说明若在负对数似然中加入岭惩罚 $\frac{\lambda}{2}\|\vect{\beta}\|^2$（$\lambda > 0$），即使 $\mat{X}$ 存在完全多重共线性（秩亏），惩罚后的 Hessian 矩阵 $\mat{X}^\T \mat{W} \mat{X} + \lambda\mat{I}_p$ 仍为正定矩阵。
+  \item 在连续结局的纵向线性混合效应模型中，设第 $i$ 例患者在 $m$ 个随访时点的响应向量 $\vect{Y}_i \in \mathbf{R}^m$ 的边际协方差矩阵为 $\mat{V}_i = \mat{Z}_i \mat{G} \mat{Z}_i^\T + \sigma^2 \mat{I}_m$，其中随机效应协方差矩阵 $\mat{G} \in \mathbf{R}^{q \times q}$ 半正定、测量误差方差 $\sigma^2 > 0$。证明 $\mat{V}_i$ 必为对称正定矩阵。
+  \item 对（2）中的 $\mat{V}_i$ 作 Cholesky 分解 $\mat{V}_i = \mat{L}_i \mat{L}_i^\T$（$\mat{L}_i$ 为对角元全正的下三角矩阵），记边际残差向量为 $\vect{r}_i = \vect{Y}_i - \mat{X}_i \hat{\vect{\beta}}$，定义 Cholesky 变换残差 $\tilde{\vect{r}}_i = \mat{L}_i^{-1} \vect{r}_i$。假定 $\Cov(\vect{r}_i) = \mat{V}_i$，证明 $\Cov(\tilde{\vect{r}}_i) = \mat{I}_m$，并说明为何 $\tilde{\vect{r}}_i$ 的第 $t$ 个分量仅线性依赖于前 $t$ 个时点的残差 $r_{i1}, \dots, r_{it}$。
+\end{enumerate}
+\end{selftest}

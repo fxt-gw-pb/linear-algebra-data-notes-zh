@@ -1,0 +1,352 @@
+\textbf{答案：}KL 开始于一个零均值随机过程的协方差矩阵 $\mat{V}$。$\mat{V}$ 是对称的，并且是正定或半正定的。通常，$\mat{V}$ 可以是一个无穷矩阵或协方差函数，则 KL 展开将是一个无穷级数。
+
+% @term: 原译单位正交基→标准正交基
+$\mat{V}$ 的特征向量，根据对应特征值 $\sigma_1^2 \ge \sigma_2^2 \ge \cdots \ge 0$ 的递减顺序排列，是 KL 变换的基函数 $\vect{u}_i$。任意向量 $\vect{v}$ 在标准正交基 $\vect{u}_1, \vect{u}_2, \dots$ 下的展开是 $\vect{v} = \sum (\vect{u}_i^\T \vect{v})\vect{u}_i$。
+
+% @fix: 原译“变换与随机过程解关联”→“该变换对随机过程去相关”（英文原文：“that transform decorrelates the random process”，原译误将及物动词 decorrelates 译作“与……解关联”，主客体关系失真）
+% @term: 原译解关联→去相关
+在这种随机情形下，该变换对随机过程去相关：$\vect{u}_i$ 是互相独立的。更进一步，特征值的排序意味着前 $k$ 项在 $(\vect{u}_k^\T \vect{v})\vect{u}_k$ 停止，使期望平方误差最小化。这个结论对应于 1.9 节中的 Eckart--Young 定理。
+
+KL 变换是一种随机形式的主成分分析。
+
+\begin{supnote}[补充理解：KL 展开中的随机系数与确定性基函数]
+本段临时沿用随机过程记号，以 $\mat{V}$ 表示协方差矩阵、$\vect{v}$ 表示零均值随机向量（区别于本节其余部分的右奇异向量记号）。正文中“$\vect{u}_i$ 是互相独立的”属于简略说法：特征向量 $\vect{u}_i$ 是确定性的标准正交基，真正彼此不相关（正态过程下相互独立）的是投影得到的随机展开系数 $c_i = \vect{u}_i^\T\vect{v}$——对 $i \neq j$，有 $\mathrm{Cov}(c_i, c_j) = \vect{u}_i^\T\mat{V}\vect{u}_j = \sigma_j^2\vect{u}_i^\T\vect{u}_j = 0$。
+\end{supnote}
+
+\subsection*{SVD 的几何}
+
+SVD 将一个矩阵分解成 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$：（正交）$\times$（对角）$\times$（正交）。在二维空间，能够将这些步骤画出来。正交矩阵 $\mat{U}$ 和 $\mat{V}$ 旋转一个平面，对角矩阵 $\mat{\Sigma}$ 将这个平面沿着两个轴伸缩。图 1.11 显示了旋转乘以拉伸乘以旋转。在单位圆上的向量 $\vect{x}$ 变成了在一个椭圆上的 $\mat{A}\vect{x}$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig1_11}   % crop: en-p76 0.088 0.195 0.858 0.422
+  \caption*{图 1.11\quad $\mat{U}$ 和 $\mat{V}$ 是旋转和可能的反射，$\mat{\Sigma}$ 则将圆拉伸成椭圆}
+\end{figure}
+
+图 1.11 适用于 $2 \times 2$ 可逆矩阵（因为 $\sigma_1 > 0, \sigma_2 > 0$）。首先将任意的 $\vect{x}$ 旋转至 $\mat{V}^\T \vect{x}$，然后 $\mat{\Sigma}$ 将该向量拉伸至 $\mat{\Sigma}\mat{V}^\T \vect{x}$，再次 $\mat{U}$ 把得到的向量旋转至 $\mat{A}\vect{x} = \mat{U}\mat{\Sigma}\mat{V}^\T \vect{x}$。应保持所有的行列式为正，以避免发生反射。矩阵中的 $a$、$b$、$c$、$d$ 四个数与 $\theta$ 和 $\phi$ 两个角及 $\sigma_1$ 和 $\sigma_2$ 两个数相关：
+\begin{equation}
+  \begin{bmatrix}
+    a & b \\
+    c & d
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \cos\theta & -\sin\theta \\
+    \sin\theta & \cos\theta
+  \end{bmatrix}
+  \begin{bmatrix}
+    \sigma_1 & \\
+    & \sigma_2
+  \end{bmatrix}
+  \begin{bmatrix}
+    \cos\phi & \sin\phi \\
+    -\sin\phi & \cos\phi
+  \end{bmatrix}
+  \tag{14}
+\end{equation}
+
+\textbf{问题：}若矩阵是对称的，则 $b = c$，$\mat{A}$ 只有 3（而不是 4）个参数。对于一个对称的矩阵 $\mat{S}$，$\theta$、$\phi$、$\sigma_1$、$\sigma_2$ 4 个数如何约减为 3 个数？
+
+\begin{supnote}[补充理解：对称矩阵如何将四个几何参数约减为三个]
+对 $2 \times 2$ 实对称矩阵 $\mat{S}$，若为正定阵，其谱分解即 SVD，满足 $\mat{U} = \mat{V}$，从而式 (14) 中两个旋转角相等（$\theta = \phi$），四个参数 $(\theta, \phi, \sigma_1, \sigma_2)$ 立即约减为三个 $(\theta, \sigma_1, \sigma_2)$；若含两个负特征值则 $\theta$ 与 $\phi$ 相差 $\pi$，若一正一负则将负号吸收进一侧构成反射，自由参数同样缩减为三个。
+\end{supnote}
+
+\subsection*{第一个奇异向量 $\vect{v}_1$}
+
+下面将建立一种新方式来审视 $\vect{v}_1$。在前面的讨论中，$\vect{v}$ 是被选为 $\mat{A}^\T\mat{A}$ 的特征向量，这依然是正确的。但是，还有一种有价值的方式是逐个，而不是一下子理解这些奇异向量。下面从 $\vect{v}_1$ 及其对应的奇异值 $\sigma_1$ 开始。
+
+\begin{keybox}
+\begin{equation}
+  \text{最大化比值 }\frac{\|\mat{A}\vect{x}\|}{\|\vect{x}\|}\text{。当 }\vect{x} = \vect{v}_1\text{ 时取到最大值 }\sigma_1
+  \tag{15}
+\end{equation}
+\end{keybox}
+
+图 1.11 中的椭圆显示出使比值最大的 $\vect{x}$ 是 $\vect{v}_1$。当从左到右来跟踪 $\vect{v}_1$ 时，其最后结果是 $\mat{A}\vect{v}_1 = \sigma_1\vect{u}_1$（椭圆的长轴）。该向量的长度开始时是 $\|\vect{v}_1\| = 1$，而最后的结果是 $\|\mat{A}\vect{v}_1\| = \sigma_1$。
+
+但是，我们的目标是寻求一种达到 SVD 的独立方法。不假设已经知道 $\mat{U}$ 或 $\mat{\Sigma}$ 或 $\mat{V}$，如何知道当 $\vect{x} = \vect{v}_1$ 时，$\|\mat{A}\vect{x}\|/\|\vect{x}\|$ 取最大值？由微积分可知，此时的一阶导数必须是零。如果将函数取平方，将更容易进行导数运算：
+\begin{equation}
+  \text{问题：求 }\frac{\|\mat{A}\vect{x}\|^2}{\|\vect{x}\|^2}
+  = \frac{\vect{x}^\T \mat{A}^\T \mat{A}\vect{x}}{\vect{x}^\T \vect{x}}
+  = \frac{\vect{x}^\T \mat{S}\vect{x}}{\vect{x}^\T \vect{x}}
+  \text{ 的最大值 }\lambda
+  \tag{16}
+\end{equation}
+
+这个“Rayleigh 商”取决于 $x_1, x_2, \dots, x_n$。微积分采用商的求导法则，因此需要
+\begin{align}
+  \frac{\partial}{\partial x_i}(\vect{x}^\T \vect{x})
+  &= \frac{\partial}{\partial x_i}(x_1^2 + \cdots + x_i^2 + \cdots + x_n^2)
+  = 2(\vect{x})_i
+  \tag{17} \\
+  \frac{\partial}{\partial x_i}(\vect{x}^\T \mat{S}\vect{x})
+  &= \frac{\partial}{\partial x_i}\left(\sum_i \sum_j S_{ij} x_i x_j\right)
+  = 2\sum_j S_{ij} x_j
+  = 2(\mat{S}\vect{x})_i
+  \tag{18}
+\end{align}
+
+由商的求导法则求出 $\partial/\partial x_i\,(\vect{x}^\T \mat{S}\vect{x} / \vect{x}^\T \vect{x})$。令式 (16) 中的 $n$ 个偏导数为零：对 $i = 1, 2, \dots, n$，有
+\begin{equation}
+  (\vect{x}^\T \vect{x})\,2(\mat{S}\vect{x})_i - (\vect{x}^\T \mat{S}\vect{x})\,2(\vect{x})_i = 0
+  \tag{19}
+\end{equation}
+
+由式 (19) 可知，最佳的 $\vect{x}$ 是 $\mat{S} = \mat{A}^\T\mat{A}$ 的一个特征向量。
+
+\begin{keybox}
+\[
+  2\mat{S}\vect{x} = 2\lambda\vect{x}
+  \quad\text{且}\quad
+  \frac{\vect{x}^\T \mat{S}\vect{x}}{\vect{x}^\T \vect{x}}
+  = \frac{\|\mat{A}\vect{x}\|^2}{\|\vect{x}\|^2}
+  \text{ 的最大值为 }\mat{S}\text{ 的特征值 }\lambda
+\]
+\end{keybox}
+
+\begin{supderiv}[补充推导：二次型偏导与 Rayleigh 商的一阶驻点条件]
+（1）\textbf{式 (18) 中因子 $2$ 的由来：}将二次型按含 $x_i$ 的项拆开并利用对称性 $S_{ji} = S_{ij}$：
+\begin{align*}
+  \vect{x}^\T\mat{S}\vect{x}
+  &= S_{ii}x_i^2 + \sum_{j \neq i}(S_{ij} + S_{ji})x_i x_j + \text{（不含 } x_i \text{ 的项）} \tag*{\small （分离下标含 $i$ 的交叉项）}\\
+  \frac{\partial}{\partial x_i}(\vect{x}^\T\mat{S}\vect{x})
+  &= 2S_{ii}x_i + 2\sum_{j \neq i} S_{ij}x_j = 2\sum_{j=1}^n S_{ij}x_j = 2(\mat{S}\vect{x})_i. \tag*{\small （对称性 $S_{ij} = S_{ji}$ 合并系数 $2$）}
+\end{align*}
+若 $\mat{S}$ 非对称，上式梯度为 $(\mat{S} + \mat{S}^\T)\vect{x}$，不再等于 $2\mat{S}\vect{x}$。
+
+（2）\textbf{由商的求导法则导出特征方程：}记 $R(\vect{x}) = \vect{x}^\T\mat{S}\vect{x} / (\vect{x}^\T\vect{x})$（$\vect{x} \neq \mathbf{0}$），令一阶偏导为零：
+\begin{align*}
+  \frac{\partial R}{\partial x_i}
+  &= \frac{(\vect{x}^\T\vect{x})\cdot 2(\mat{S}\vect{x})_i - (\vect{x}^\T\mat{S}\vect{x})\cdot 2x_i}{(\vect{x}^\T\vect{x})^2} = 0 \tag*{\small （商的求导法则，分子为零即式 (19)）}\\
+  &\Longrightarrow 2(\mat{S}\vect{x})_i = 2\biggl(\frac{\vect{x}^\T\mat{S}\vect{x}}{\vect{x}^\T\vect{x}}\biggr)x_i = 2\lambda x_i. \tag*{\small （两侧同除 $\vect{x}^\T\vect{x} > 0$ 并设 $\lambda = R(\vect{x})$）}
+\end{align*}
+将 $i = 1, \dots, n$ 合并为向量形式即得 $2\mat{S}\vect{x} = 2\lambda\vect{x}$。
+\end{supderiv}
+
+这样搜索范围就变窄到 $\mat{S} = \mat{A}^\T\mat{A}$ 的特征向量。实现最大化的特征向量 $\vect{x} = \vect{v}_1$，其特征值 $\lambda_1 = \sigma_1^2$。微积分已经确定了最大值问题的解式 (15)——这是 SVD 的第一部分。
+
+\begin{supfig}{例 1 矩阵的单位圆映射椭圆与 Rayleigh 商极值}
+\supgraphic[0.92]{S06-2.pdf}
+以本节例 1 的非对称矩阵 $\mat{A} = \begin{bmatrix}3 & 0 \\ 4 & 5\end{bmatrix}$ 为例。左图显示 $\mat{A}$ 将单位圆映为倾斜椭圆，并把标准正交右奇异向量 $\vect{v}_1, \vect{v}_2$ 映至椭圆的正交主轴 $\sigma_1\vect{u}_1$ 与 $\sigma_2\vect{u}_2$。右图绘制单位向量拉伸比 $\|\mat{A}\vect{x}_\theta\| / \|\vect{x}_\theta\|$ 随方向角 $\theta$ 的变化：最大值 $\sigma_1 = 3\sqrt{5} \approx 6.71$ 与最小值 $\sigma_2 = \sqrt{5} \approx 2.24$ 分别在 $\theta = 45^\circ$（$\vect{v}_1$）与 $135^\circ$（$\vect{v}_2$）处取得，并严格包络两个特征值 $\lambda_1 = 5$ 与 $\lambda_2 = 3$。
+\end{supfig}
+
+要得到一个完整的 SVD，需要有所有的奇异向量和奇异值。为求出 $\vect{v}_2$ 和 $\sigma_2$，调整这个最大值问题，以使得只在正交于 $\vect{v}_1$ 的向量 $\vect{x}$ 中寻求解。
+
+\begin{keybox}
+\[
+  \text{在条件 }\vect{v}_1^\T \vect{x} = 0\text{ 下最大化 }\frac{\|\mat{A}\vect{x}\|}{\|\vect{x}\|}\text{。当 }\vect{x} = \vect{v}_2\text{ 时取到最大值 }\sigma_2
+\]
+\end{keybox}
+
+“Lagrange 乘子”用于处理对 $\vect{x}$ 的限制，如 $\vect{v}_1^\T \vect{x} = 0$。习题 3 给出了一种简单而直接的方法来处理条件 $\vect{v}_1^\T \vect{x} = 0$。
+
+% @fix: 原译“剩余的奇异向量”→“左奇异向量”（英文原文：“The left singular vectors”，原译将“左”误译作“剩余的”）
+用同样的方式，对所有垂直于前面的 $\vect{v}_1, \vect{v}_2, \dots, \vect{v}_k$ 的向量 $\vect{x}$，每个奇异向量 $\vect{v}_{k+1}$ 会给出最大比值。左奇异向量则来自最大化 $\|\mat{A}^\T \vect{y}\|/\|\vect{y}\|$。我们总是在寻找椭球的轴和对称矩阵 $\mat{A}^\T\mat{A}$ 或 $\mat{A}\mat{A}^\T$ 的特征向量。
+
+\subsection*{$\mat{A}^\T$ 的奇异向量}
+
+SVD 将行空间中的 $\vect{v}$ 联系到列空间中的 $\vect{u}$。当转置 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$ 时，可以看到 $\mat{A}^\T = \mat{V}\mat{\Sigma}^\T\mat{U}^\T$ 的行为正好相反，是从 $\vect{u}$ 到 $\vect{v}$：
+\begin{equation}
+  \mat{A}^\T \vect{u}_k = \sigma_k \vect{v}_k \ (k = 1, 2, \dots, r),\qquad
+  \mat{A}^\T \vect{u}_k = \mathbf{0} \ (k = r + 1, r + 2, \dots, m)
+  \tag{20}
+\end{equation}
+
+用 $\mat{A}^\T$ 乘以 $\mat{A}\vect{v}_k = \sigma_k\vect{u}_k$，记住式 (9) 中的 $\mat{A}^\T\mat{A}\vect{v}_k = \sigma_k^2\vect{v}_k$，再除以 $\sigma_k$。
+
+\subsection*{一个不同的对称矩阵也产生 SVD}
+
+在前面的讨论中，从两个对称矩阵 $\mat{A}^\T\mat{A}$ 和 $\mat{A}\mat{A}^\T$ 得到 SVD。另一种好的方法是采用一个对称分块矩阵 $\mat{S}$。这个矩阵有 $r$ 对正、负特征值。它的非零特征值为 $\sigma_k$ 和 $-\sigma_k$，且是 $m + n$ 阶的：
+
+\begin{keybox}
+\[
+  \mat{S} =
+  \begin{bmatrix}
+    0 & \mat{A} \\
+    \mat{A}^\T & 0
+  \end{bmatrix}
+  \quad\text{有特征向量}\quad
+  \begin{bmatrix}
+    \vect{u}_k \\
+    \vect{v}_k
+  \end{bmatrix},
+  \quad
+  \begin{bmatrix}
+    -\vect{u}_k \\
+    \vect{v}_k
+  \end{bmatrix}
+\]
+\end{keybox}
+
+可以直接验证这些特征向量，并且有 $\mat{A}\vect{v}_k = \sigma_k\vect{u}_k$，$\mat{A}^\T\vect{u}_k = \sigma_k\vect{v}_k$：
+\begin{equation}
+  \begin{bmatrix}
+    0 & \mat{A} \\
+    \mat{A}^\T & 0
+  \end{bmatrix}
+  \begin{bmatrix}
+    \pm\vect{u}_k \\
+    \vect{v}_k
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \mat{A}\vect{v}_k \\
+    \pm\mat{A}^\T\vect{u}_k
+  \end{bmatrix}
+  =
+  \sigma_k
+  \begin{bmatrix}
+    \vect{u}_k \\
+    \vect{v}_k
+  \end{bmatrix},
+  \quad
+  -\sigma_k
+  \begin{bmatrix}
+    -\vect{u}_k \\
+    \vect{v}_k
+  \end{bmatrix}
+  \tag{21}
+\end{equation}
+
+这就得到了 $2r$ 个特征值。相应的特征向量是相互正交的：$-\vect{u}_k^\T\vect{u}_k + \vect{v}_k^\T\vect{v}_k = -1 + 1$。能够看出这个分块矩阵的其他属于 $\lambda = 0$ 的 $(m - r) + (n - r)$ 个特征向量吗？它们必须涉及 $\mat{A}^\T$ 和 $\mat{A}$ 的零空间中其余的 $\vect{u}$ 和 $\vect{v}$。
+
+\begin{supderiv}[补充推导：对称分块矩阵 $\mat{S}$ 的零特征向量与维数计数]
+取 $\nullsp(\mat{A}^\T)$ 的标准正交基 $\vect{u}_{r+1}, \dots, \vect{u}_m$（满足 $\mat{A}^\T\vect{u}_j = \mathbf{0}$）与 $\nullsp(\mat{A})$ 的标准正交基 $\vect{v}_{r+1}, \dots, \vect{v}_n$（满足 $\mat{A}\vect{v}_i = \mathbf{0}$），直接相乘验证：
+\begin{align*}
+  \begin{bmatrix} 0 & \mat{A} \\ \mat{A}^\T & 0 \end{bmatrix}
+  \begin{bmatrix} \vect{u}_j \\ \mathbf{0} \end{bmatrix}
+  &= \begin{bmatrix} \mathbf{0} \\ \mat{A}^\T\vect{u}_j \end{bmatrix} = \mathbf{0}, \quad j = r + 1, \dots, m, \tag*{\small （$\vect{u}_j \in \nullsp(\mat{A}^\T)$）}\\
+  \begin{bmatrix} 0 & \mat{A} \\ \mat{A}^\T & 0 \end{bmatrix}
+  \begin{bmatrix} \mathbf{0} \\ \vect{v}_i \end{bmatrix}
+  &= \begin{bmatrix} \mat{A}\vect{v}_i \\ \mathbf{0} \end{bmatrix} = \mathbf{0}, \quad i = r + 1, \dots, n. \tag*{\small （$\vect{v}_i \in \nullsp(\mat{A})$）}
+\end{align*}
+这些向量两两正交且均正交于式 (21) 中的 $2r$ 个特征向量，特征向量总数为 $2r + (m - r) + (n - r) = m + n$，恰好张成 $\mathbf{R}^{m+n}$。
+\end{supderiv}
+
+\subsection*{$\mat{A}\mat{B}$ 和 $\mat{B}\mat{A}$：相同的非零特征值}
+
+若 $\mat{A}$ 是 $m \times n$ 矩阵，$\mat{B}$ 是 $n \times m$ 矩阵，则 $\mat{A}\mat{B}$ 和 $\mat{B}\mat{A}$ 有同样的非零特征值。
+
+从 $\mat{A}\mat{B}\vect{x} = \lambda\vect{x}$，$\lambda \neq 0$ 开始。两边同乘以 $\mat{B}$，得到 $\mat{B}\mat{A}\mat{B}\vect{x} = \lambda\mat{B}\vect{x}$。这就是说，$\mat{B}\vect{x}$ 是 $\mat{B}\mat{A}$ 的属于相同特征值 $\lambda$ 的特征向量，这正是我们想要得到的结果。同时，还需要 $\lambda \neq 0$ 来确保这个特征向量 $\mat{B}\vect{x}$ 不为零。
+
+注意：若 $\mat{B}$ 是方阵且可逆的，则 $\mat{B}^{-1}(\mat{B}\mat{A})\mat{B} = \mat{A}\mat{B}$。这就是说，$\mat{B}\mat{A}$ 相似于 $\mat{A}\mat{B}$：有相同的特征值。但是，第一个证明允许 $\mat{A}$ 是 $m \times n$ 矩阵，$\mat{B}$ 是 $n \times m$ 矩阵。这涵盖了 $\mat{B} = \mat{A}^\T$ 时 SVD 的重要例子。在这种情况下，$\mat{A}^\T\mat{A}$ 与 $\mat{A}\mat{A}^\T$ 都导致 $\mat{A}$ 的奇异值。
+
+若 $m > n$，则 $\mat{A}\mat{B}$ 相比于 $\mat{B}\mat{A}$ 有 $m - n$ 个额外的零特征值。
+
+\begin{supnote}[补充理解：为何要求 $\lambda \neq 0$ 才能确保 $\mat{B}\vect{x}$ 是特征向量]
+反证：若 $\mat{B}\vect{x} = \mathbf{0}$，则 $\lambda\vect{x} = \mat{A}(\mat{B}\vect{x}) = \mathbf{0}$；但特征向量满足 $\vect{x} \neq \mathbf{0}$ 且前提 $\lambda \neq 0$，导致矛盾。故必有 $\mat{B}\vect{x} \neq \mathbf{0}$，它确为 $\mat{B}\mat{A}$ 的特征向量。若 $\lambda = 0$，则可能出现 $\mat{B}\vect{x} = \mathbf{0}$，此时该命题不再适用，两者的零特征值个数恰好相差 $|m - n|$。
+\end{supnote}
+
+\subsection*{子矩阵有较小的奇异值}
+
+通过最大化 $\|\mat{A}\vect{x}\|/\|\vect{x}\|$ 来得到 $\|\mat{A}\| = \sigma_1$ 的做法，使得证明这个有用的结论变得容易。一个子矩阵的范数不能大于整个矩阵的范数：$\sigma_1(\mat{B}) \le \sigma_1(\mat{A})$。
+\begin{equation}
+  \text{\bfseries 若 }\mat{B}\text{\bfseries\ 保留 }\mat{A}\text{\bfseries\ 的 }M\text{\bfseries\ 行（}M \le m\text{\bfseries），}N\text{\bfseries\ 列（}N \le n\text{\bfseries），则 }\|\mat{B}\| \le \|\mat{A}\|
+  \tag{22}
+\end{equation}
+
+\textbf{证明}\quad 考虑向量 $\vect{y}$，其非零项仅位于对应 $\mat{B}$ 中列的 $N$ 个位置。当然，$\|\mat{B}\vect{y}\|/\|\vect{y}\|$ 的最大值 $\le \|\mat{A}\vect{x}\|/\|\vect{x}\|$ 的最大值。
+
+通过观察那些只对应于 $\mat{B}$ 中行的 $M$ 个分量，进一步减小 $\|\mat{B}\vect{y}\|$。因此，去除行与列不会增加范数 $\sigma_1$，且 $\|\mat{B}\| \le \|\mat{A}\|$。
+
+\begin{supderiv}[补充推导：子矩阵奇异值单调性的两步不等式]
+记保留 $\mat{A}$ 对应 $N$ 列的 $m \times N$ 列子矩阵为 $\mat{A}_N$，再从中保留对应 $M$ 行即得 $M \times N$ 子矩阵 $\mat{B}$。对任意非零 $\vect{z} \in \mathbf{R}^N$，在 $\mat{A}$ 其余 $n - N$ 列位置补零构成 $\vect{y} \in \mathbf{R}^n$，则 $\|\vect{y}\| = \|\vect{z}\|$ 且 $\mat{A}\vect{y} = \mat{A}_N\vect{z}$：
+\begin{align*}
+  \|\mat{B}\vect{z}\|^2
+  &= \sum_{i \in I_M} (\mat{A}_N\vect{z})_i^2
+   \le \sum_{i=1}^m (\mat{A}_N\vect{z})_i^2 = \|\mat{A}_N\vect{z}\|^2, \tag*{\small （舍去 $m - M$ 个非负平方项）}\\
+  \frac{\|\mat{B}\vect{z}\|}{\|\vect{z}\|}
+  &\le \frac{\|\mat{A}\vect{y}\|}{\|\vect{y}\|}
+   \le \max_{\vect{x} \neq \mathbf{0}} \frac{\|\mat{A}\vect{x}\|}{\|\vect{x}\|} = \|\mat{A}\|. \tag*{\small （$\mat{A}_N\vect{z} = \mat{A}\vect{y}$ 且 $\|\vect{z}\| = \|\vect{y}\|$）}
+\end{align*}
+对左端关于所有非零 $\vect{z} \in \mathbf{R}^N$ 取最大值，即得 $\|\mat{B}\| \le \|\mat{A}\|$（式 (22)）。
+\end{supderiv}
+
+\subsection*{微分与积分的 SVD}
+
+这可能是 SVD 最清楚的例子。它不是从矩阵开始的（但是讨论会涉及矩阵）。从历史上看，第一个 SVD 不是用于向量而是用于函数，那么 $\mat{A}$ 就不是一个矩阵而是一个算子。一个例子是每个函数的积分算子，另一个例子是（无界的）微分算子 $\mat{D}$：
+\begin{equation}
+  \begin{array}{@{}c@{}}
+    \text{\bfseries 关于函数的算子} \\[2pt]
+    \text{\bfseries 积分和微分}
+  \end{array}
+  \qquad
+  \mat{A}\vect{x}(s) = \int_0^s \vect{x}(t)\,\mathrm{d}t,
+  \qquad
+  \mat{D}\vect{x}(t) = \frac{\mathrm{d}\vect{x}}{\mathrm{d}t}
+  \tag{23}
+\end{equation}
+
+这些算子是线性的（否则微积分会比现在难得多）。根据微积分基本定理，从某种角度来说，算子 $\mat{D}$ 是 $\mat{A}$ 的逆。更确切地说，$\mat{D}$ 是左逆，$\mat{D}\mat{A} = \mat{I}$：积分的导数等于原函数。
+
+% @term: 原译互不独立列→线性相关列
+但是，因为常值函数的导数为零，$\mat{A}\mat{D} \neq \mat{I}$。于是，$\mat{D}$ 有一个零空间，类似于具有线性相关列的矩阵。$\mat{D}$ 是 $\mat{A}$ 的伪逆。对积分算子 $\mat{A}$ 和微分算子 $\mat{D}$，正弦和余弦函数就是 $\vect{u}$ 和 $\vect{v}$：
+
+\begin{keybox}
+\begin{equation}
+  \mat{A}\vect{v} = \sigma\vect{u}\text{ 是 }\mat{A}(\cos kt) = \frac{1}{k}(\sin kt)
+  \qquad
+  \text{则 }\mat{D}(\sin kt) = k(\cos kt)
+  \tag{24}
+\end{equation}
+\end{keybox}
+
+本书采用这些方程式正是因其简单性。现在处理周期函数 $\vect{x}(t + 2\pi) = \vect{x}(t)$。$\mat{A}$ 的输入空间包含像 $\cos t = \cos(-t)$ 这样的偶函数。$\mat{A}$ 的输出（以及 $\mat{D}$ 的输入）是像 $\sin t = -\sin(-t)$ 这样的奇函数。这些输入和输出空间对于一个 $m \times n$ 矩阵就是 $\mathbf{R}^n$ 和 $\mathbf{R}^m$。
+
+SVD 的一个特性是 $\vect{v}$ 彼此之间正交，$\vect{u}$ 之间也是如此。此时，这些奇异向量已经成为很好的函数——余弦函数彼此正交，正弦函数也是如此。它们的内积是等于零的积分：
+\[
+  \vect{v}_k^\T \vect{v}_j = \int_0^{2\pi} (\cos kt)(\cos jt)\,\mathrm{d}t = 0,
+  \qquad
+  \vect{u}_k^\T \vect{u}_j = \int_0^{2\pi} (\sin kt)(\sin jt)\,\mathrm{d}t = 0
+\]
+
+注意，函数 $\vect{x}_1$ 和 $\vect{x}_2$ 的内积是 $\vect{x}_1(t)\vect{x}_2(t)$ 的积分。这将求和形式的点积 $\vect{y} \cdot \vect{z} = \sum y_i z_i$ 复制到函数空间（Hilbert 空间）。实际上，符号 $\int$ 也是由 $\Sigma$ 演变而来（并且积分就是求和的极限）。
+
+\begin{supderiv}[补充推导：积分与微分算子的奇异值与正交性]
+对任意正整数 $k \ge 1$，直接积分与求导即得式 (24)：
+\begin{align*}
+  \mat{A}(\cos kt)(s) &= \int_0^s \cos(kt)\,\mathrm{d}t = \frac{1}{k}\sin(ks), \tag*{\small （$\sin 0 = 0$，得 $\sigma_k(\mat{A}) = 1/k$）}\\
+  \mat{D}(\sin kt) &= \frac{\mathrm{d}}{\mathrm{d}t}\sin(kt) = k\cos(kt). \tag*{\small （得 $\sigma_k(\mat{D}) = k$）}
+\end{align*}
+在函数内积 $\langle f, g \rangle = \int_0^{2\pi} f(t)g(t)\,\mathrm{d}t$ 下，由积化和差 $\cos(kt)\cos(jt) = \frac{1}{2}[\cos((k-j)t) + \cos((k+j)t)]$ 可得：$k \neq j$ 时积分在 $[0, 2\pi]$ 上为零，$k = j$ 时积分等于 $\pi$（$\sin(kt)$ 同理），故将 $\cos(kt)$、$\sin(kt)$ 同除以 $\sqrt{\pi}$ 即得单位奇异函数，缩放比仍为 $1/k$ 与 $k$。积分算子抑制高频（$\sigma_k = 1/k \to 0$），而微分算子放大高频（$\sigma_k = k \to \infty$，属无界算子）。
+\end{supderiv}
+
+\subsection*{有限差分}
+
+导数的离散形式是有限差分。积分的离散形式是求和。在这里选择一个 $4 \times 3$ 矩阵 $\mat{D}$，其对应于后向差分 $f(x) - f(x - \Delta x)$：
+\begin{equation}
+  \mat{D} =
+  \begin{bmatrix}
+     1 &    &    \\
+    -1 &  1 &    \\
+       & -1 &  1 \\
+       &    & -1
+  \end{bmatrix},
+  \qquad
+  \mat{D}^\T =
+  \begin{bmatrix}
+    1 & -1 &    &    \\
+      &  1 & -1 &    \\
+      &    &  1 & -1
+  \end{bmatrix}
+  \tag{25}
+\end{equation}
+
+为了求其奇异值和奇异向量，先计算 $\mat{D}^\T\mat{D}$（$3 \times 3$）与 $\mat{D}\mat{D}^\T$（$4 \times 4$）：
+\begin{equation}
+  \mat{D}^\T\mat{D} =
+  \begin{bmatrix}
+     2 & -1 &  0 \\
+    -1 &  2 & -1 \\
+     0 & -1 &  2
+  \end{bmatrix},
+  \qquad
+  \mat{D}\mat{D}^\T =
+  \begin{bmatrix}
+     1 & -1 &  0 &  0 \\
+    -1 &  2 & -1 &  0 \\
+     0 & -1 &  2 & -1 \\
+     0 &  0 & -1 &  1
+  \end{bmatrix}
+  \tag{26}
+\end{equation}

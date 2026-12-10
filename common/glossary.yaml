@@ -1,0 +1,366 @@
+# 《线性代数与数据学习》学习笔记术语表（v0.1，基建 B0 起草）
+# 优先遵守本表；本表未收的词查 common/glossary_base.yaml（前四套讲义共用底表，只读）。
+# en: 英文；zh: 本项目统一译名；avoid: 不推荐使用的译名；note: 说明（与中译本不一致处均注“中译本作 X”）。
+# 新术语用 python3 common/scripts/board.py glossary-add <片段.yaml> 追加，每条保持单行 flow-style YAML。
+# 跨库关键约定：bias（统计）→ 偏倚，bias（截距项）→ 偏置，“偏差”专留给 deviance；cluster（聚类）→ 类；consistency（估计量）→ 相合性；学者姓氏除马尔可夫、贝叶斯、欧氏、卡方外原则上保留英文。
+# 与 glossary_base.yaml 语境不同处以本表为准：span（线性代数）译“张成（空间）”（平滑带宽仍作“跨度”）；dropout（神经网络）保留 dropout（纵向失访仍作“脱落”）；graph Laplacian 译“图 Laplace 矩阵”（ESL 作“图 Laplacian”）。
+
+terms:
+# ---- 一、向量空间、矩阵运算与基本分解 ----
+- {en: "column vector; row vector", zh: "列向量；行向量", avoid: [], note: "与中译本一致"}
+- {en: "linear combination", zh: "线性组合", avoid: [], note: "与中译本一致"}
+- {en: "linearly independent; independent columns", zh: "线性无关；线性无关列", avoid: ["独立列"], note: "中译本常直译作“独立的”“独立列”；线性代数语境统一作“线性无关”，与概率论的“独立”区分"}
+- {en: "linearly dependent", zh: "线性相关", avoid: [], note: "与中译本一致；区别于统计的 correlated（相关）"}
+- {en: "span (of vectors)", zh: "张成（空间）", avoid: [], note: "线性代数中动词译“张成”，名词译“张成空间”；核平滑中的 span 在 glossary_base 译“跨度”"}
+- {en: "vector space; subspace", zh: "向量空间；子空间", avoid: [], note: "与中译本一致"}
+- {en: "basis; basis vector", zh: "基；基向量", avoid: [], note: "与中译本一致"}
+- {en: "dimension", zh: "维数", avoid: ["维度（指子空间维数时）"], note: "与中译本一致"}
+- {en: "rank; column rank; row rank", zh: "秩；列秩；行秩", avoid: [], note: "与中译本一致"}
+- {en: "full rank; full column rank; full row rank", zh: "满秩；列满秩；行满秩", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "rank-deficient; rank deficiency", zh: "秩亏", avoid: ["缺秩", "降秩（作形容词时）"], note: "与 glossary_base 一致"}
+- {en: "rank-one matrix", zh: "秩一矩阵", avoid: [], note: "中译本亦作“秩为 1 的矩阵”“秩 1 矩阵”，按语境统一作“秩一矩阵”或“秩为 1 的矩阵”"}
+- {en: "four fundamental subspaces", zh: "四个基本子空间", avoid: [], note: "列空间 C(A)、行空间 C(A^T)、零空间 N(A)、左零空间 N(A^T)"}
+- {en: "column space", zh: "列空间", avoid: [], note: "记作 C(A)，与中译本、glossary_base 一致"}
+- {en: "row space", zh: "行空间", avoid: [], note: "记作 C(A^T)，与中译本一致"}
+- {en: "nullspace; null space; kernel (of a matrix)", zh: "零空间", avoid: ["核空间"], note: "记作 N(A)，与中译本、glossary_base 一致"}
+- {en: "left nullspace", zh: "左零空间", avoid: [], note: "记作 N(A^T)，与中译本一致"}
+- {en: "orthogonal complement", zh: "正交补", avoid: [], note: "记作 S^\\perp，与国内通行教材一致"}
+- {en: "inner product; dot product", zh: "内积；点积", avoid: [], note: "与中译本、glossary_base 一致，按原文分别使用"}
+- {en: "outer product", zh: "外积", avoid: [], note: "uv^T 形式的列乘行，与中译本一致"}
+- {en: "transpose; conjugate transpose", zh: "转置；共轭转置", avoid: [], note: "转置统一写 A^\\top，共轭转置写 A^H 或 A^*"}
+- {en: "trace", zh: "迹", avoid: [], note: "记作 \\mathrm{tr}(A)，与中译本、glossary_base 一致"}
+- {en: "determinant", zh: "行列式", avoid: [], note: "记作 \\det(A) 或 |A|，与中译本、glossary_base 一致"}
+- {en: "inverse; invertible; nonsingular; singular", zh: "逆矩阵；可逆；非奇异；奇异", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "elimination; Gaussian elimination", zh: "消元；Gauss 消元法", avoid: ["高斯消元法"], note: "中译本作“消元”“高斯消元法”；人名保留英文"}
+- {en: "pivot; column pivoting", zh: "主元；列选主元", avoid: [], note: "与中译本一致；统计里的 pivotal quantity 另译“枢轴量”"}
+- {en: "row echelon form; reduced row echelon form (RREF)", zh: "行阶梯形；行最简形（RREF）", avoid: [], note: "Strang 记为 R"}
+- {en: "free variable; pivot variable", zh: "自由变量；主元变量", avoid: [], note: "国内通行线代教材"}
+- {en: "back substitution", zh: "回代", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "LU factorization; LU decomposition", zh: "LU 分解", avoid: [], note: "A = LU，与中译本一致"}
+- {en: "lower triangular matrix; upper triangular matrix", zh: "下三角矩阵；上三角矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "permutation matrix", zh: "置换矩阵", avoid: [], note: "与中译本一致"}
+- {en: "elementary matrix", zh: "初等矩阵", avoid: [], note: "国内通行线代教材"}
+- {en: "block matrix; partitioned matrix", zh: "分块矩阵", avoid: [], note: "Ding 配套与国内通行教材"}
+- {en: "block diagonal matrix", zh: "分块对角矩阵", avoid: [], note: "与 glossary_base 一致"}
+- {en: "Schur complement", zh: "Schur 补", avoid: ["舒尔补"], note: "中译本作“舒尔补”；人名保留英文"}
+- {en: "adjugate matrix; cofactor", zh: "伴随矩阵；代数余子式", avoid: [], note: "adjugate 译“伴随矩阵”，区分于 adjoint（共轭转置或伴随算子）；cofactor 译“代数余子式”，minor 译“余子式”"}
+- {en: "Cramer's rule", zh: "Cramer 法则", avoid: ["克拉默法则"], note: "中译本索引作“Cramer 规则”；保留英文人名"}
+- {en: "consistent (linear system); inconsistent", zh: "相容（线性方程组）；不相容", avoid: [], note: "线性方程组有解译“相容”，严禁与估计量性质 consistency（相合性）混淆"}
+- {en: "overdetermined system; underdetermined system", zh: "超定方程组；欠定方程组", avoid: [], note: "与中译本、国内通行教材一致"}
+- {en: "orthogonal; orthogonality; orthogonal subspaces", zh: "正交；正交性；正交子空间", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "orthonormal; orthonormal basis; orthonormal columns", zh: "标准正交；标准正交基；标准正交列", avoid: ["单位正交", "单位正交基", "单位正交列", "规范正交"], note: "中译本全书作“单位正交”“单位正交基”；与 glossary_base 及国内通行线代教材统一为“标准正交”"}
+- {en: "orthogonal matrix", zh: "正交矩阵", avoid: [], note: "与中译本、glossary_base 一致；满足 Q^\\top Q = I"}
+- {en: "unitary matrix; unitarily invariant", zh: "酉矩阵；酉不变", avoid: [], note: "与中译本一致"}
+- {en: "Gram–Schmidt orthogonalization; Gram–Schmidt procedure", zh: "Gram–Schmidt 正交化；Gram–Schmidt 过程", avoid: ["格拉姆-施密特"], note: "中译本混用“Gram-Schmidt”与“格拉姆-施密特”；与 glossary_base 一致保留英文人名"}
+- {en: "QR factorization; QR decomposition", zh: "QR 分解", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "Householder reflection; Householder transformation", zh: "Householder 反射；Householder 变换", avoid: ["豪斯霍尔德"], note: "中译本作“豪斯霍尔德”；人名保留英文"}
+- {en: "Givens rotation", zh: "Givens 旋转", avoid: ["吉文斯旋转"], note: "中译本已保留英文“Givens 旋转”"}
+
+# ---- 二、特征值、正定性、奇异值分解与范数 ----
+- {en: "eigenvalue; eigenvector; eigenspace", zh: "特征值；特征向量；特征空间", avoid: ["本征值", "本征向量"], note: "与中译本、glossary_base 一致；eigenspace 与 feature space 同译“特征空间”，按上下文区分"}
+- {en: "characteristic polynomial; characteristic equation", zh: "特征多项式；特征方程", avoid: [], note: "与国内通行线代教材一致"}
+- {en: "secular equation", zh: "长期方程", avoid: [], note: "中译本索引作“特征方程”，易与 characteristic equation 混淆，统一作“长期方程”"}
+- {en: "algebraic multiplicity; geometric multiplicity", zh: "代数重数；几何重数", avoid: [], note: "国内通行线代教材"}
+- {en: "diagonalization; diagonalizable; nondiagonalizable", zh: "对角化；可对角化；不可对角化", avoid: [], note: "与中译本一致"}
+- {en: "similar matrix; similarity transformation", zh: "相似矩阵；相似变换", avoid: [], note: "与中译本一致"}
+- {en: "congruent matrix; congruence", zh: "合同矩阵；合同", avoid: [], note: "与中译本一致"}
+- {en: "Sylvester's law of inertia", zh: "Sylvester 惯性定律", avoid: ["西尔维斯特"], note: "中译本作“惯性定律”；带人名时保留英文"}
+- {en: "spectral theorem; spectral decomposition; eigen decomposition", zh: "谱定理；谱分解；特征分解", avoid: [], note: "S = Q\\Lambda Q^\\top；与中译本、glossary_base 一致"}
+- {en: "symmetric matrix; antisymmetric (skew-symmetric) matrix", zh: "对称矩阵；反对称矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "Hermitian matrix", zh: "Hermite 矩阵", avoid: ["厄米特矩阵", "埃尔米特矩阵"], note: "中译本作“厄米特矩阵”；人名保留英文（亦作 Hermitian 矩阵）"}
+- {en: "normal matrix", zh: "正规矩阵", avoid: ["规范矩阵"], note: "中译本索引作“规范矩阵”；按国内通行线代教材统一作“正规矩阵”"}
+- {en: "positive definite", zh: "正定", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "positive semidefinite", zh: "半正定", avoid: ["正半定"], note: "与中译本、glossary_base 一致"}
+- {en: "negative definite; negative semidefinite; indefinite matrix", zh: "负定；半负定；不定矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "principal minor; leading principal minor", zh: "主子式；顺序主子式", avoid: [], note: "国内通行线代教材"}
+- {en: "quadratic form", zh: "二次型", avoid: [], note: "x^\\top S x，与中译本、glossary_base 一致"}
+- {en: "principal axis; principal axis theorem", zh: "主轴；主轴定理", avoid: [], note: "与中译本一致"}
+- {en: "Cholesky decomposition; Cholesky factorization", zh: "Cholesky 分解；Cholesky 因子分解", avoid: ["乔莱斯基", "楚列斯基"], note: "与 glossary_base 一致，人名保留英文"}
+- {en: "square root matrix; matrix square root", zh: "平方根矩阵；矩阵的平方根", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "singular value decomposition (SVD); singular value", zh: "奇异值分解（SVD）；奇异值", avoid: [], note: "A = U\\Sigma V^\\top，与中译本、glossary_base 一致"}
+- {en: "left singular vector; right singular vector", zh: "左奇异向量；右奇异向量", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "reduced SVD; thin SVD; compact SVD", zh: "紧奇异值分解；精简 SVD", avoid: [], note: "A = U_r \\Sigma_r V_r^\\top"}
+- {en: "polar decomposition", zh: "极分解", avoid: [], note: "A = QS，与中译本一致"}
+- {en: "Eckart–Young theorem", zh: "Eckart–Young 定理", avoid: ["埃卡特-杨"], note: "中译本已保留英文“Eckart-Young”"}
+- {en: "low-rank approximation; best low-rank approximation", zh: "低秩逼近；最佳低秩逼近", avoid: [], note: "中译本亦作“低秩近似”；逼近与近似可按上下文兼容，标题统一用“低秩逼近”"}
+- {en: "principal component analysis (PCA); principal component", zh: "主成分分析（PCA）；主成分", avoid: ["主分量"], note: "与中译本、glossary_base 一致"}
+- {en: "scree plot", zh: "碎石图", avoid: [], note: "与中译本一致"}
+- {en: "Rayleigh quotient", zh: "Rayleigh 商", avoid: ["雷利商", "瑞利商"], note: "中译本与 glossary_base 均保留英文“Rayleigh 商”"}
+- {en: "generalized eigenvalue problem; generalized eigenvalue", zh: "广义特征值问题；广义特征值", avoid: [], note: "Sx = \\lambda Mx，与中译本、glossary_base 一致"}
+- {en: "Courant–Fischer min-max theorem", zh: "Courant–Fischer 极小极大定理", avoid: [], note: "中译本已保留英文“Courant-Fischer”"}
+- {en: "interlacing (eigenvalues)", zh: "特征值交错", avoid: [], note: "与中译本一致"}
+- {en: "vector norm; matrix norm", zh: "向量范数；矩阵范数", avoid: [], note: "与中译本一致"}
+- {en: "Euclidean norm; Euclidean distance; Euclidean space", zh: "欧氏范数；欧氏距离；欧氏空间", avoid: ["欧几里得范数", "欧几里得距离", "欧几里得空间"], note: "中译本混用“欧几里得”与“欧氏”；与 glossary_base 统一作“欧氏”"}
+- {en: "Frobenius norm", zh: "Frobenius 范数", avoid: ["弗罗贝尼乌斯范数"], note: "中译本与 glossary_base 均保留英文“Frobenius 范数”"}
+- {en: "spectral norm; operator norm", zh: "谱范数；算子范数", avoid: [], note: "与中译本一致"}
+- {en: "nuclear norm; trace norm", zh: "核范数；迹范数", avoid: [], note: "与中译本一致"}
+- {en: "medical norm", zh: "医疗范数", avoid: [], note: "Strang 原书 1.11 节专有用语，指矩阵最大元素模 max|a_{ij}|，中译本作“医疗范数”"}
+- {en: "dual norm", zh: "对偶范数", avoid: [], note: "与中译本一致"}
+- {en: "spectral radius", zh: "谱半径", avoid: [], note: "与中译本一致"}
+- {en: "Cauchy–Schwarz inequality", zh: "Cauchy–Schwarz 不等式", avoid: ["柯西-施瓦茨不等式"], note: "中译本索引作“Cauchy-Schwarz”，正文偶作“施瓦茨”；统一保留英文人名"}
+- {en: "Hölder's inequality; triangle inequality", zh: "Hölder 不等式；三角不等式", avoid: ["赫尔德不等式"], note: "中译本作“Holder 不等式”“三角不等式”；保留原拼写"}
+- {en: "Hilbert space; Banach space", zh: "Hilbert 空间；Banach 空间", avoid: ["希尔伯特空间", "巴拿赫空间"], note: "中译本已保留英文"}
+- {en: "non-negative matrix factorization (NMF)", zh: "非负矩阵分解（NMF）", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "tensor; tensor rank; CP decomposition; Tucker decomposition", zh: "张量；张量的秩；CP 分解；Tucker 分解", avoid: [], note: "与中译本一致"}
+
+# ---- 三、最小二乘、投影、回归与线性模型（含 Ding 配套核心） ----
+- {en: "least squares; ordinary least squares (OLS)", zh: "最小二乘；普通最小二乘法（OLS）", avoid: ["最小平方"], note: "与中译本、glossary_base 一致"}
+- {en: "normal equations", zh: "正规方程", avoid: ["法方程"], note: "A^\\top A\\hat x = A^\\top b 或 X^\\top X\\hat\\beta = X^\\top Y，与中译本、glossary_base 一致"}
+- {en: "orthogonal projection; projection matrix", zh: "正交投影；投影矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "hat matrix", zh: "帽子矩阵", avoid: ["帽矩阵"], note: "H = X(X^\\top X)^{-1}X^\\top，与 glossary_base 一致"}
+- {en: "idempotent matrix", zh: "幂等矩阵", avoid: [], note: "P^2 = P，与 glossary_base 一致"}
+- {en: "pseudoinverse; Moore–Penrose pseudoinverse", zh: "伪逆；Moore–Penrose 伪逆", avoid: [], note: "A^+ = V\\Sigma^+ U^\\top，与中译本一致；区分于一般广义逆（generalized inverse）"}
+- {en: "generalized inverse", zh: "广义逆", avoid: [], note: "满足 AGA = A，与 glossary_base 一致"}
+- {en: "minimum-norm solution", zh: "最小范数解", avoid: [], note: "与中译本一致"}
+- {en: "weighted least squares (WLS)", zh: "加权最小二乘（WLS）", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "generalized least squares (GLS); feasible GLS (FGLS)", zh: "广义最小二乘（GLS）；可行广义最小二乘（FGLS）", avoid: [], note: "与 glossary_base 一致"}
+- {en: "recursive least squares; Kalman filter", zh: "递推最小二乘；Kalman 滤波", avoid: ["卡尔曼滤波"], note: "中译本作“递归最小二乘法”“卡尔曼滤波器”；按国内控制与统计习惯作“递推最小二乘”“Kalman 滤波”"}
+- {en: "ridge regression; Tikhonov regularization", zh: "岭回归；Tikhonov 正则化", avoid: ["岭回归法"], note: "中译本常作“岭回归法”；与 glossary_base 统一作“岭回归”"}
+- {en: "lasso", zh: "lasso", avoid: ["套索", "LASSO"], note: "中译本作大写“LASSO”；与 glossary_base 统一为小写“lasso”"}
+- {en: "elastic net", zh: "弹性网", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "regularization; penalty term; regularization parameter", zh: "正则化；惩罚项；正则化参数", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "design matrix; covariate matrix", zh: "设计矩阵；协变量矩阵", avoid: [], note: "Ding 记为 X（n×p），与 glossary_base 一致"}
+- {en: "multiple linear regression; multivariate linear regression", zh: "多重线性回归；多元线性回归", avoid: [], note: "glossary_base 约定：多自变量单因变量称“多重线性回归”，多因变量向量称“多元线性回归”"}
+- {en: "fitted value; residual; residual sum of squares (RSS)", zh: "拟合值；残差；残差平方和（RSS）", avoid: [], note: "与 glossary_base 一致"}
+- {en: "centering matrix", zh: "中心化矩阵", avoid: [], note: "I_n - n^{-1} 1_n 1_n^\\top"}
+- {en: "Gram matrix", zh: "Gram 矩阵", avoid: ["格拉姆矩阵"], note: "与 glossary_base 一致"}
+- {en: "collinearity; multicollinearity", zh: "共线性；多重共线性", avoid: [], note: "与 glossary_base 一致"}
+- {en: "variance inflation factor (VIF)", zh: "方差膨胀因子（VIF）", avoid: [], note: "与 glossary_base 一致"}
+- {en: "Gauss–Markov model; Gauss–Markov theorem", zh: "Gauss–Markov 模型；Gauss–Markov 定理", avoid: ["高斯-马尔可夫"], note: "与 glossary_base 一致，人名保留英文"}
+- {en: "best linear unbiased estimator (BLUE)", zh: "最佳线性无偏估计量（BLUE）", avoid: ["最优线性无偏估计"], note: "中译本索引作“最佳线性无偏估计定理”；与 glossary_base 的 BLUP（最佳线性无偏预测子）一致"}
+- {en: "Loewner order; positive semidefinite ordering", zh: "Loewner 序；半正定序", avoid: [], note: "A \\succeq B 表示 A - B 半正定"}
+- {en: "homoscedasticity (homoskedasticity); heteroscedasticity (heteroskedasticity)", zh: "同方差性；异方差性", avoid: [], note: "与 glossary_base 一致"}
+- {en: "spherical error", zh: "球形误差", avoid: [], note: "\\mathrm{Cov}(\\varepsilon) = \\sigma^2 I_n"}
+- {en: "Cochran's theorem", zh: "Cochran 定理", avoid: ["科克伦定理"], note: "与 glossary_base 一致"}
+- {en: "estimable function", zh: "可估函数", avoid: [], note: "线性模型秩亏时的可估线性组合 c^\\top \\beta"}
+- {en: "pivotal quantity", zh: "枢轴量", avoid: [], note: "与 glossary_base 一致"}
+- {en: "Frisch–Waugh–Lovell (FWL) theorem", zh: "Frisch–Waugh–Lovell（FWL）定理", avoid: [], note: "与因果推断术语表一致"}
+- {en: "partial regression; partialling-out; residualization", zh: "偏回归；剔除协变量影响；残差化", avoid: ["部分去除", "局部剔除"], note: "与因果推断术语表一致"}
+- {en: "omitted variable bias (OVB)", zh: "遗漏变量偏倚（OVB）", avoid: ["遗漏变量偏差"], note: "与因果推断术语表一致"}
+- {en: "Sherman–Morrison–Woodbury formula; matrix inversion lemma", zh: "Sherman–Morrison–Woodbury 公式；矩阵求逆引理", avoid: [], note: "中译本作“矩阵求逆引理”；人名保留英文"}
+- {en: "leverage; leverage score", zh: "杠杆值", avoid: [], note: "h_{ii}，与 glossary_base 一致"}
+- {en: "leave-one-out formula; deleted residual; PRESS residual", zh: "留一公式；删除残差；PRESS 残差", avoid: [], note: "Ding 第 11 章核心公式"}
+- {en: "standardized residual; studentized residual", zh: "标准化残差；学生化残差", avoid: [], note: "与 glossary_base 一致"}
+- {en: "outlier; influential observation; Cook's distance", zh: "离群值；强影响观测；Cook 距离", avoid: ["异常值"], note: "与 glossary_base 一致"}
+- {en: "Eicker–Huber–White (EHW) standard error; sandwich variance estimator", zh: "Eicker–Huber–White（EHW）标准误；三明治方差估计量", avoid: [], note: "亦称异方差稳健标准误，与 glossary_base 一致"}
+- {en: "linear discriminant analysis (LDA); canonical correlation analysis (CCA)", zh: "线性判别分析（LDA）；典型相关分析（CCA）", avoid: ["典则相关"], note: "与 glossary_base 一致"}
+
+# ---- 四、数值线性代数、特殊矩阵与图聚类 ----
+- {en: "condition number; ill-conditioned; well-conditioned", zh: "条件数；病态（的）；良态（的）", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "numerical stability; backward stability", zh: "数值稳定性；向后稳定性", avoid: [], note: "数值线性代数通行译名"}
+- {en: "floating point operations (flops); roundoff error", zh: "浮点运算（flops）；舍入误差", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "preconditioner; preconditioning", zh: "预条件子；预条件化", avoid: ["预处理器"], note: "中译本索引作“预处理器”；与 glossary_base（预条件化）及数值线代教材统一"}
+- {en: "power method; inverse iteration", zh: "幂法；反幂法", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "QR algorithm", zh: "QR 算法", avoid: [], note: "求特征值的迭代算法，区别于 QR 分解"}
+- {en: "Krylov subspace; Arnoldi iteration; Lanczos algorithm", zh: "Krylov 子空间；Arnoldi 迭代；Lanczos 算法", avoid: [], note: "人名保留英文"}
+- {en: "conjugate gradient method", zh: "共轭梯度法", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "compressed sensing; sparse recovery", zh: "压缩感知；稀疏恢复", avoid: ["压缩传感"], note: "中译本作“压缩传感”；与 glossary_base 及国内通行译名统一作“压缩感知”"}
+- {en: "restricted isometry property (RIP)", zh: "受限等距性质（RIP）", avoid: [], note: "中译本作“受限制的等距性质”"}
+- {en: "matrix completion", zh: "矩阵补全", avoid: [], note: "与中译本一致"}
+- {en: "sparse; sparsity; support set", zh: "稀疏；稀疏性；支撑集", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "Kronecker product; Kronecker sum", zh: "Kronecker 积；Kronecker 和", avoid: ["克罗内克积", "克罗内克和"], note: "中译本作“克罗内克积”“克罗内克和”；人名保留英文"}
+- {en: "vectorization (vec operator)", zh: "向量化（vec 算子）", avoid: [], note: "与中译本一致"}
+- {en: "Hadamard product; elementwise product", zh: "Hadamard 积；逐元素乘积", avoid: ["哈达玛积"], note: "中译本作“哈达玛”；人名保留英文"}
+- {en: "Fourier matrix; discrete Fourier transform (DFT); fast Fourier transform (FFT)", zh: "Fourier 矩阵；离散 Fourier 变换（DFT）；快速 Fourier 变换（FFT）", avoid: ["傅里叶变换", "傅里叶矩阵"], note: "中译本作“傅里叶矩阵/变换”；与 glossary_base 统一保留英文人名"}
+- {en: "circulant matrix; Toeplitz matrix; shift matrix", zh: "循环矩阵；Toeplitz 矩阵；移位矩阵", avoid: ["托普利茨矩阵"], note: "与中译本、glossary_base 一致"}
+- {en: "banded matrix; tridiagonal matrix", zh: "带状矩阵；三对角矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "companion matrix", zh: "友矩阵", avoid: ["伴侣矩阵"], note: "中译本索引作“伴侣矩阵”；国内通行线代教材作“友矩阵”"}
+- {en: "incidence matrix; adjacency matrix; degree matrix", zh: "关联矩阵；邻接矩阵；度矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "graph Laplacian; Laplacian matrix; normalized graph Laplacian", zh: "图 Laplace 矩阵；Laplace 矩阵；归一化图 Laplace 矩阵", avoid: ["图拉普拉斯算子", "拉普拉斯矩阵", "归一化的拉普拉斯算子"], note: "中译本作“图拉普拉斯算子”“拉普拉斯矩阵”，ESL glossary_base 作“图 Laplacian”；本书按规划统一作“图 Laplace 矩阵”"}
+- {en: "Kirchhoff's law", zh: "Kirchhoff 定律", avoid: ["基尔霍夫定律"], note: "中译本作“基尔霍夫定律”；人名保留英文"}
+- {en: "Fiedler vector", zh: "Fiedler 向量", avoid: [], note: "图 Laplace 矩阵第二小特征值对应的特征向量，与中译本一致"}
+- {en: "spectral clustering; k-means clustering", zh: "谱聚类；k 均值聚类", avoid: ["k-均值"], note: "Strang 用小写 k，ESL glossary_base 用大写 K 均值聚类；本书照 Strang 写 k 均值聚类"}
+- {en: "cluster (in clustering); centroid", zh: "类；质心", avoid: ["群簇", "集簇", "团簇"], note: "中译本 4.7 节等处作“群簇”“集簇”“团簇”；与 glossary_base 统一：聚类译“类”，聚集数据译“群”，不用“簇”"}
+- {en: "minimum cut; normalized cut; ratio cut", zh: "最小割；归一化割；比率割", avoid: ["最小切割"], note: "中译本索引作“最小切割”；图论与谱聚类通行作“割”"}
+- {en: "orthogonal Procrustes problem", zh: "正交 Procrustes 问题", avoid: ["普鲁斯特", "正交的普鲁斯特问题"], note: "中译本 4.9 节误译作“正交的普鲁斯特问题”（混同法国作家 Proust）；按 glossary_base 改正为 Procrustes"}
+- {en: "distance matrix; multidimensional scaling (MDS); classical MDS", zh: "距离矩阵；多维缩放（MDS）；经典多维缩放", avoid: ["经典标度"], note: "与 glossary_base 一致；经典多元统计亦称“多维标度”，首次出现可括注"}
+- {en: "double centering", zh: "双重中心化", avoid: [], note: "与 glossary_base 一致"}
+
+# ---- 五、概率、多元分布与渐近推断 ----
+- {en: "random variable; random vector", zh: "随机变量；随机向量", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "expected value; expectation; mean vector", zh: "期望值；期望；均值向量", avoid: [], note: "期望算子统一写 \\E"}
+- {en: "variance; standard deviation", zh: "方差；标准差", avoid: ["标准偏差"], note: "中译本第 5 章个别处作“标准偏差”；与 glossary_base 统一作“标准差”，“偏差”留给 deviance"}
+- {en: "covariance; covariance matrix; sample covariance matrix", zh: "协方差；协方差矩阵；样本协方差矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "correlation coefficient; correlation matrix", zh: "相关系数；相关矩阵", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "precision matrix", zh: "精度矩阵", avoid: [], note: "协方差矩阵的逆 \\Sigma^{-1}"}
+- {en: "joint probability; marginal distribution; conditional distribution", zh: "联合概率；边际分布；条件分布", avoid: ["边缘分布"], note: "与 glossary_base 一致"}
+- {en: "Gaussian distribution; normal distribution; multivariate normal distribution", zh: "正态（Gaussian）分布；正态分布；多元正态分布", avoid: ["高斯分布", "多元高斯分布"], note: "中译本 5.5 节等处作“高斯分布”“多元高斯分布”；与 glossary_base 统一作“正态分布”或保留英文“Gaussian”"}
+- {en: "Bernoulli distribution; Poisson distribution; chi-squared distribution", zh: "Bernoulli 分布；Poisson 分布；卡方分布", avoid: ["伯努利分布", "泊松分布", "Chi-平方"], note: "中译本作“伯努利”“泊松”“Chi-平方”；与 glossary_base 统一"}
+- {en: "moment; central moment; cumulant; moment generating function", zh: "矩；中心矩；累积量；矩母函数", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "skewness; kurtosis", zh: "偏态；峰度", avoid: [], note: "中译本索引作“偏度”；与 glossary_base 暂保持“偏态”，统计三阶矩处可随文注明"}
+- {en: "Markov's inequality; Chebyshev's inequality; Chernoff bound; Jensen's inequality", zh: "马尔可夫不等式；Chebyshev 不等式；Chernoff 界；Jensen 不等式", avoid: ["切比雪夫不等式", "切尔诺夫不等式", "琴生不等式"], note: "中译本作“切比雪夫”“切尔诺夫”；本库马尔可夫已汉化，其余人名保留英文"}
+- {en: "Markov chain; Markov matrix; transition matrix; stationary distribution; steady state", zh: "马尔可夫链；马尔可夫矩阵；转移矩阵；平稳分布；稳态", avoid: ["马尔科夫链"], note: "与中译本、glossary_base 一致"}
+- {en: "Perron–Frobenius theorem", zh: "Perron–Frobenius 定理", avoid: [], note: "正矩阵主特征值定理，人名保留英文"}
+- {en: "whitening; decorrelation", zh: "白化；去相关", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "Mahalanobis distance", zh: "Mahalanobis 距离", avoid: ["马氏距离"], note: "与 glossary_base 一致，人名保留英文"}
+- {en: "bias; unbiased; bias–variance trade-off", zh: "偏倚；无偏；偏倚–方差权衡", avoid: ["偏差-方差", "模型偏差", "估计偏差"], note: "中译本统计语境作“偏差”“偏差-方差”；本库铁律：统计 bias 译“偏倚”，“偏差”专指 deviance"}
+- {en: "consistency (of an estimator); consistent estimator", zh: "相合性；相合估计量", avoid: ["一致估计量", "渐近一致"], note: "与 glossary_base 一致，严禁与线性方程组相容性或因果一致性混淆"}
+- {en: "convergence in probability; convergence in distribution; almost sure convergence", zh: "依概率收敛；依分布收敛；几乎必然收敛", avoid: [], note: "Ding 附录 C 渐近推断核心术语"}
+- {en: "law of large numbers (LLN); central limit theorem (CLT)", zh: "大数定律；中心极限定理", avoid: ["大数定理"], note: "中译本索引作“大数定理”，前言作“大数定律”；统一作“大数定律”"}
+- {en: "Slutsky's theorem; continuous mapping theorem", zh: "Slutsky 定理；连续映射定理", avoid: [], note: "Ding 附录 C"}
+- {en: "delta method", zh: "delta 法", avoid: ["德尔塔法"], note: "Ding 附录 C，小写 delta"}
+- {en: "maximum likelihood estimation (MLE); score function; score equation", zh: "极大似然估计（MLE）；得分函数；得分方程", avoid: ["最大似然", "最大似然估计", "记分方程"], note: "中译本作“最大似然”；与 glossary_base 统一作“极大似然”"}
+- {en: "Fisher information matrix; observed information matrix", zh: "Fisher 信息矩阵；观测信息矩阵", avoid: ["费希尔信息"], note: "与 glossary_base 一致"}
+- {en: "M-estimation; M-estimator; estimating equation; influence function", zh: "M 估计；M 估计量；估计方程；影响函数", avoid: [], note: "Ding 附录 D"}
+- {en: "importance sampling; random sampling", zh: "重要性抽样；随机抽样", avoid: ["重要性采样", "随机采样"], note: "中译本作“重要性采样”“随机采样”；统计与随机化算法语境与 glossary_base 统一作“抽样”（信号处理按时采样仍作“采样”）"}
+
+# ---- 六、优化、矩阵微积分与深度学习 ----
+- {en: "optimization; objective function; cost function; loss function", zh: "优化；目标函数；代价函数；损失函数", avoid: [], note: "中译本常作“最优化”“成本函数”；按语境兼容，公式与统计语境优先“优化”“损失函数”"}
+- {en: "convex set; convex function; strictly convex; strongly convex", zh: "凸集；凸函数；严格凸；强凸", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "convex hull; convex combination; convex optimization", zh: "凸包；凸组合；凸优化", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "gradient; directional derivative; partial derivative", zh: "梯度；方向导数；偏导数", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "Jacobian matrix", zh: "Jacobian 矩阵", avoid: ["雅可比矩阵"], note: "中译本作“雅可比矩阵”；人名保留英文"}
+- {en: "Hessian matrix", zh: "Hessian 矩阵", avoid: ["海森矩阵", "黑塞矩阵"], note: "中译本作“海森矩阵”；与 glossary_base 一致保留英文"}
+- {en: "matrix calculus; numerator layout; denominator layout", zh: "矩阵微积分；分子布局；分母布局", avoid: [], note: "P01 下半与 Ding 附录 A.2 核心术语"}
+- {en: "Taylor series; Taylor expansion", zh: "Taylor 级数；Taylor 展开", avoid: ["泰勒级数", "泰勒展开"], note: "中译本作“泰勒级数”；与 glossary_base 一致保留英文"}
+- {en: "stationary point; critical point; saddle point", zh: "驻点；临界点；鞍点", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "global minimum; local minimum", zh: "全局最小值；局部极小值", avoid: [], note: "与 glossary_base 一致"}
+- {en: "Newton's method; Newton–Raphson method; quasi-Newton method; BFGS", zh: "Newton 法；Newton–Raphson 法；拟 Newton 法；BFGS", avoid: ["牛顿法", "拟牛顿法", "牛顿-拉弗森法"], note: "中译本作“牛顿法”“拟牛顿法”；与 glossary_base 及规划统一保留英文人名"}
+- {en: "Lagrange multiplier; Lagrangian; augmented Lagrangian", zh: "Lagrange 乘子；Lagrange 函数；增广 Lagrange 函数", avoid: ["拉格朗日乘子", "拉格朗日函数", "增广拉格朗日函数"], note: "中译本作“拉格朗日乘子/函数”；与 glossary_base 统一保留英文人名"}
+- {en: "Karush–Kuhn–Tucker (KKT) conditions; KKT matrix", zh: "Karush–Kuhn–Tucker（KKT）条件；KKT 矩阵", avoid: [], note: "与 glossary_base 一致"}
+- {en: "primal problem; dual problem; duality; weak duality; strong duality", zh: "原问题；对偶问题；对偶性；弱对偶；强对偶", avoid: ["原始问题"], note: "中译本索引作“原始问题”；与 glossary_base 统一作“原问题”"}
+- {en: "linear programming; quadratic programming; semidefinite programming (SDP)", zh: "线性规划；二次规划；半正定规划（SDP）", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "gradient descent; steepest descent", zh: "梯度下降；最速下降", avoid: ["最陡下降"], note: "中译本作“最陡下降”；与 glossary_base 及国内最优化教材统一作“最速下降”"}
+- {en: "step size; learning rate; line search; backtracking line search", zh: "步长；学习率；线搜索；回溯线搜索", avoid: ["学习速率", "直线搜索"], note: "中译本作“学习速率”“直线搜索”；与 glossary_base 统一作“学习率”“线搜索”"}
+- {en: "momentum; heavy ball method; Nesterov acceleration", zh: "动量；重球法；Nesterov 加速", avoid: [], note: "与中译本一致，人名保留英文"}
+- {en: "subgradient; proximal operator; proximal gradient method", zh: "次梯度；近端算子；近端梯度法", avoid: ["亚梯度"], note: "与中译本、glossary_base 一致"}
+- {en: "soft thresholding; soft-thresholding operator; shrinkage", zh: "软阈值；软阈值算子；收缩", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "alternating direction method of multipliers (ADMM); splitting algorithm", zh: "交替方向乘子法（ADMM）；拆分算法", avoid: [], note: "与中译本一致"}
+- {en: "stochastic gradient descent (SGD); mini-batch; epoch", zh: "随机梯度下降（SGD）；小批量；轮次", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "Adam", zh: "Adam", avoid: ["ADAM"], note: "中译本作全大写“ADAM”；按算法通行拼写与深度学习索引作“Adam”"}
+- {en: "linear convergence; quadratic convergence", zh: "线性收敛；二次收敛", avoid: [], note: "与中译本一致"}
+- {en: "greedy algorithm", zh: "贪心算法", avoid: ["贪婪算法"], note: "中译本索引作“贪婪算法”；与 glossary_base 统一作“贪心算法”"}
+- {en: "neural network; deep neural network; feedforward neural network", zh: "神经网络；深度神经网络；前馈神经网络", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "hidden layer; hidden unit; fully connected layer", zh: "隐藏层；隐藏单元；全连接层", avoid: ["隐单元"], note: "与中译本、glossary_base 一致"}
+- {en: "bias (intercept / offset in affine map or neural net); bias vector", zh: "偏置；偏置向量", avoid: ["偏差向量"], note: "中译本前言作“偏差向量”、第 7 章作“偏置向量”；与 glossary_base 统一作“偏置”“偏置向量”"}
+- {en: "affine function; piecewise linear", zh: "仿射函数；分段线性", avoid: [], note: "与中译本、glossary_base 一致"}
+- {en: "activation function; ReLU (rectified linear unit)", zh: "激活函数；ReLU（修正线性单元）", avoid: [], note: "中译本索引作“整流线性单元”；正文通常直接写 ReLU"}
+- {en: "logistic function; logistic regression; logistic curve; sigmoid function", zh: "logistic 函数；logistic 回归；logistic 曲线；sigmoid 函数", avoid: ["逻辑回归", "逻辑函数", "逻辑曲线"], note: "中译本作“逻辑函数”“逻辑回归”“逻辑曲线”；与 glossary_base 统一保留英文 logistic"}
+- {en: "softmax; cross-entropy loss; hinge loss", zh: "softmax；交叉熵损失；合页损失", avoid: ["铰链损失", "佼链损失"], note: "中译本索引作“铰链损失”；与 glossary_base 统一作“合页损失”"}
+- {en: "perceptron", zh: "感知机", avoid: ["感知器"], note: "中译本索引作“感知器”；与 glossary_base 统一作“感知机”"}
+- {en: "feature; feature space", zh: "特征；特征空间", avoid: ["表征空间"], note: "中译本多处把 feature 译作“表征”、feature space 译作“表征空间”；与 glossary_base 统一作“特征”“特征空间”（representation 才译“表征”）"}
+- {en: "backpropagation; automatic differentiation; computational graph", zh: "反向传播；自动微分；计算图", avoid: ["自动求导"], note: "中译本作“自动求导”；与 DeepLearning 索引统一作“自动微分”"}
+- {en: "batch normalization", zh: "批量归一化", avoid: ["批归一化"], note: "中译本作“批归一化”；与 DeepLearning 索引统一作“批量归一化”"}
+- {en: "dropout (neural network)", zh: "dropout", avoid: ["丢弃法", "随机丢弃"], note: "中译本作“丢弃法”“随机丢弃”；神经网络语境与 DeepLearning 索引统一保留英文小写 dropout（首次可括注“随机失活”）；纵向数据失访脱落仍译“脱落”"}
+- {en: "early stopping; weight decay; hyperparameter", zh: "早停；权重衰减；超参数", avoid: ["提早停止"], note: "中译本 6.5 节作“提早停止”；与 glossary_base 统一作“早停”"}
+- {en: "overfitting; underfitting; generalization", zh: "过拟合；欠拟合；泛化", avoid: ["过度拟合"], note: "与中译本、glossary_base 一致"}
+- {en: "degree (of a polynomial)", zh: "次数（多项式）", avoid: [], note: "中译本 6.5 节作“60 阶的多项式”；与 glossary_base 统一：degree 译“次数”，order 译“阶”"}
+- {en: "reinforcement learning", zh: "强化学习", avoid: ["增强学习"], note: "中译本索引作“增强学习”；与 DeepLearning 索引统一作“强化学习”"}
+- {en: "iteratively reweighted least squares (IRLS)", zh: "迭代加权最小二乘（IRLS）", avoid: ["迭代重加权最小二乘"], note: "与 glossary_base 一致"}
+- {en: "energy test (for positive definiteness)", zh: "能量判别法", avoid: ["能量测试"], note: "x^T S x > 0 判别正定；中译本 1.7 节作“能量判别法”，5.4 节作“能量测试”，统一作“能量判别法”"}
+- {en: "unit (in regression / experiment)", zh: "个体", avoid: [], note: "核心篇录入时新增"}
+- {en: "first-order condition", zh: "一阶条件", avoid: [], note: "核心篇录入时新增"}
+- {en: "non-degenerate (matrix)", zh: "非退化（矩阵）", avoid: [], note: "核心篇录入时新增"}
+- {en: "empirical analogue", zh: "经验对应量", avoid: [], note: "核心篇录入时新增"}
+- {en: "regressor", zh: "回归变量", avoid: [], note: "核心篇录入时新增"}
+- {en: "partitioned regression", zh: "分块回归", avoid: [], note: "核心篇录入时新增"}
+- {en: "confidence region", zh: "置信域", avoid: [], note: "核心篇录入时新增"}
+- {en: "long regression; short regression", zh: "长回归；短回归", avoid: [], note: "核心篇录入时新增"}
+- {en: "predicted residual", zh: "预测残差", avoid: [], note: "核心篇录入时新增"}
+- {en: "Gauss updating formula", zh: "Gauss 更新公式", avoid: [], note: "核心篇录入时新增"}
+- {en: "pseudo-value", zh: "伪值", avoid: [], note: "核心篇录入时新增"}
+- {en: "law of total expectation", zh: "全期望定律", avoid: [], note: "核心篇录入时新增"}
+- {en: "law of total variance", zh: "全方差定律", avoid: [], note: "核心篇录入时新增"}
+- {en: "mutually independent", zh: "相互独立", avoid: [], note: "核心篇录入时新增"}
+- {en: "random matrix", zh: "随机矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "law of total covariance", zh: "全协方差定律", avoid: [], note: "核心篇录入时新增"}
+- {en: "characteristic function", zh: "特征函数", avoid: [], note: "核心篇录入时新增"}
+- {en: "Lévy–Cramér theorem", zh: "Lévy–Cramér 定理", avoid: [], note: "核心篇录入时新增"}
+- {en: "Gaussian graphical model", zh: "Gaussian 图模型", avoid: [], note: "核心篇录入时新增"}
+- {en: "generalized Gauss--Markov model", zh: "广义 Gauss--Markov 模型", avoid: [], note: "核心篇录入时新增"}
+- {en: "finite-sample exact inference", zh: "有限样本精确推断", avoid: [], note: "核心篇录入时新增"}
+- {en: "generalized Normal linear model", zh: "广义正态线性模型", avoid: [], note: "核心篇录入时新增"}
+- {en: "heteroskedastic linear model", zh: "异方差线性模型", avoid: [], note: "核心篇录入时新增"}
+- {en: "bread matrix; meat matrix", zh: "面包矩阵；夹心矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "Lindeberg--Feller CLT", zh: "Lindeberg--Feller 中心极限定理", avoid: [], note: "核心篇录入时新增"}
+- {en: "Lyapunov condition", zh: "Lyapunov 条件", avoid: [], note: "核心篇录入时新增"}
+- {en: "sample analog", zh: "样本对应量", avoid: [], note: "核心篇录入时新增"}
+- {en: "bounded in probability", zh: "依概率有界", avoid: [], note: "核心篇录入时新增"}
+- {en: "heteroskedasticity-consistent (HC) standard error", zh: "异方差相合（HC）标准误", avoid: [], note: "核心篇录入时新增"}
+- {en: "finite-sample", zh: "有限样本", avoid: [], note: "核心篇录入时新增"}
+- {en: "probability limit", zh: "概率极限", avoid: [], note: "核心篇录入时新增"}
+- {en: "pretreatment covariate", zh: "处理前协变量", avoid: [], note: "核心篇录入时新增"}
+- {en: "Bartlett's identities", zh: "Bartlett 恒等式", avoid: [], note: "核心篇录入时新增"}
+- {en: "Kullback--Leibler divergence", zh: "Kullback--Leibler 散度", avoid: [], note: "核心篇录入时新增"}
+- {en: "relative entropy", zh: "相对熵", avoid: [], note: "核心篇录入时新增"}
+- {en: "Gibbs' inequality", zh: "Gibbs 不等式", avoid: [], note: "核心篇录入时新增"}
+- {en: "sample moment estimator", zh: "样本矩估计量", avoid: [], note: "核心篇录入时新增"}
+- {en: "commutation matrix", zh: "交换矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "duplication matrix", zh: "复制矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "matrix derivative", zh: "矩阵导数", avoid: [], note: "核心篇录入时新增"}
+- {en: "differential", zh: "微分", avoid: [], note: "核心篇录入时新增"}
+- {en: "cyclical permutation", zh: "循环置换", avoid: [], note: "核心篇录入时新增"}
+- {en: "linear form", zh: "线性形式", avoid: [], note: "核心篇录入时新增"}
+- {en: "elementary vector", zh: "初等向量", avoid: [], note: "核心篇录入时新增"}
+- {en: "null matrix", zh: "零矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "vech operator (vec-half operator)", zh: "半向量化算子（vech 算子）", avoid: [], note: "核心篇录入时新增"}
+- {en: "chain rule", zh: "链式法则", avoid: [], note: "核心篇录入时新增"}
+- {en: "linear operator", zh: "线性算子", avoid: [], note: "核心篇录入时新增"}
+- {en: "Cauchy's rule of invariance", zh: "Cauchy 不变性法则", avoid: [], note: "核心篇录入时新增"}
+- {en: "absolute minimum", zh: "绝对最小值", avoid: [], note: "核心篇录入时新增"}
+- {en: "constrained extremum", zh: "约束极值", avoid: [], note: "核心篇录入时新增"}
+- {en: "constrained optimization", zh: "约束优化", avoid: [], note: "核心篇录入时新增"}
+- {en: "first / second identification theorem", zh: "第一／第二识别定理", avoid: [], note: "核心篇录入时新增"}
+- {en: "first / second differential", zh: "一阶／二阶微分", avoid: [], note: "核心篇录入时新增"}
+- {en: "concentrated loglikelihood", zh: "集中对数似然", avoid: [], note: "核心篇录入时新增"}
+- {en: "restricted least squares", zh: "约束最小二乘", avoid: [], note: "核心篇录入时新增"}
+- {en: "semi-orthogonal (matrix); semi-orthogonality condition", zh: "半正交（矩阵）；半正交条件", avoid: [], note: "核心篇录入时新增"}
+- {en: "tacit knowledge", zh: "默会知识", avoid: [], note: "核心篇录入时新增"}
+- {en: "symmetrize", zh: "对称化", avoid: [], note: "核心篇录入时新增"}
+- {en: "Hadamard matrix", zh: "Hadamard 矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "second difference matrix", zh: "二阶差分矩阵（中译本作“二次差分矩阵”）", avoid: [], note: "核心篇录入时新增"}
+- {en: "Karhunen–Loève (KL) transform", zh: "Karhunen–Loève（KL）变换", avoid: [], note: "核心篇录入时新增"}
+- {en: "random process", zh: "随机过程", avoid: [], note: "核心篇录入时新增"}
+- {en: "covariance function", zh: "协方差函数", avoid: [], note: "核心篇录入时新增"}
+- {en: "submatrix", zh: "子矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "finite difference", zh: "有限差分", avoid: [], note: "核心篇录入时新增"}
+- {en: "discrete sine transform (DST)", zh: "离散正弦变换（DST）", avoid: [], note: "核心篇录入时新增"}
+- {en: "discrete cosine transform (DCT)", zh: "离散余弦变换（DCT）", avoid: [], note: "核心篇录入时新增"}
+- {en: "linear time invariance (LTI)", zh: "线性时不变性（LTI）", avoid: [], note: "核心篇录入时新增"}
+- {en: "strictly lower triangular matrix; strictly upper triangular matrix", zh: "严格下三角矩阵；严格上三角矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "perpendicular least squares", zh: "垂直最小二乘", avoid: [], note: "核心篇录入时新增"}
+- {en: "orthogonal regression", zh: "正交回归", avoid: [], note: "核心篇录入时新增"}
+- {en: "effective rank", zh: "有效秩", avoid: [], note: "核心篇录入时新增"}
+- {en: "Hilbert matrix", zh: "Hilbert 矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "asymptotic rank", zh: "渐近秩", avoid: [], note: "核心篇录入时新增"}
+- {en: "singular gap", zh: "奇异间隔", avoid: [], note: "核心篇录入时新增"}
+- {en: "well-posed", zh: "适定", avoid: [], note: "核心篇录入时新增"}
+- {en: "edge capacity", zh: "边容量", avoid: [], note: "核心篇录入时新增"}
+- {en: "stiffness matrix; conductance matrix", zh: "刚度矩阵；电导矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "normalize (a vector)", zh: "规范化（或单位化）", avoid: [], note: "核心篇录入时新增"}
+- {en: "reorthonormalization", zh: "重新标准正交化", avoid: [], note: "核心篇录入时新增"}
+- {en: "left inverse; right inverse", zh: "左逆；右逆", avoid: [], note: "核心篇录入时新增"}
+- {en: "updating and downdating", zh: "更新与降级", avoid: [], note: "核心篇录入时新增"}
+- {en: "extended matrix; extension matrix", zh: "扩展矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "dynamic least squares", zh: "动态最小二乘", avoid: [], note: "核心篇录入时新增"}
+- {en: "state equation; measurement equation", zh: "状态方程；测量方程", avoid: [], note: "核心篇录入时新增"}
+- {en: "Kalman gain matrix", zh: "Kalman 增益矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "quasi-Newton condition", zh: "拟 Newton 条件", avoid: [], note: "核心篇录入时新增"}
+- {en: "Pearson coefficient", zh: "Pearson 系数", avoid: [], note: "核心篇录入时新增"}
+- {en: "cross-correlation", zh: "互相关（系数）", avoid: [], note: "核心篇录入时新增"}
+- {en: "white noise", zh: "白噪声", avoid: [], note: "核心篇录入时新增"}
+- {en: "observation equation; state equation", zh: "观测方程；状态方程", avoid: [], note: "核心篇录入时新增"}
+- {en: "half-space", zh: "半空间", avoid: [], note: "核心篇录入时新增"}
+- {en: "concave", zh: "凹", avoid: [], note: "核心篇录入时新增"}
+- {en: "disciplined convex programming", zh: "规范凸规划", avoid: [], note: "核心篇录入时新增"}
+- {en: "unit ball", zh: "单位球", avoid: [], note: "核心篇录入时新增"}
+- {en: "nonlinear least squares", zh: "非线性最小二乘", avoid: [], note: "核心篇录入时新增"}
+- {en: "Levenberg–Marquardt method", zh: "Levenberg–Marquardt 方法", avoid: [], note: "核心篇录入时新增"}
+- {en: "Gauss–Newton method", zh: "Gauss–Newton 法", avoid: [], note: "核心篇录入时新增"}
+- {en: "forward difference; backward difference", zh: "前向差分；后向差分", avoid: [], note: "核心篇录入时新增"}
+- {en: "ramp function", zh: "斜坡函数", avoid: [], note: "核心篇录入时新增"}
+- {en: "centered difference", zh: "中心差分", avoid: [], note: "核心篇录入时新增"}
+- {en: "matrix of cofactors", zh: "代数余子式矩阵", avoid: [], note: "核心篇录入时新增"}
+- {en: "level curve", zh: "水平曲线", avoid: [], note: "核心篇录入时新增"}
+- {en: "exact line search", zh: "精确线搜索", avoid: [], note: "核心篇录入时新增"}
+- {en: "level set", zh: "水平集", avoid: [], note: "核心篇录入时新增"}
+- {en: "descent direction", zh: "下降方向", avoid: [], note: "核心篇录入时新增"}
+- {en: "stiff equation", zh: "刚性方程", avoid: [], note: "核心篇录入时新增"}
+- {en: "overrelaxation", zh: "超松弛法", avoid: [], note: "核心篇录入时新增"}
+- {en: "multigrid", zh: "多重网格法", avoid: [], note: "核心篇录入时新增"}
+- {en: "Lipschitz constant", zh: "Lipschitz 常数", avoid: [], note: "核心篇录入时新增"}
+- {en: "sublinear convergence", zh: "次线性收敛", avoid: [], note: "核心篇录入时新增"}
+- {en: "adaptive gradient method", zh: "自适应梯度方法", avoid: [], note: "核心篇录入时新增"}
+- {en: "projected gradient descent", zh: "投影梯度下降法", avoid: [], note: "核心篇录入时新增"}
+- {en: "contraction mapping", zh: "收缩映射", avoid: [], note: "核心篇录入时新增"}
+- {en: "proximal mapping", zh: "近端映射", avoid: [], note: "核心篇录入时新增"}

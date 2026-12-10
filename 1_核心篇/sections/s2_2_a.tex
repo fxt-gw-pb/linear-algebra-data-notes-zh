@@ -1,0 +1,366 @@
+\strangsec{2.2}{最小二乘：4 种方法}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section II.2）：}围绕超定或秩亏线性方程组 $\mat{A}\vect{x} = \vect{b}$ 给出最小二乘的四种求解路径——SVD 与 Moore--Penrose 伪逆 $\mat{A}^+$、列满秩时的正规方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$、基于 Gram--Schmidt（含列选主元）与 Householder 反射的 QR 分解，以及带 $\ell^2$ 惩罚的岭回归（$\delta \to 0$ 时极限即伪逆）——并推广至异方差或相关误差下的加权最小二乘与白化。与统计记号的对应：$\mat{A}$（$m \times n$）、$\vect{x}$、$\vect{b}$、投影 $\vect{p} = \mat{P}\vect{b}$、误差 $\vect{e}$ 与协方差矩阵 $\mat{C}$ 分别对应回归中的设计矩阵 $\mat{X}$（$n \times p$）、系数 $\vect{\beta}$、响应 $\vect{Y}$、拟合值 $\hat{\vect{Y}} = \mat{H}\vect{Y}$、残差 $\hat{\vect{\varepsilon}}$ 与误差协方差 $\mat{\Sigma}$；注意本节 $\mat{P}$ 先表投影矩阵（式 (8)）、后表列置换矩阵，$\mat{C}$ 先表权阵/协方差矩阵、后在 $\mat{A} = \mat{C}\mat{R}$ 中表列基矩阵，$\mat{H}$ 表 Householder 反射矩阵而非帽子矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）以正规方程、Gauss--Markov 定理与 QR 分解构建线性回归，卷一 3.4 节（PDF 第 72 页起）、CASI 第 7 章 7.3 节（PDF 第 114 页起）及卷三 18.3 节（PDF 第 160 页起）展开岭回归与高维二次正则化；《GLM / LMM 译注版》卷一 Dobson 第 4 章 4.3 节（PDF 第 59--72 页）与第 6 章 6.2--6.3 节（PDF 第 91--139 页）分别对应迭代加权最小二乘（IRLS）与正态线性模型，卷三 Fitzmaurice 第 4 章（PDF 第 76--88 页）与第 10 章 10.1--10.3 节（PDF 第 213--230 页）用于纵向数据的广义最小二乘与 Cholesky 残差白化；《因果推断译注版》卷二 12.2--12.4 节（PDF 第 16--25 页）以逆概率加权最小二乘估计边际结构模型，卷四 28.2 节（PDF 第 88 页起）用最小二乘构造异质性处理效应的最优线性近似；Bishop《深度学习：基础与概念》第 9 章 9.2 节（印刷页 219--243）将神经网络的权重衰减对应至岭回归。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 9 讲（第 10 讲为第 2 章导言；B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 9 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录本讲，目前已有第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+许多应用导致线性方程组 $\mat{A}\vect{x} = \vect{b}$ 是不可解的。讽刺的是：这是线性代数中如此重要的问题。我们不能将这些方程组扔掉，而是需要找到一个最佳的解 $\widehat{\vect{x}}$。最小二乘法选择 $\widehat{\vect{x}}$ 使 $\|\vect{b} - \mat{A}\widehat{\vect{x}}\|^2$ 尽可能小。使误差最小化意味着它的导数为零：这称为\term{正规方程}{normal equations}$\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。它的几何将在图 2.2 中体现。
+
+本节解释那些重要（且可解的）方程的 4 种解法：
+
+\begin{keybox}
+\begin{enumerate}[label={(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=2pt]
+  \item $\mat{A}$ 的 SVD 导致了它的伪逆矩阵 $\mat{A}^+$，有 $\widehat{\vect{x}} = \mat{A}^+\vect{b}$：一个简单的公式。
+  % @term: 原译“独立的列”→“线性无关的列”
+  \item 当 $\mat{A}$ 有线性无关的列时，可以直接求解 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。
+  \item 使用 Gram--Schmidt 方法在 $\mat{Q}$ 中产生正交的列，然后有 $\mat{A} = \mat{Q}\mat{R}$。
+  % @fix: 原译漏译“Minimize”→“最小化”（英文原文：“Minimize $\|b-Ax\|^2 + \delta^2\|x\|^2$”）
+  \item 最小化 $\|\vect{b} - \mat{A}\vect{x}\|^2 + \delta^2\|\vect{x}\|^2$。这个惩罚项将正规方程变成 $(\mat{A}^\T\mat{A} + \delta^2\mat{I})\vect{x}_\delta = \mat{A}^\T\vect{b}$。现在矩阵是可逆的，并且当 $\delta \to 0$ 时，$\vect{x}_\delta \to \widehat{\vect{x}}$。
+\end{enumerate}
+\end{keybox}
+
+$\mat{A}^\T\mat{A}$ 具有迷人的对称性，但它的大小可能是问题。它的条件数（衡量不可接受的舍入误差的危险）是 $\mat{A}$ 的条件数的平方。在中等规模的适定问题中，继续求解最小二乘方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。但是，对大型或不适定问题，有另一种方法。
+
+% @term: 原译“采样”→“抽样”
+我们可以正交化 $\mat{A}$ 的列，也可以采用其 SVD。对真正的大型问题，通过简单地将 $\mat{A}$ 与随机向量 $\vect{v}$ 相乘来对 $\mat{A}$ 的列空间抽样。这似乎是大计算的未来：成功概率很高。
+
+% @fix: 原译“边缘电容”→“边容量”（英文原文：“edge capacities”，指图论与网络中的边容量，非“电容”）
+首先，强调 $\mat{A}^\T\mat{A}$ 和 $\mat{A}^\T\mat{C}\mat{A}$ 的重要性。矩阵 $\mat{C}$ 通常是一个正的对角矩阵，它给出刚度、电导、边容量或逆方差 $1/\sigma^2$ 这些来自科学、工程或统计学的常数，定义了特定问题：加权最小二乘的“权重”。
+
+以下是应用数学中的 $\mat{A}^\T\mat{A}$ 和 $\mat{A}^\T\mat{C}\mat{A}$ 的例子：
+\begin{itemize}[leftmargin=2em,label={},itemsep=2pt,topsep=3pt]
+  \item 在机械工程中，$\mat{A}^\T\mat{A}$（或 $\mat{A}^\T\mat{C}\mat{A}$）是刚度矩阵；
+  \item 在电路理论中，$\mat{A}^\T\mat{A}$（或 $\mat{A}^\T\mat{C}\mat{A}$）是电导矩阵；
+  % @term: 原译“图拉普拉斯算子”→“图 Laplace 矩阵”
+  \item 在图论中，$\mat{A}^\T\mat{A}$（或 $\mat{A}^\T\mat{C}\mat{A}$）是（加权）图 Laplace 矩阵；
+  \item 在数学中，$\mat{A}^\T\mat{A}$ 是 Gram 矩阵：$\mat{A}$ 的列的内积。
+\end{itemize}
+
+在大型问题中，$\mat{A}^\T\mat{A}$ 的计算成本很高，而且通常很危险，应尽可能避免。Gram--Schmidt 方法用 $\mat{Q}\mat{R}$（$\mat{Q}$ 为正交矩阵，$\mat{R}$ 为三角矩阵）来取代 $\mat{A}$，那么 $\mat{A}^\T\mat{A}$ 和 $\mat{R}^\T\mat{Q}^\T\mat{Q}\mat{R} = \mat{R}^\T\mat{R}$ 相同，基本方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$ 就变成 $\mat{R}^\T\mat{R}\widehat{\vect{x}} = \mat{R}^\T\mat{Q}^\T\vect{b}$，最终可得 $\mat{R}\widehat{\vect{x}} = \mat{Q}^\T\vect{b}$，这样求解既安全又快速。因此，$\mat{A}^\T\mat{A}$ 和 $\mat{A}^\T\mat{C}\mat{A}$ 是至关重要的矩阵，但矛盾的是，我们试图不计算它们。正交矩阵和三角矩阵是好矩阵。
+
+\subsection*{$\mat{A}^+$ 是 $\mat{A}$ 的伪逆}
+
+% @fix: 原译“当 $\vect{x}$ 在行空间中时”→“当且仅当 $\vect{x}$ 在行空间中时”（英文原文：“Thus $A^+ A x = x$ exactly when $x$ is in the row space.”，漏译必要性“仅当”）
+若 $\mat{A}$ 是可逆的，则 $\mat{A}^+$ 就是 $\mat{A}^{-1}$。若 $\mat{A}$ 是 $m \times n$ 矩阵，则 $\mat{A}^+$ 是 $n \times m$ 矩阵。当 $\mat{A}$ 乘以它的行空间中的向量 $\vect{x}$ 时，$\mat{A}\vect{x}$ 在列空间中。这两个空间有相同的维数 $r$（秩）。若限制在这两个空间中，则 $\mat{A}$ 总是可逆的，并且 $\mat{A}^+$ 就是 $\mat{A}$ 的逆。因此，当且仅当 $\vect{x}$ 在行空间中时，$\mat{A}^+\mat{A}\vect{x} = \vect{x}$。当 $\vect{b}$ 在列空间中时，$\mat{A}\mat{A}^+\vect{b} = \vect{b}$。
+
+$\mat{A}^+$ 的零空间是 $\mat{A}^\T$ 的零空间，它包含 $\mathbf{R}^m$ 中满足 $\mat{A}^\T\vect{y} = \mathbf{0}$ 的向量 $\vect{y}$。这些向量 $\vect{y}$ 垂直于列空间中的每个向量 $\mat{A}\vect{x}$。对这些 $\vect{y}$，可以接受 $\vect{x}^+ = \mat{A}^+\vect{y} = \mathbf{0}$ 为不可解的方程 $\mat{A}\vect{x} = \vect{y}$ 的最佳解。总而言之，在可能的情况下 $\mat{A}^+$ 是 $\mat{A}$ 的逆矩阵：
+\[
+  \mat{A} = \begin{bmatrix} 2 & 0 \\ 0 & 0 \end{bmatrix}
+  \quad\text{的伪逆是}\quad
+  \mat{A}^+ = \begin{bmatrix} 1/2 & 0 \\ 0 & 0 \end{bmatrix}
+\]
+
+在此讨论的要点是，$\mat{A}$ 不可逆时会产生一个合适的“伪逆”，规则如下。
+\begin{enumerate}[label={(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=3pt]
+  % @term: 原译“相互独立”→“线性无关”
+  \item 若 $\mat{A}$ 的列线性无关，则 $\mat{A}^+ = (\mat{A}^\T\mat{A})^{-1}\mat{A}^\T$，因此 $\mat{A}^+\mat{A} = \mat{I}$。
+  % @term: 原译“相互独立”→“线性无关”
+  \item 若 $\mat{A}$ 的行线性无关，则 $\mat{A}^+ = \mat{A}^\T(\mat{A}\mat{A}^\T)^{-1}$，因此 $\mat{A}\mat{A}^+ = \mat{I}$。
+  \item 对角矩阵 $\mat{\Sigma}$ 在可能的对角元位置求逆，否则 $\mat{\Sigma}^+$ 有零对角元：
+\end{enumerate}
+\[
+  \mat{\Sigma} = \begin{bmatrix}
+    \sigma_1 & 0 & 0 & 0 \\
+    0 & \sigma_2 & 0 & 0 \\
+    0 & 0 & 0 & 0
+  \end{bmatrix},
+  \qquad
+  \mat{\Sigma}^+ = \begin{bmatrix}
+    1/\sigma_1 & 0 & 0 \\
+    0 & 1/\sigma_2 & 0 \\
+    0 & 0 & 0 \\
+    0 & 0 & 0
+  \end{bmatrix}
+  \qquad
+  \begin{array}{c}
+    \text{在 4 个子空间上} \\[4pt]
+    \mat{\Sigma}^+\mat{\Sigma} = \mat{I} \quad \mat{\Sigma}\mat{\Sigma}^+ = \mat{I} \\[4pt]
+    \mat{\Sigma}^+\mat{\Sigma} = \mathbf{0} \quad \mat{\Sigma}\mat{\Sigma}^+ = \mathbf{0}
+  \end{array}
+\]
+\begin{equation}
+  \text{所有矩阵}\qquad
+  \boxed{\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T \text{ 的伪逆是 } \mat{A}^+ = \mat{V}\mat{\Sigma}^+\mat{U}^\T}
+  \tag{1}
+\end{equation}
+
+\begin{supderiv}[补充推导：伪逆在四个基本子空间上的投影作用]
+设 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T \in \mathbf{R}^{m \times n}$ 的秩为 $r$，记 $\mat{U} = [\mat{U}_r\ \ \mat{U}_{m-r}]$、$\mat{V} = [\mat{V}_r\ \ \mat{V}_{n-r}]$，其中 $\mat{U}_r$、$\mat{V}_r$ 的列分别为 $\colsp(\mat{A})$ 与 $\colsp(\mat{A}^\T)$ 的标准正交基。由 $\mat{\Sigma}^+$ 定义得
+\begin{align*}
+  \mat{\Sigma}^+ \mat{\Sigma}
+  &= \begin{bmatrix} \mat{I}_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{bmatrix}_{n \times n}, \qquad
+  \mat{\Sigma}\mat{\Sigma}^+
+  = \begin{bmatrix} \mat{I}_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{bmatrix}_{m \times m}
+    \tag*{\small （前 $r$ 个非零奇异值满足 $(1/\sigma_i)\sigma_i = 1$，其余为零）}\\
+  \mat{A}^+ \mat{A}
+  &= \mat{V}\mat{\Sigma}^+\mat{U}^\T \mat{U}\mat{\Sigma}\mat{V}^\T
+   = \mat{V}(\mat{\Sigma}^+\mat{\Sigma})\mat{V}^\T = \mat{V}_r \mat{V}_r^\T
+    \tag*{\small （代入式 (1) 与 $\mat{U}^\T\mat{U} = \mat{I}_m$，并按分块展开）}\\
+  \mat{A}\mat{A}^+
+  &= \mat{U}\mat{\Sigma}\mat{V}^\T \mat{V}\mat{\Sigma}^+\mat{U}^\T
+   = \mat{U}(\mat{\Sigma}\mat{\Sigma}^+)\mat{U}^\T = \mat{U}_r \mat{U}_r^\T.
+    \tag*{\small （代入式 (1) 与 $\mat{V}^\T\mat{V} = \mat{I}_n$，并按分块展开）}
+\end{align*}
+因此 $\mat{A}^+\mat{A}$ 在行空间 $\colsp(\mat{A}^\T)$ 上为单位阵、在零空间 $\nullsp(\mat{A})$ 上为零阵；$\mat{A}\mat{A}^+$ 在列空间 $\colsp(\mat{A})$ 上为单位阵、在左零空间 $\nullsp(\mat{A}^\T)$ 上为零阵。特别地，列满秩（$r = n$）时 $\mat{\Sigma}^+\mat{\Sigma} = \mat{I}_n$，故 $\mat{A}^+\mat{A} = \mat{I}_n$（与 $(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T$ 的直接等价验证见习题 5）；行满秩（$r = m$）时 $\mat{\Sigma}\mat{\Sigma}^+ = \mat{I}_m$，故 $\mat{A}\mat{A}^+ = \mat{I}_m$。
+\end{supderiv}
+
+上述过程如图 2.1 所示。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig2_1}   % crop: en-p139 0.16 0.588 0.848 0.931
+  \caption*{图 2.1\quad $\mat{A}$ 的列空间中的向量 $\vect{p} = \mat{A}\vect{x}^+$ 回到行空间中的 $\vect{x}^+$}
+\end{figure}
+
+% @fix: 原译“箭号”→“剑号”（英文原文：“dagger”，符号 $\dagger$ 在中文排印中称“剑号”，非“箭号”）
+伪逆 $\mat{A}^+$（有时写成 $\mat{A}^\dagger$，其中剑号取代了加号）一步就解出了最小二乘方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。这一页验证 $\vect{x}^+ = \mat{A}^+\vect{b} = \mat{V}\mat{\Sigma}^+\mat{U}^\T\vect{b}$ 是最好的近似解。在本节的最后将更详细地审视 $\mat{A}^+$。
+
+\textbf{问题}：公式 $\mat{A}^+ = \mat{V}\mat{\Sigma}^+\mat{U}^\T$ 使用了 SVD。SVD 对得到 $\mat{A}^+$ 真是必需的吗？
+
+\textbf{答案}：不。$\mat{A}^+$ 也可以通过修改通常求 $\mat{A}^{-1}$ 的消元步骤，直接从 $\mat{A}$ 计算得到。然而计算的每一步必须精确。需要区分精确的零与小的非零，这是计算 $\mat{A}^+$ 的困难部分。
+
+\subsection*{$\mat{A}\vect{x} = \vect{b}$ 的最小二乘解是 $\vect{x}^+ = \mat{A}^+\vect{b}$}
+
+已经用 $\vect{x}^+$ 取代了 $\widehat{\vect{x}}$，这是因为向量 $\vect{x}^+$ 有两个性质：
+
+\begin{keybox}
+\begin{enumerate}[label={(\arabic*)},leftmargin=2.2em,itemsep=3pt,topsep=2pt]
+  \item $\vect{x} = \vect{x}^+ = \mat{A}^+\vect{b}$ 使得 $\|\vect{b} - \mat{A}\vect{x}\|^2$ 尽可能小 \hfill \textbf{最小二乘解}
+  \item 若另一个 $\widehat{\vect{x}}$ 也达到最小值，则 $\|\vect{x}^+\| < \|\widehat{\vect{x}}\|$ \hfill \textbf{最小范数解}
+\end{enumerate}
+\end{keybox}
+
+% @term: 原译“独立的列”→“线性无关的列”
+$\vect{x}^+ = \mat{A}^+\vect{b}$ 是最小范数的最小二乘解。当 $\mat{A}$ 具有线性无关的列并且秩 $r = n$ 时，这就是唯一的最小二乘解。但是若在 $\mat{A}$ 的零空间中有非零的向量 $\vect{x}$（因此 $r < n$），则它们可以被加到 $\vect{x}^+$ 上去。当 $\mat{A}\vect{x} = \mathbf{0}$ 时，误差 $\vect{b} - \mat{A}(\vect{x}^+ + \vect{x})$ 不受影响，但是长度平方 $\|\vect{x}^+ + \vect{x}\|^2$ 将会增长到 $\|\vect{x}^+\|^2 + \|\vect{x}\|^2$。行空间 $\perp$ 零空间，这些子空间是正交的。
+
+因此，$\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$ 的最小范数（最短的）解是 $\vect{x}^+ = \mat{A}^+\vect{b}$，$\vect{x}^+$ 在 $\mat{A}$ 的零空间中有一个零分量。
+
+\paragraph{例 1} $\begin{bmatrix} 3 & 0 \\ 0 & 0 \end{bmatrix} \begin{bmatrix} x_1 \\ x_2 \end{bmatrix} = \begin{bmatrix} 6 \\ 8 \end{bmatrix}$ 的最短最小二乘解是 $\vect{x}^+$。
+\[
+  \vect{x}^+ = \mat{A}^+\vect{b}
+  = \begin{bmatrix} 1/3 & 0 \\ 0 & 0 \end{bmatrix} \begin{bmatrix} 6 \\ 8 \end{bmatrix}
+  = \begin{bmatrix} 2 \\ 0 \end{bmatrix}\text{。}\qquad
+  \text{所有向量 }\begin{bmatrix} 0 \\ x_2 \end{bmatrix}\text{ 都在 }\mat{A}\text{ 的零空间中。}
+\]
+所有向量 $\widehat{\vect{x}} = \begin{bmatrix} 2 \\ x_2 \end{bmatrix}$ 都最小化 $\|\vect{b} - \mat{A}\widehat{\vect{x}}\|^2 = 64$，但是 $\vect{x}^+ = \begin{bmatrix} 2 \\ 0 \end{bmatrix}$ 是最短的。
+
+这个例子展示了当 $\mat{A}$ 是一个形如 $\mat{\Sigma}$ 的对角矩阵时的最小二乘解。为了允许每个矩阵 $\mat{U}\mat{\Sigma}\mat{V}^\T$，必须考虑正交矩阵 $\mat{U}$ 和 $\mat{V}$。因为 $\mat{U}^\T\mat{U} = \mat{I}$，可自由地乘以 $\mat{U}^\T$ 而不改变长度：
+\begin{equation}
+  \text{误差的平方}\qquad \|\vect{b} - \mat{A}\vect{x}\|^2 = \|\vect{b} - \mat{U}\mat{\Sigma}\mat{V}^\T\vect{x}\|^2 = \|\mat{U}^\T\vect{b} - \mat{\Sigma}\mat{V}^\T\vect{x}\|^2 \tag{2}
+\end{equation}
+设 $\vect{w} = \mat{V}^\T\vect{x}$，求 $\|\mat{U}^\T\vect{b} - \mat{\Sigma}\vect{w}\|^2$。最佳的 $\vect{w}$ 是 $\mat{\Sigma}^+\mat{U}^\T\vect{b}$。最后得到 $\vect{x}^+ = \mat{A}^+\vect{b}$：
+\begin{equation}
+  \vect{w} = \mat{V}^\T\vect{x}^+ = \mat{\Sigma}^+\mat{U}^\T\vect{b}, \qquad \mat{V}^\T = \mat{V}^{-1} \quad\text{导致}\quad \vect{x}^+ = \mat{V}\mat{\Sigma}^+\mat{U}^\T\vect{b} = \mat{A}^+\vect{b} \tag{3}
+\end{equation}
+
+\begin{supderiv}[补充推导：正交保范性与最小范数解的逐分量验证]
+因 $\mat{U}$、$\mat{V}$ 为正交方阵（$\mat{U}\mat{U}^\T = \mat{I}_m$、$\mat{V}\mat{V}^\T = \mat{I}_n$），故对任意 $\vect{z} \in \mathbf{R}^m$ 与 $\vect{w} = \mat{V}^\T\vect{x} \in \mathbf{R}^n$ 有
+\begin{align*}
+  \|\mat{U}^\T\vect{z}\|^2
+  &= \vect{z}^\T\mat{U}\mat{U}^\T\vect{z} = \vect{z}^\T\vect{z} = \|\vect{z}\|^2,
+    \tag*{\small （正交矩阵 $\mat{U}^\T$ 保持欧氏范数，即式 (2) 依据）}\\
+  \|\vect{w}\|^2
+  &= \vect{x}^\T\mat{V}\mat{V}^\T\vect{x} = \|\vect{x}\|^2.
+    \tag*{\small （$\mat{V}^\T$ 同样保范，最短 $\vect{x}$ 等价于最短 $\vect{w}$）}
+\end{align*}
+记 $\tilde{b}_i = \vect{u}_i^\T\vect{b}$，按分量展开式 (2) 右端：
+\begin{align*}
+  \|\mat{U}^\T\vect{b} - \mat{\Sigma}\vect{w}\|^2
+  &= \sum_{i=1}^r (\tilde{b}_i - \sigma_i w_i)^2 + \sum_{i=r+1}^m \tilde{b}_i^2.
+    \tag*{\small （$\mat{\Sigma}$ 仅前 $r$ 个对角元 $\sigma_i > 0$，其余行为零）}
+\end{align*}
+后一和式与 $\vect{w}$ 无关，故使残差平方和最小当且仅当 $w_i = \tilde{b}_i / \sigma_i$（$i = 1, \dots, r$），而 $w_{r+1}, \dots, w_n$ 任意。在此基础上最小化 $\|\vect{x}\|^2 = \|\vect{w}\|^2 = \sum_{i=1}^r w_i^2 + \sum_{i=r+1}^n w_i^2$，唯一选择是令 $w_{r+1} = \dots = w_n = 0$，即 $\vect{w} = \mat{\Sigma}^+\mat{U}^\T\vect{b}$，从而 $\vect{x}^+ = \mat{V}\vect{w} = \mat{A}^+\vect{b}$。
+\end{supderiv}
+
+SVD 方法只用一步 $\mat{A}^+\vect{b}$ 就解决了最小二乘问题。剩下的唯一问题是计算成本。奇异值和奇异向量比消元更消耗计算成本。下面提出的两个解法直接使用线性方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。当 $\mat{A}^\T\mat{A}$ 是可逆时，此操作成功，$\widehat{\vect{x}} = \vect{x}^+$。
+
+\subsection*{何时 $\mat{A}^\T\mat{A}$ 是可逆的？}
+
+矩阵 $\mat{A}^\T\mat{A}$ 的可逆性（或不可逆性）是一个有着不错答案的重要问题：
+
+% @fix: 原译“只有当”→“当且仅当”（英文原文：“$A^\T A$ is invertible exactly when $A$ has independent columns.”，原译漏掉充分性）
+% @term: 原译“互相独立的列”→“线性无关的列”
+\textbf{当且仅当 $\mat{A}$ 有线性无关的列时，$\mat{A}^\T\mat{A}$ 是可逆的。若 $\mat{A}\vect{x} = \mathbf{0}$，则 $\vect{x} = \mathbf{0}$。}
+
+$\mat{A}$ 和 $\mat{A}^\T\mat{A}$ 总是有相同的零空间，这是因为 $\mat{A}^\T\mat{A}\vect{x} = \mathbf{0}$ 总是导致 $\vect{x}^\T\mat{A}^\T\mat{A}\vect{x} = 0$，即 $\|\mat{A}\vect{x}\|^2 = 0$。于是 $\mat{A}\vect{x} = \mathbf{0}$，因此 $\vect{x} \in \nullsp(\mat{A})$。对任意矩阵 $\mat{A}$：
+
+\begin{keybox}
+\[
+  \nullsp(\mat{A}^\T\mat{A}) = \nullsp(\mat{A}), \qquad \colsp(\mat{A}\mat{A}^\T) = \colsp(\mat{A}), \qquad \rank(\mat{A}^\T\mat{A}) = \rank(\mat{A}\mat{A}^\T) = \rank(\mat{A})
+\]
+\end{keybox}
+
+\begin{supderiv}[补充推导：$\mat{A}^\T\mat{A}$ 与 $\mat{A}\mat{A}^\T$ 的零空间、列空间与秩]
+设 $\mat{A} \in \mathbf{R}^{m \times n}$。正文已证 $\nullsp(\mat{A}^\T\mat{A}) \subseteq \nullsp(\mat{A})$；反之若 $\mat{A}\vect{x} = \mathbf{0}$，则左乘 $\mat{A}^\T$ 得 $\mat{A}^\T\mat{A}\vect{x} = \mathbf{0}$，故 $\nullsp(\mat{A}) \subseteq \nullsp(\mat{A}^\T\mat{A})$，于是 $\nullsp(\mat{A}^\T\mat{A}) = \nullsp(\mat{A})$。进一步：
+\begin{align*}
+  \rank(\mat{A}^\T\mat{A})
+  &= n - \dim\nullsp(\mat{A}^\T\mat{A}) = n - \dim\nullsp(\mat{A}) = \rank(\mat{A})
+    \tag*{\small （对同具 $n$ 列的 $\mat{A}^\T\mat{A}$ 与 $\mat{A}$ 用秩--零度定理）}\\
+  \rank(\mat{A}\mat{A}^\T)
+  &= \rank\bigl((\mat{A}^\T)^\T \mat{A}^\T\bigr) = \rank(\mat{A}^\T) = \rank(\mat{A}).
+    \tag*{\small （将 $\mat{A}$ 换作 $\mat{A}^\T$ 重复上步，且转置不改变秩）}
+\end{align*}
+对任意 $\vect{y} \in \mathbf{R}^m$，有 $\mat{A}\mat{A}^\T\vect{y} = \mat{A}(\mat{A}^\T\vect{y}) \in \colsp(\mat{A})$，故 $\colsp(\mat{A}\mat{A}^\T) \subseteq \colsp(\mat{A})$；两子空间维数均为 $\rank(\mat{A})$，因此 $\colsp(\mat{A}\mat{A}^\T) = \colsp(\mat{A})$。在回归模型中，这保证了设计矩阵 $\mat{X}$ 无完全共线性（列满秩）当且仅当 $\mat{X}^\T\mat{X}$ 可逆。
+\end{supderiv}
+
+当 $\mat{A}^\T\mat{A}$ 是可逆时，可以进一步求解那些正规方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。
+
+\subsection*{正规方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$}
+
+% @term: 原译“独立的列”→“线性无关的列”
+图 2.2 给出了一个最小二乘问题和它的解。这个问题是 $\vect{b}$ 不在 $\mat{A}$ 的列空间中，因此 $\mat{A}\vect{x} = \vect{b}$ 没有解。最好的解向量 $\vect{p} = \mat{A}\widehat{\vect{x}}$ 是一个投影，将 $\vect{b}$ 投影到 $\mat{A}$ 的列空间中。向量 $\widehat{\vect{x}}$ 和 $\vect{p} = \mat{A}\widehat{\vect{x}}$ 来自求解一个著名的线性方程组：$\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。为了求 $\mat{A}^\T\mat{A}$ 的逆，需要知道 $\mat{A}$ 有线性无关的列。
+
+图 2.2 中显示了一个十分重要的直角三角形，其各边为 $\vect{b}$、$\vect{p}$ 和 $\vect{e}$。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig2_2}   % crop: en-p141 0.20 0.446 0.78 0.652
+  \caption*{图 2.2\quad 投影 $\vect{p} = \mat{A}\widehat{\vect{x}}$ 是列空间中最接近 $\vect{b}$ 的点}
+\end{figure}
+
+$\vect{e}$ 垂直于平面（$\mat{A}$ 的列空间），表示 $\vect{b} - \vect{p} = \vect{b} - \mat{A}\widehat{\vect{x}}$ 垂直于列空间中的所有向量 $\mat{A}\vect{x}$：
+\begin{equation}
+  (\mat{A}\vect{x})^\T (\vect{b} - \mat{A}\widehat{\vect{x}}) = \vect{x}^\T \mat{A}^\T (\vect{b} - \mat{A}\widehat{\vect{x}}) = 0 \quad\text{对所有 }\vect{x}\text{ 都成立，从而}\quad \mat{A}^\T(\vect{b} - \mat{A}\widehat{\vect{x}}) = \mathbf{0} \tag{4}
+\end{equation}
+一切都来自最后一个方程，之后将其写成 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$。
+
+\begin{supnote}[补充理解：由任意性推得零向量与帽子矩阵]
+式 (4) 中记 $\vect{v} = \mat{A}^\T(\vect{b} - \mat{A}\widehat{\vect{x}})$。因 $\vect{x}^\T\vect{v} = 0$ 对所有 $\vect{x} \in \mathbf{R}^n$ 成立，取 $\vect{x} = \vect{v}$ 得 $\|\vect{v}\|^2 = \vect{v}^\T\vect{v} = 0$，故必有 $\vect{v} = \mathbf{0}$。式 (8) 的投影矩阵 $\mat{P} = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T$ 在线性回归中即帽子矩阵 $\mat{H} = \mat{X}(\mat{X}^\T\mat{X})^{-1}\mat{X}^\T$。
+\end{supnote}
+
+\begin{keybox}
+\begin{align}
+  &\widehat{\vect{x}}\text{ 的正规方程} && \mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b} \tag{5} \\
+  &\mat{A}\vect{x} = \vect{b}\text{ 的最小二乘解} && \widehat{\vect{x}} = (\mat{A}^\T\mat{A})^{-1}\mat{A}^\T\vect{b} \tag{6} \\
+  &\vect{b}\text{ 到 }\mat{A}\text{ 的列空间的投影} && \vect{p} = \mat{A}\widehat{\vect{x}} = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T\vect{b} \tag{7} \\
+  &\text{与 }\vect{b}\text{ 相乘得到 }\vect{p}\text{ 的投影矩阵} && \mat{P} = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T \tag{8}
+\end{align}
+\end{keybox}
+
+% @term: 原译“独立的列”→“线性无关的列”
+$r = n$，$\mat{A}$ 有线性无关的列，这使得 $\mat{A}^\T\mat{A}$ 可逆且正定。可以验证 $\widehat{\vect{x}}$ 和来自伪逆的向量 $\vect{x}^+ = \mat{A}^+\vect{b}$ 是同一个向量。因为假设 $\mat{A}$ 的秩 $r = n$，没有其他的 $\widehat{\vect{x}}$，$\mat{A}$ 的零空间只含有零向量。
+
+投影矩阵有一个特殊的性质：$\mat{P}^2 = \mat{P}$。当第二次投影时，投影 $\vect{p}$ 保持不变。将 $\mat{P}$ 用式 (8) 表示，则
+\begin{equation}
+  \mat{P}^2 = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T\mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T = \mat{P} \tag{9}
+\end{equation}
+
+\subsection*{计算 $\widehat{\vect{x}}$ 的第三种方法：Gram--Schmidt 方法}
+
+% @term: 原译“互相独立”→“线性无关”
+仍然假设 $\mat{A}$ 的列线性无关，即 $r = n$，但不假设它们是正交的，因此 $\mat{A}^\T\mat{A}$ 不是一个对角矩阵，解 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$ 需要一定的工作量。第三种方法将 $\mat{A}$ 的列正交化，然后就容易找到 $\widehat{\vect{x}}$。
+
+% @term: 原译“单位正交”→“标准正交”
+% @fix: 原译“提前正交 $\mat{A}$ 的列”→“提前正交化 $\mat{A}$ 的列”（英文原文：“orthogonalize the columns of $A$ in advance”，漏字“化”）
+现在的工作量是生成正交（甚至是标准正交）列，与 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$ 相比，运算次数实际上加倍了，但是正交向量提供了数值稳定性。当 $\mat{A}^\T\mat{A}$ 接近奇异时，稳定性就变得十分重要。$\mat{A}^\T\mat{A}$ 的\term{条件数}{condition number}为其范数 $\|\mat{A}^\T\mat{A}\|$ 乘以 $\|(\mat{A}^\T\mat{A})^{-1}\|$。当 $\sigma_1^2/\sigma_n^2$ 较大时，提前正交化 $\mat{A}$ 的列是一种好的做法。之后，就只要处理正交矩阵 $\mat{Q}$ 了。
+
+$\mat{Q}$ 的条件数为 $\|\mat{Q}\|$ 乘以 $\|\mat{Q}^{-1}\|$。这些范数等于 $1$：最好的可能。
+
+\begin{supderiv}[补充推导：条件数在 $\mat{A}^\T\mat{A}$ 中平方与 $\kappa(\mat{Q}) = 1$]
+记矩阵的谱范数（2 范数）为 $\|\mat{M}\|_2 = \max_{\vect{x} \neq \mathbf{0}} \|\mat{M}\vect{x}\| / \|\vect{x}\| = \sigma_1(\mat{M})$。设列满秩矩阵 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T \in \mathbf{R}^{m \times n}$ 的奇异值为 $\sigma_1 \ge \dots \ge \sigma_n > 0$，其条件数 $\kappa(\mat{A}) = \sigma_1 / \sigma_n$。因 $\mat{A}^\T\mat{A} = \mat{V}(\mat{\Sigma}^\T\mat{\Sigma})\mat{V}^\T$ 对称正定，其特征值为 $\sigma_1^2 \ge \dots \ge \sigma_n^2 > 0$，逆矩阵特征值为 $\sigma_n^{-2} \ge \dots \ge \sigma_1^{-2} > 0$，故
+\begin{align*}
+  \|\mat{A}^\T\mat{A}\|_2 &= \sigma_1^2, \qquad \|(\mat{A}^\T\mat{A})^{-1}\|_2 = \frac{1}{\sigma_n^2}
+    \tag*{\small （对称正定矩阵的谱范数等于其最大特征值）}\\
+  \kappa(\mat{A}^\T\mat{A})
+  &= \|\mat{A}^\T\mat{A}\|_2 \|(\mat{A}^\T\mat{A})^{-1}\|_2 = \frac{\sigma_1^2}{\sigma_n^2} = \kappa(\mat{A})^2.
+    \tag*{\small （条件数定义与 $\kappa(\mat{A}) = \sigma_1 / \sigma_n$）}
+\end{align*}
+反之，若 $\mat{Q}$ 具有标准正交列（$\mat{Q}^\T\mat{Q} = \mat{I}$），则对任意非零 $\vect{x}$ 有 $\|\mat{Q}\vect{x}\| / \|\vect{x}\| = 1$，全部奇异值均为 $1$，即 $\|\mat{Q}\|_2 = 1$（方阵时 $\|\mat{Q}^{-1}\|_2 = \|\mat{Q}^\T\|_2 = 1$），从而 $\kappa(\mat{Q}) = 1$。在协变量共线性或量纲悬殊时，形成 $\mat{X}^\T\mat{X}$ 会使条件数平方放大，QR 分解因而更具数值稳定性。
+\end{supderiv}
+
+\begin{supfig}{协变量共线性下的条件数平方效应与残差等高线（模拟化验数据）}
+\supgraphic[0.92]{S02-1.pdf}
+左图取模拟化验数据（$n = 200$）构造四组设计矩阵：纳入高度相关指标或保留原始量纲后，$\kappa(\mat{X})$ 升至 $1.3 \times 10^3$，正规方程条件数 $\kappa(\mat{X}^\T\mat{X}) = \kappa(\mat{X})^2$ 放大至 $1.6 \times 10^6$，而正交因子 $\mat{Q}$ 的条件数恒为 $1$。右图示标准化总胆固醇与 LDL-C（$r = 0.84$）回归收缩压时的残差平方和等高线：椭圆半轴比为 $\sigma_1 / \sigma_2 = 3.39$，对应 $\mat{X}_2^\T\mat{X}_2$ 沿两主轴的曲率比 $\kappa(\mat{X}_2^\T\mat{X}_2) = 11.5$，沿 $\vect{v}_2$ 方向形成平缓狭谷。
+\end{supfig}
+
+% @term: 原译“独立的列”→“线性无关的列”
+% @fix: 原译“正交的列”→“标准正交的列”（英文原文：“Independent columns $a_1, \dots, a_n$ lead to orthonormal $q_1, \dots, q_n$.”，漏译 orthonormal 的单位长度要求）
+下面是 Gram--Schmidt 方法，从 $\mat{A}$ 开始，以 $\mat{Q}$ 结束。线性无关的列 $\vect{a}_1, \vect{a}_2, \cdots, \vect{a}_n$ 导致标准正交的列 $\vect{q}_1, \vect{q}_2, \cdots, \vect{q}_n$，这是线性代数中的基本计算。第一步是 $\vect{q}_1 = \vect{a}_1/\|\vect{a}_1\|$。这是一个单位向量：$\|\vect{q}_1\| = 1$。然后从 $\vect{a}_2$ 中减去它在 $\vect{q}_1$ 方向上的分量：
+
+\begin{keybox}[title={\textbf{Gram--Schmidt 步骤}}]
+\begin{align}
+  \text{正交化}\qquad & \vect{A}_2 = \vect{a}_2 - (\vect{a}_2^\T\vect{q}_1)\vect{q}_1 \tag{10} \\
+  \text{规范化}\qquad & \vect{q}_2 = \vect{A}_2/\|\vect{A}_2\| \tag{11}
+\end{align}
+\end{keybox}
+
+减去分量 $(\vect{a}_2^\T\vect{q}_1)\vect{q}_1$，就产生了正交于 $\vect{q}_1$ 的向量 $\vect{A}_2$：
+\[
+  (\vect{a}_2 - (\vect{a}_2^\T\vect{q}_1)\vect{q}_1)^\T\vect{q}_1 = \vect{a}_2^\T\vect{q}_1 - \vect{a}_2^\T\vect{q}_1 = 0 \quad\text{（因为 }\vect{q}_1^\T\vect{q}_1 = 1\text{）}
+\]
+
+算法继续到 $\vect{a}_3$、$\vect{A}_3$ 和 $\vect{q}_3$，每次规范化得到 $\|\vect{q}\| = 1$。减去 $\vect{a}_3$ 沿着 $\vect{q}_1$ 和 $\vect{q}_2$ 的分量就得到 $\vect{A}_3$：
+\begin{equation}
+  \text{正交化}\quad \vect{A}_3 = \vect{a}_3 - (\vect{a}_3^\T\vect{q}_1)\vect{q}_1 - (\vect{a}_3^\T\vect{q}_2)\vect{q}_2,
+  \qquad
+  \text{规范化}\quad \vect{q}_3 = \frac{\vect{A}_3}{\|\vect{A}_3\|} \tag{12}
+\end{equation}
+\[
+  \vect{A}_3^\T\vect{q}_1 = \vect{A}_3^\T\vect{q}_2 = 0, \qquad \|\vect{q}_3\| = 1
+\]
+
+每个 $\vect{q}_k$ 是 $\vect{a}_1, \cdots, \vect{a}_k$ 的组合。那么每个 $\vect{a}_k$ 是 $\vect{q}_1, \cdots, \vect{q}_k$ 的组合。
+\begin{equation}
+  \vect{a}\text{ 来自 }\vect{q}\qquad
+  \begin{aligned}
+    \vect{a}_1 &= \|\vect{a}_1\|\vect{q}_1 \\
+    \vect{a}_2 &= (\vect{a}_2^\T\vect{q}_1)\vect{q}_1 + \|\vect{A}_2\|\vect{q}_2 \\
+    \vect{a}_3 &= (\vect{a}_3^\T\vect{q}_1)\vect{q}_1 + (\vect{a}_3^\T\vect{q}_2)\vect{q}_2 + \|\vect{A}_3\|\vect{q}_3
+  \end{aligned}
+  \tag{13}
+\end{equation}
+
+由以上方程可知，带有 $r_{ij} = \vect{q}_i^\T\vect{a}_j$ 的矩阵 $\mat{R} = \mat{Q}^\T\mat{A}$ 是上三角矩阵：
+\begin{equation}
+  \begin{bmatrix}
+    \phantom{a} & & \\
+    \vect{a}_1 & \vect{a}_2 & \vect{a}_3 \\
+    \phantom{a} & &
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \phantom{q} & & \\
+    \vect{q}_1 & \vect{q}_2 & \vect{q}_3 \\
+    \phantom{q} & &
+  \end{bmatrix}
+  \begin{bmatrix}
+    r_{11} & r_{12} & r_{13} \\
+    0 & r_{22} & r_{23} \\
+    0 & 0 & r_{33}
+  \end{bmatrix}
+  \quad\text{是}\quad \mat{A} = \mat{Q}\mat{R} \tag{14}
+\end{equation}
+
+% @term: 原译“独立的”→“线性无关的”
+% @term: 原译“单位正交”→“标准正交”
+\begin{keybox}
+\centering
+Gram--Schmidt 方法从线性无关的 $\vect{a}$ 得到标准正交的 $\vect{q}$，于是 $\mat{A} = \mat{Q}\mat{R}$
+\end{keybox}
+
+% @fix: 原译“后面的 $\vect{a}$ 不涉及先前的 $\vect{q}$”→“先前的 $\vect{q}$ 不涉及后面的 $\vect{a}$”（英文原文：“Later $a$'s are not involved in earlier $q$'s”，被动语态方向译反；事实上 $\vect{a}_k$ 恰由 $\vect{q}_1, \dots, \vect{q}_k$ 组合而成）
+若 $\mat{A} = \mat{Q}\mat{R}$，则 $\mat{R} = \mat{Q}^\T\mat{A} = \vect{q}$ 与 $\vect{a}$ 的内积。先前的 $\vect{q}$ 不涉及后面的 $\vect{a}$，因此 $\mat{R}$ 是三角的。并且自然有，$\mat{A}^\T\mat{A} = \mat{R}^\T\mat{Q}^\T\mat{Q}\mat{R} = \mat{R}^\T\mat{R}$：
+\[
+  \mat{A}\vect{x} = \vect{b}\text{ 的最小二乘解是 }\widehat{\vect{x}} = \mat{R}^{-1}\mat{Q}^\T\vect{b}
+\]
+
+MATLAB 命令是 \texttt{[Q, R] = qr(A)}。由于 $\mat{R} = \mat{Q}^\T\mat{A}$，因此 $r_{ij} = \vect{q}_i^\T\vect{a}_j$。向量 $\widehat{\vect{x}} = (\mat{A}^\T\mat{A})^{-1}\mat{A}^\T\vect{b} = (\mat{R}^\T\mat{R})^{-1}\mat{R}^\T\mat{Q}^\T\vect{b}$，即 $\widehat{\vect{x}} = \mat{R}^{-1}\mat{Q}^\T\vect{b}$。
+
+\begin{supderiv}[补充推导：精简 QR 分解中 $\mat{R}$ 的上三角可逆性与正规方程化简]
+设 $\mat{A} \in \mathbf{R}^{m \times n}$ 列满秩，其精简 QR 分解为 $\mat{A} = \mat{Q}\mat{R}$（$\mat{Q} \in \mathbf{R}^{m \times n}$ 满足 $\mat{Q}^\T\mat{Q} = \mat{I}_n$，$\mat{R} \in \mathbf{R}^{n \times n}$）。
+（1）由式 (13) 知 $\vect{a}_j \in \operatorname{span}(\vect{q}_1, \dots, \vect{q}_j)$；当 $i > j$ 时 $\vect{q}_i$ 与 $\vect{q}_1, \dots, \vect{q}_j$ 均正交，故 $r_{ij} = \vect{q}_i^\T\vect{a}_j = 0$，即 $\mat{R}$ 为上三角矩阵。因 $\mat{A}$ 列线性无关，各正交化残差 $\vect{A}_j \neq \mathbf{0}$，对角元 $r_{jj} = \|\vect{A}_j\| > 0$，从而 $\det(\mat{R}) = \prod_{j=1}^n r_{jj} > 0$，$\mat{R}$ 与 $\mat{R}^\T$ 均可逆。
+（2）将 $\mat{A} = \mat{Q}\mat{R}$ 代入正规方程：
+\begin{align*}
+  \mat{R}^\T\mat{Q}^\T\mat{Q}\mat{R}\widehat{\vect{x}} &= \mat{R}^\T\mat{Q}^\T\vect{b}
+    \tag*{\small （以 $\mat{A} = \mat{Q}\mat{R}$ 与 $\mat{A}^\T = \mat{R}^\T\mat{Q}^\T$ 代入 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$）}\\
+  \mat{R}^\T\mat{R}\widehat{\vect{x}} &= \mat{R}^\T\mat{Q}^\T\vect{b}
+    \tag*{\small （利用精简 QR 满足 $\mat{Q}^\T\mat{Q} = \mat{I}_n$）}\\
+  \mat{R}\widehat{\vect{x}} &= \mat{Q}^\T\vect{b}.
+    \tag*{\small （左乘可逆方阵 $(\mat{R}^\T)^{-1}$ 消去 $\mat{R}^\T$）}
+\end{align*}
+等价地，$(\mat{R}^\T\mat{R})^{-1}\mat{R}^\T = \mat{R}^{-1}(\mat{R}^\T)^{-1}\mat{R}^\T = \mat{R}^{-1}$，故无需显式构造 $\mat{A}^\T\mat{A}$，由回代解 $\mat{R}\widehat{\vect{x}} = \mat{Q}^\T\vect{b}$ 即得 $\widehat{\vect{x}} = \mat{R}^{-1}\mat{Q}^\T\vect{b}$。
+\end{supderiv}

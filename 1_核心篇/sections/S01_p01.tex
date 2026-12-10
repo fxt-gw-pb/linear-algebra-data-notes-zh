@@ -1,0 +1,195 @@
+% S01_p01：卷首自编短篇 P01（属 S01）
+\ifshowsup
+\clearpage
+\section*{卷首\quad 记号与读法、线性代数要点速览}
+\phantomsection\addcontentsline{toc}{section}{卷首\texorpdfstring{\quad}{ }记号与读法、线性代数要点速览}
+\markright{卷首\quad 记号与读法、线性代数要点速览}
+
+{\small\color{black!60}本篇为本笔记自编，取材于 Strang《线性代数与数据学习》中译本第 1 章、Peng Ding《Linear Model and Extensions》附录 A 与正文记号约定。\par}\medskip
+
+\subsection*{一、记号与读法}
+
+\paragraph{本笔记的组成}
+卷一“核心篇”按学习顺序编排，共 17 个核心单元：主线精选 Gilbert Strang《线性代数与数据学习》（清华大学出版社 2024 年中译本）的 10 节（编为 9 个单元），穿插 Peng Ding《Linear Model and Extensions》的 7 个配套译读单元，以及 Jan R.\ Magnus（2024）矩阵微积分入门教程的全译。卷二“查阅篇”规划收录其余有用的 21 节 Strang（编为 17 个单元）与 Ding 附录 A、C，不预先铺开，读核心篇或其他统计讲义遇到需要时按需制作。
+
+\paragraph{核心篇阅读顺序}
+核心篇打破原书章序，沿线性模型、协方差与多元正态、奇异值分解到矩阵求导与优化展开，各单元顺序与对应讲次见下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{核心篇阅读顺序与课堂视频对应表}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{3.1cm} c Y c @{}}
+    \toprule
+    部分 & 顺序 & 内容 & 课堂视频讲次 \\
+    \midrule
+    〇、卷首 & 0 & 自编 P01：记号与读法、线性代数要点速览 & — \\
+    \midrule
+    一、最小二乘的几何与线性模型 & 1 & Strang 1.5 正交矩阵与子空间（投影） & 3 \\
+     & 2 & Strang 2.2 最小二乘的四种解法 & 9$^*$ \\
+     & 3 & Ding 第 3 章 多协变量的普通最小二乘：公式、几何、投影矩阵 & — \\
+     & 4 & Ding 第 4 章 Gauss--Markov 定理；5.1--5.2 节 正态线性模型（$\chi^2$、$t$、$F$ 的来源） & — \\
+     & 5 & Ding 第 7 章 Frisch--Waugh--Lovell（FWL）定理 & — \\
+     & 6 & Strang 3.1 Sherman--Morrison--Woodbury 公式 & 14--16 \\
+     & 7 & Ding 第 11 章 杠杆值与留一公式 & — \\
+     & 8 & Ding 第 6 章 渐近推断与 EHW 稳健标准误 & — \\
+    \midrule
+    二、协方差、正定与多元正态 & 9 & Strang 1.7 对称正定矩阵 & 5 \\
+     & 10 & Strang 5.4 协方差矩阵；5.5 多元正态与加权最小二乘 & — \\
+     & 11 & Ding 附录 B.2--B.4 多元正态与二次型；19.1--19.2 节 GLS 与 WLS & — \\
+    \midrule
+    三、奇异值分解与主成分 & 12 & Strang 1.8 奇异值分解（SVD） & 6 \\
+     & 13 & Strang 1.9 主成分分析与 Eckart--Young 定理 & 7 \\
+    \midrule
+    四、矩阵求导、似然与优化 & 14 & Magnus（2024）矩阵微积分入门（全译；第 9--10、16 节可跳） & — \\
+     & 15 & Strang 6.1 凸性与 Newton 法 & 21 \\
+     & 16 & Ding 附录 D：M 估计与极大似然（三明治方差） & — \\
+     & 17 & Strang 6.4 梯度下降与条件数 & 21--23 \\
+    \bottomrule
+  \end{tabularx}
+  \TableNote{“—”表示配套译读或无对应单讲视频；$^*$第 10 讲为原书第 2 章导言。}
+\end{table}
+
+表中讲次对应 MIT 18.065（2018 年春）公开课，B 站提供双语字幕合集（BV1b4411j7V3，35 集全）与人工精译版（BV1vosD6YExr，已有第 1、5、6、7、8 讲）。
+
+\paragraph{节号换算与方程编号}
+Strang 主线采用中译本阿拉伯数字节号（如 1.1、5.5），与英文原书罗马数字节号按章对应（1.x $\leftrightarrow$ I.x 至 7.x $\leftrightarrow$ VII.x），每节导读框开头亦注明英文节号；引用未收录节或未录习题时注明中译本印刷页码。Ding 与 Magnus 的内容分别标为“Ding 第 $N$ 章”“Ding 附录 X”与“Magnus 第 $N$ 节”，方程编号写作 (Ding 7.1)、(Ding A.1)、(Magnus 5)，与 Strang 节内独立编排的方程编号 (5) 区分。
+
+\paragraph{Strang 记号与统计记号对照}
+Strang 主线与 Ding 配套译读各自保留原书记号，主要对应关系如下表。
+
+\begin{table}[htbp]
+  \centering
+  \caption*{Strang 主线记号与 Ding／统计讲义记号对照}
+  \small
+  \setlength{\tabcolsep}{5pt}
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{4.1cm} Y @{}}
+    \toprule
+    数学对象 & Strang 主线记号 & Ding／统计记号 & 注意事项 \\
+    \midrule
+    系数／设计矩阵 & $\mat{A}$（$m \times n$） & $\mat{X}$（$n \times p$） & 1.9 节 PCA 数据矩阵为 $m \times n$（每列 1 样本、每行 1 特征），与统计的 $n \times p$ 互为转置 \\
+    未知量／回归系数 & $\vect{x} \in \R^n$，估计 $\hat{\vect{x}}$ & $\vect{\beta} \in \R^p$，估计 $\hat{\vect{\beta}}$ & 统计中 $\vect{x}_i \in \R^p$ 常表第 $i$ 个个体的协变量列向量 \\
+    右侧向量／响应向量 & $\vect{b} \in \R^m$ & $\vect{Y} \in \R^n$ & 方程 $\mat{A}\vect{x} = \vect{b}$ 对应回归模型 $\vect{Y} = \mat{X}\vect{\beta} + \vect{\varepsilon}$ \\
+    投影与残差 & $\vect{p} = \mat{A}\hat{\vect{x}} = \mat{P}\vect{b}$，\newline $\vect{e} = \vect{b} - \vect{p}$ & $\hat{\vect{Y}} = \mat{X}\hat{\vect{\beta}} = \mat{H}\vect{Y}$，\newline $\hat{\vect{\varepsilon}} = (\mat{I} - \mat{H})\vect{Y}$ & 投影矩阵 $\mat{P} = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T$ 即帽子矩阵 $\mat{H}$ \\
+    误差与样本方差 & $\vect{e}$，方差 $\sigma^2$ & $\vect{\varepsilon}$，残差方差 $\hat{\sigma}^2$ & Ding 中 $\vect{e}$ 有时指残差向量，按原书语境区分 \\
+    协方差矩阵 & $\mat{V}$（总体），$\mat{S}$（样本） & $\mat{\Sigma}$（总体），$\hat{\mat{\Sigma}}$ 或 $\mat{S}$（样本）；\newline $\mat{V} = \mat{Z}\mat{G}\mat{Z}^\T + \mat{R}$（LMM） & Strang 中 $\mat{S}$ 既表一般对称矩阵，又表样本协方差矩阵 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+在最小二乘与线性模型各单元中，可将 Strang 的 $\mat{A}\vect{x} = \vect{b}$ 直接对应统计中的回归模型 $\vect{Y} = \mat{X}\vect{\beta} + \vect{\varepsilon}$：Strang 的投影矩阵 $\mat{P} = \mat{A}(\mat{A}^\T\mat{A})^{-1}\mat{A}^\T$ 就是帽子矩阵 $\mat{H} = \mat{X}(\mat{X}^\T\mat{X})^{-1}\mat{X}^\T$，投影 $\vect{p} = \mat{P}\vect{b}$ 对应拟合值 $\hat{\vect{Y}} = \mat{H}\vect{Y}$，误差 $\vect{e} = \vect{b} - \vect{p}$ 对应残差 $\hat{\vect{\varepsilon}} = (\mat{I} - \mat{H})\vect{Y}$。本篇与 Strang 主线按国标体例以粗斜体表示矩阵和向量，转置写为 ${}^\T$；Ding 配套译读遵循原书习惯保留不加粗字母（$X$、$Y$、$\beta$、$H$、$\varepsilon$）。
+
+阅读 1.9 节主成分分析（PCA）时还需注意数据矩阵的方向：Strang 将原始数据排为 $m \times n$ 矩阵 $\mat{A}_0$（每列 1 个样本、每行 1 个特征），按行中心化得 $\mat{A}$ 后，样本协方差矩阵为 $\mat{S} = \frac{1}{n-1}\mat{A}\mat{A}^\T$（$m \times m$）；统计教材则习惯将 $n$ 个样本排作行、$p$ 个变量排作列，中心化矩阵 $\tilde{\mat{X}}$ 为 $n \times p$，样本协方差矩阵为 $\frac{1}{n-1}\tilde{\mat{X}}^\T\tilde{\mat{X}}$（$p \times p$）。两者互为转置，左右奇异向量的角色随之对调。
+
+\paragraph{矩阵字母一字两义}
+同一字母在 Strang 不同节与统计教材中常有不同含义，阅读时须以各节导读框为准：
+\begin{itemize}
+  \item $\mat{U}$：LU 分解（1.4 节）中为上三角矩阵；SVD（1.8--1.9 节）中为左奇异向量正交矩阵；统计中常表得分向量（$\vect{U}$）或正交矩阵。
+  \item $\mat{V}$：SVD（1.8--1.9 节）中为右奇异向量正交矩阵；5.4--5.5 节中为总体协方差矩阵；LMM 中常表边际协方差矩阵 $\mat{V} = \mat{Z}\mat{G}\mat{Z}^\T + \mat{R}$。
+  \item $\mat{C}$：1.1 节 $\mat{A} = \mat{C}\mat{R}$ 中的列基矩阵；Strang 他节中亦表电导或质心矩阵；统计中偶表协方差或约束矩阵。
+  \item $\mat{R}$：1.1、1.3 节中为行最简形（RREF）；1.5、2.2 节 QR 分解 $\mat{A} = \mat{Q}\mat{R}$ 中为上三角矩阵；LMM 中表个体内误差协方差矩阵，多元统计中亦表相关矩阵。
+  \item $\mat{S}$：1.6--1.7 节中为一般实对称矩阵；1.9 节与统计中为样本协方差矩阵。
+  \item $\mat{Q}$：Strang 全书固定表列标准正交矩阵（方阵时为正交矩阵，满足 $\mat{Q}^\T\mat{Q} = \mat{Q}\mat{Q}^\T = \mat{I}$）；统计文献中偶表精度或权重矩阵。
+  \item $\mat{\Lambda}$：谱分解（1.6--1.7 节）中为特征值对角矩阵 $\diag(\lambda_1, \ldots, \lambda_n)$；部分统计与优化文献中亦表精度矩阵或 Lagrange 乘子矩阵。
+  \item $\mat{\Sigma}$：1.8--1.9 节 SVD（$\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$）中为奇异值对角矩阵；统计与 Ding 配套译读中为总体协方差矩阵 $\mat{\Sigma} = \Cov(\vect{Y})$。
+\end{itemize}
+
+\paragraph{补充框、习题与译注}
+除原书正文（含 Strang 带框的核心结论）与配套译读正文外，本笔记增设六类可隐藏的补充框：
+\begin{itemize}
+  \item \textbf{本节导读}：置于节首，交代核心思路、英文原书节号、统计记号对照、本库其他讲义应用页码及课堂视频讲次。
+  \item \textbf{补充理解}：补充几何直观或生物统计情景解释。
+  \item \textbf{补充推导}（较长或较难的证明标为\textbf{补充推导（选读）}）：补齐原书跳过的代数、投影与求导步骤，每步一行并于行末写理由。
+  \item \textbf{补充图}：另绘的几何或模拟统计情景图，图下附简短读图说明，不占原书图表编号。
+  \item \textbf{延伸}：简述相关统计建模或数值计算背景，供学有余力时参考。
+  \item \textbf{统计迁移题}：附于习题精选之后（每节至多 1 道），将本节矩阵工具迁移到统计或机器学习问题，只给题面，不附答案与提示。
+\end{itemize}
+
+每节末尾只收标有“［推荐］”的精选习题（Strang 每节 3--4 道，Ding 每章 1--2 道），只录题面、不附答案与提示。本篇卷首速览、全部补充框与“［推荐］”标记均可整体隐藏，隐藏后即得只含中译本正文、Ding 与 Magnus 译文的纯译本。正文中“【译注】”脚注在纯译本中保留，说明据官方勘误或英文原书所作的更正；全部勘误与术语统一记录汇总于卷末“与中译本的差异”。
+
+\subsection*{二、线性代数要点速览}
+
+以下提纲式列出核心篇默认读者已会的八项基础结论，不展开证明，供快速复习。
+
+\paragraph{1. 矩阵乘向量的列视角}
+设 $\mat{A} = (\vect{a}_1, \ldots, \vect{a}_n) \in \R^{m \times n}$，$\vect{x} = (x_1, \ldots, x_n)^\T \in \R^n$，则 $\mat{A}\vect{x}$ 是 $\mat{A}$ 各列的线性组合：
+\[
+  \mat{A}\vect{x} = x_1\vect{a}_1 + x_2\vect{a}_2 + \cdots + x_n\vect{a}_n.
+\]
+$\mat{A}$ 各列的全部线性组合构成\term{列空间}{column space} $\colsp(\mat{A}) = \{\mat{A}\vect{x} : \vect{x} \in \R^n\} \subseteq \R^m$。方程 $\mat{A}\vect{x} = \vect{b}$ 相容（有解）当且仅当 $\vect{b} \in \colsp(\mat{A})$。在回归模型 $\vect{Y} = \mat{X}\vect{\beta} + \vect{\varepsilon}$ 中，拟合值 $\hat{\vect{Y}} = \mat{X}\hat{\vect{\beta}}$ 即是 $\colsp(\mat{X})$ 中距离 $\vect{Y}$ 最近的向量。首次用到：1.5 节、2.2 节；详见中译本 1.1 节（第 1--8 页）。
+
+\paragraph{2. 矩阵乘法的外积求和}
+设 $\mat{A} \in \R^{m \times p}$ 各列为 $\vect{a}_1, \ldots, \vect{a}_p \in \R^m$，$\mat{B} \in \R^{p \times n}$ 各行为 $\vect{b}_1^\T, \ldots, \vect{b}_p^\T$（$\vect{b}_k \in \R^n$），则矩阵乘积可写为 $p$ 个秩一矩阵（列乘行外积）之和：
+\[
+  \mat{A}\mat{B} = \sum_{k=1}^{p} \vect{a}_k\vect{b}_k^\T,
+  \qquad
+  \mat{X}^\T\mat{X} = \sum_{i=1}^{n} \vect{x}_i\vect{x}_i^\T.
+\]
+右式将 $n \times p$ 设计矩阵 $\mat{X}$ 的第 $i$ 行记作 $\vect{x}_i^\T$（$\vect{x}_i \in \R^p$ 为第 $i$ 个样本的协变量列向量），把 $\mat{X}^\T\mat{X}$ 拆成逐样本外积相加；同理 $\mat{X}^\T\vect{Y} = \sum_{i=1}^{n} \vect{x}_i y_i$。样本协方差矩阵、观测信息矩阵与三明治方差估计量均具有这种逐样本求和结构。首次用到：Ding 第 3 章、5.4 节；详见中译本 1.2 节（第 8--12 页）。
+
+\paragraph{3. 秩与四个基本子空间}
+对 $\mat{A} \in \R^{m \times n}$，线性无关列的最大个数等于线性无关行的最大个数，称为\term{秩}{rank}，记作 $r = \rank(\mat{A}) \le \min(m, n)$。四个基本子空间及其维数分别为：列空间 $\colsp(\mat{A}) \subseteq \R^m$（维数 $r$）、零空间 $\nullsp(\mat{A}) = \{\vect{x} \in \R^n : \mat{A}\vect{x} = \mathbf{0}\}$（维数 $n - r$）、行空间 $\colsp(\mat{A}^\T) \subseteq \R^n$（维数 $r$）与左零空间 $\nullsp(\mat{A}^\T) \subseteq \R^m$（维数 $m - r$）。它们成对构成正交补，且乘以转置不改变秩：
+\[
+  \nullsp(\mat{A}) \perp \colsp(\mat{A}^\T),\qquad
+  \nullsp(\mat{A}^\T) \perp \colsp(\mat{A}),\qquad
+  \rank(\mat{A}^\T\mat{A}) = \rank(\mat{A}\mat{A}^\T) = \rank(\mat{A}) = r.
+\]
+统计含义：设计矩阵 $\mat{X} \in \R^{n \times p}$ 列满秩（$\rank(\mat{X}) = p$，即 $\nullsp(\mat{X}) = \{\mathbf{0}\}$）等价于回归系数 $\vect{\beta}$ 可识别；存在完全共线性时 $\nullsp(\mat{X})$ 非零，系数不唯一。首次用到：2.2 节、Ding 第 3 章；详见中译本 1.3 节（第 12--18 页）。
+
+\paragraph{4. 线性无关、可逆与列满秩}
+对 $n \times n$ 方阵 $\mat{A}$，以下命题互相等价：$\mat{A}$ 可逆（非奇异）；$\rank(\mat{A}) = n$；$\mat{A}$ 各列（或各行）线性无关；$\nullsp(\mat{A}) = \{\mathbf{0}\}$；$\det(\mat{A}) \neq 0$；$0$ 不是 $\mat{A}$ 的特征值。可逆方阵满足 $(\mat{A}\mat{B})^{-1} = \mat{B}^{-1}\mat{A}^{-1}$ 与 $(\mat{A}^\T)^{-1} = (\mat{A}^{-1})^\T$。对长方阵 $\mat{A} \in \R^{m \times n}$（$m \ge n$），当且仅当 $\mat{A}$ 列线性无关时，对称矩阵 $\mat{A}^\T\mat{A}$ 可逆且正定（因 $\mat{A}^\T\mat{A}\vect{x} = \mathbf{0} \Leftrightarrow \|\mat{A}\vect{x}\|^2 = 0 \Leftrightarrow \mat{A}\vect{x} = \mathbf{0}$）；这正是正规方程 $\mat{X}^\T\mat{X}\hat{\vect{\beta}} = \mat{X}^\T\vect{Y}$ 有唯一解 $\hat{\vect{\beta}} = (\mat{X}^\T\mat{X})^{-1}\mat{X}^\T\vect{Y}$ 的充要条件。首次用到：2.2 节；详见中译本 1.3--1.4 节（第 12--26 页）与 Ding 附录 A.1。
+
+\paragraph{5. 正交与标准正交}
+若 $\vect{u}^\T\vect{v} = 0$，称两向量\term{正交}{orthogonal}；两两正交且各自具有单位欧氏长度（$\|\vect{q}_j\| = 1$）的向量组称为\term{标准正交}{orthonormal}向量组。以 $n$ 个标准正交向量为列的 $m \times n$ 矩阵 $\mat{Q}$ 满足 $\mat{Q}^\T\mat{Q} = \mat{I}_n$；若 $m = n$，则称 $\mat{Q}$ 为\term{正交矩阵}{orthogonal matrix}，满足 $\mat{Q}^{-1} = \mat{Q}^\T$ 与 $\mat{Q}\mat{Q}^\T = \mat{I}_n$。凡满足 $\mat{Q}^\T\mat{Q} = \mat{I}_n$ 的矩阵均保持向量的欧氏长度与内积不变（$\|\mat{Q}\vect{x}\| = \|\vect{x}\|$）。向量 $\vect{b} \in \R^m$ 正交投影到非零向量 $\vect{a} \in \R^m$ 所在直线上的公式为
+\[
+  \vect{p} = \frac{\vect{a}^\T\vect{b}}{\vect{a}^\T\vect{a}}\vect{a}
+  = \frac{\vect{a}\vect{a}^\T}{\vect{a}^\T\vect{a}}\vect{b},
+\]
+误差 $\vect{e} = \vect{b} - \vect{p}$ 满足 $\vect{a}^\T\vect{e} = 0$。首次用到：1.5 节；详细内容即核心篇 1.5 节。
+
+\paragraph{6. 特征值与对称矩阵的谱分解}
+对 $n \times n$ 方阵 $\mat{A}$，若标量 $\lambda$ 与非零向量 $\vect{x}$ 满足 $\mat{A}\vect{x} = \lambda\vect{x}$，称 $\lambda$ 为\term{特征值}{eigenvalue}、$\vect{x}$ 为\term{特征向量}{eigenvector}，特征值由 $\det(\mat{A} - \lambda\mat{I}_n) = 0$ 确定。对实对称矩阵 $\mat{S}$（$\mat{S}^\T = \mat{S}$），\term{谱定理}{spectral theorem}保证全部特征值为实数，且存在由标准正交特征向量构成的正交矩阵 $\mat{Q} = (\vect{q}_1, \ldots, \vect{q}_n)$，使其分解为
+\[
+  \mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T = \sum_{i=1}^{n} \lambda_i \vect{q}_i\vect{q}_i^\T,
+\]
+其中 $\mat{\Lambda} = \diag(\lambda_1, \ldots, \lambda_n)$。实对称矩阵的秩等于非零特征值个数；全部 $\lambda_i > 0$（或 $\lambda_i \ge 0$）等价于正定（或半正定），半正定矩阵的对称平方根为 $\mat{S}^{1/2} = \mat{Q}\mat{\Lambda}^{1/2}\mat{Q}^\T$。首次用到：1.7 节、5.4 节；详见中译本 1.6 节（第 32--41 页）。
+
+\paragraph{7. 迹与行列式}
+方阵 $\mat{A} = (a_{ij}) \in \R^{n \times n}$ 的\term{迹}{trace}为主对角元之和 $\tr(\mat{A}) = \sum_{i=1}^{n} a_{ii}$，满足线性性、$\tr(\mat{A}^\T) = \tr(\mat{A})$ 与循环不变性 $\tr(\mat{A}\mat{B}) = \tr(\mat{B}\mat{A})$（只要 $\mat{A}\mat{B}$ 与 $\mat{B}\mat{A}$ 均为方阵）。迹与行列式分别等于方阵全部特征值（按代数重数计）之和与积，且同阶方阵乘积满足 $\det(\mat{A}\mat{B}) = \det(\mat{A})\det(\mat{B})$、$\det(\mat{A}^{-1}) = 1 / \det(\mat{A})$：
+\[
+  \tr(\mat{A}) = \sum_{i=1}^{n}\lambda_i,
+  \qquad
+  \det(\mat{A}) = \prod_{i=1}^{n}\lambda_i.
+\]
+统计中的两项常用结论：列满秩 $\mat{X} \in \R^{n \times p}$ 对应的帽子矩阵满足 $\tr(\mat{H}) = \tr\bigl((\mat{X}^\T\mat{X})^{-1}\mat{X}^\T\mat{X}\bigr) = p$（从而 $\tr(\mat{I}_n - \mat{H}) = n - p$）；对均值向量为 $\vect{\mu}$、协方差矩阵为 $\mat{\Sigma}$ 的随机向量 $\vect{Y}$ 与确定性方阵 $\mat{A}$，二次型的期望为
+\[
+  \E(\vect{Y}^\T\mat{A}\vect{Y}) = \tr(\mat{A}\mat{\Sigma}) + \vect{\mu}^\T\mat{A}\vect{\mu}.
+\]
+首次用到：Ding 第 3--4 章、Ding 附录 B；详见中译本 1.6 节（第 32--41 页）与 Ding 附录 A.1。
+
+\paragraph{8. 分块矩阵与分块求逆}
+对 $2 \times 2$ 分块矩阵（主对角块 $\mat{A}$、$\mat{D}$ 为方阵，非对角块为 $\mat{B}$、$\mat{C}$），若 $\mat{A}$ 及其\term{Schur 补}{Schur complement} $\mat{S}_{\mat{A}} = \mat{D} - \mat{C}\mat{A}^{-1}\mat{B}$ 均可逆，则有
+\[
+  \begin{pmatrix} \mat{A} & \mat{B} \\ \mat{C} & \mat{D} \end{pmatrix}^{-1}
+  = \begin{pmatrix}
+      \mat{A}^{-1} + \mat{A}^{-1}\mat{B}\mat{S}_{\mat{A}}^{-1}\mat{C}\mat{A}^{-1} & -\mat{A}^{-1}\mat{B}\mat{S}_{\mat{A}}^{-1} \\
+      -\mat{S}_{\mat{A}}^{-1}\mat{C}\mat{A}^{-1} & \mat{S}_{\mat{A}}^{-1}
+    \end{pmatrix}.
+\]
+对称地，若 $\mat{D}$ 及其 Schur 补 $\mat{S}_{\mat{D}} = \mat{A} - \mat{B}\mat{D}^{-1}\mat{C}$ 均可逆，则有
+\[
+  \begin{pmatrix} \mat{A} & \mat{B} \\ \mat{C} & \mat{D} \end{pmatrix}^{-1}
+  = \begin{pmatrix}
+      \mat{S}_{\mat{D}}^{-1} & -\mat{S}_{\mat{D}}^{-1}\mat{B}\mat{D}^{-1} \\
+      -\mat{D}^{-1}\mat{C}\mat{S}_{\mat{D}}^{-1} & \mat{D}^{-1} + \mat{D}^{-1}\mat{C}\mat{S}_{\mat{D}}^{-1}\mat{B}\mat{D}^{-1}
+    \end{pmatrix}.
+\]
+比较两式左上块即得 Woodbury 矩阵求逆引理；多元正态的条件协方差矩阵正是 Schur 补，回归中对 $\mat{X}^\T\mat{X}$ 分块求逆则直接通向 FWL 定理。首次用到：Ding 第 7 章、5.5 节；详见 Ding 附录 A（分块矩阵求逆习题）与核心篇 3.1 节。
+
+\begin{supnote}[查阅篇]
+阅读核心篇或其余统计讲义时，若遇到上述基础结论以外的矩阵工具（Rayleigh 商、范数、Kronecker 积、谱聚类、Lagrange 乘子等），可翻查中译本对应节，或请助教按需制作查阅篇对应单元；矩阵求导不列入本篇速览，由核心篇第四部分的 Magnus（2024）全译承担。最常用的三项为：1.10 节 Rayleigh 商（ESL 的 LDA）、1.11 节范数（lasso 与岭回归）、4.3 节 Kronecker 积（多结局纵向数据）。
+\end{supnote}
+\fi

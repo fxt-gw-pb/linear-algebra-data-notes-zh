@@ -1,0 +1,386 @@
+\strangsec{5.4}{协方差矩阵与联合概率}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section V.4）：}从多指标试验的均值向量与联合概率出发，定义协方差、总体协方差矩阵 $\mat{V}$ 与样本协方差矩阵 $\mat{S}$，借助秩一外积加权和与能量判别法 $\vect{c}^\T\mat{V}\vect{c} \ge 0$ 证明 $\mat{V}$ 半正定；随后推导 $z = x + y$ 的均值与方差、一般线性变换的协方差传递规则 $\mat{V}_{\vect{Z}} = \mat{A}\mat{V}_{\vect{X}}\mat{A}^\T$ 及标准化后的相关矩阵 $\mat{R} = \mat{D}\mat{V}\mat{D}$。记号对照（详见卷首 P01）：本节随机向量 $\vect{X} \in \mathbf{R}^M$、均值 $\vect{m}$（或 $\overline{\vect{X}}$）、总体与样本协方差矩阵 $\mat{V}$、$\mat{S}$ 对应统计讲义中的 $\vect{Y}$、$\vect{\mu}$、$\mat{\Sigma}$ 与 $\hat{\mat{\Sigma}}$（或 $\mat{S}$）；本节 $\mat{P}$ 表联合概率矩阵、$\mat{V}$ 表协方差矩阵、$\mat{R}$ 表相关矩阵，分别区别于前文的投影矩阵、右奇异向量矩阵及 QR 分解上三角矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 11 章 11.3 节（第 11 章 PDF 第 201--226 页）、卷二 Roback 第 7 章（PDF 第 50--63 页）及卷三 Fitzmaurice 第 3 章 3.2--3.5 节（第 3 章 PDF 第 45--75 页）、第 7 章（PDF 第 136--154 页）刻画重复测量与纵向数据的相关及协方差结构；Fitzmaurice 第 8 章 8.1--8.3 节（第 8 章 PDF 第 155--194 页）用 $\mat{A}\mat{V}_{\vect{X}}\mat{A}^\T$ 构造 LMM 边际协方差 $\mat{V} = \mat{Z}\mat{G}\mat{Z}^\T + \mat{R}$，第 13 章 13.1--13.2 节（第 13 章 PDF 第 284--315 页）及《生存分析译注》第 8 章 VI 节（PDF 第 267 页起）用于 GEE 与复发事件的稳健三明治方差；《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）推导回归系数协方差，卷三 14.5 节（PDF 第 102 页起）与 14.7 节（PDF 第 124 页起）将协方差矩阵谱分解用于主成分与因子分析；《因果推断译注版》卷一 Ding 第 4 章（PDF 第 61 页起）在随机试验重复抽样方差中处理潜在结局协方差项。
+
+\textbf{对应课堂视频：}无对应 MIT 18.065（2018 年春）单讲视频（B 站双语字幕合集 \texttt{BV1b4411j7V3} 共 35 讲；人工精译版 \texttt{BV1vosD6YExr} 已收录第 1、5、6、7、8 讲，正定矩阵与能量判别法基础见第 5 讲）。
+\end{guidebox}
+
+当同时进行 $M$ 个不同的试验时，就会引入线性代数。如测量年龄、身高和体重（对 $N$ 个人的 $M = 3$ 次测量），每次测量各有其均值，因此有向量 $\vect{m} = (m_1, m_2, m_3)$ 包含 $M$ 个均值。$m_1$、$m_2$、$m_3$ 可以是年龄、身高和体重的样本均值，或者是年龄、身高和体重基于已知概率的期望值。
+
+当我们讨论方差时，就涉及了矩阵。每个试验都有基于距离其均值的平方距离的样本方差 $S_i^2$ 或一个期望的 $\sigma_i^2 = \E[(x_i - m_i)^2]$。$\sigma_1^2, \cdots, \sigma_M^2$ 这 $M$ 个数在“方差-协方差矩阵”的主对角线上。至今还没有将 $M$ 个平行试验关联起来。它们测量不同的随机变量，但试验并不一定是互相独立的。
+
+若测量儿童的年龄、身高和体重 $(a, h, w)$，这些结果将是强相关的。年龄更大的儿童通常更高、更重。若已知均值 $m_a$、$m_h$、$m_w$，则 $\sigma_a^2$、$\sigma_h^2$、$\sigma_w^2$ 分别是年龄、身高和体重的方差。新的数字是如 $\sigma_{ah}$ 的协方差，它是度量年龄与身高的关系。
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 协方差}\qquad
+  \sigma_{ah} = \E[(\text{年龄} - \text{平均年龄})(\text{身高} - \text{平均身高})]
+  \tag{1}
+\end{equation}
+\end{keybox}
+
+为了计算 $\sigma_{ah}$，不仅要知道每个年龄的概率和每个身高的概率，还必须知道每对（年龄、身高）的联合概率，因为年龄与身高有关。
+\begin{align*}
+  p_{ah} &= \text{一个随机儿童同时有年龄} = a \text{ 和身高} = h \text{ 的概率} \\
+  p_{ij} &= \text{试验 1 产生 } x_i \text{ 和试验 2 产生 } y_j \text{ 的概率}
+\end{align*}
+
+假设试验 1（年龄）有均值 $m_1$，试验 2（身高）有均值 $m_2$。式 (1) 中的试验 1 与试验 2 之间的协方差审视所有年龄 $x_i$ 与身高 $y_j$ 对，乘以这对联合概率 $p_{ij}$。
+
+\begin{keybox}
+\begin{equation}
+  \begin{array}{c}
+    (x - m_1)(y - m_2) \\
+    \text{的期望值}
+  \end{array}
+  \qquad
+  \text{\bfseries 协方差}\quad
+  \sigma_{12} = \sum_{\text{all}} \sum_{i,j} p_{ij}(x_i - m_1)(y_j - m_2)
+  \tag{2}
+\end{equation}
+\end{keybox}
+
+为了掌握这个“联合概率 $p_{ij}$”，下面用两个例子来说明。
+
+\textbf{例 1}\quad 分开抛掷两枚硬币。用 1 表示正面，0 表示反面，其结果可以是 $(1, 1)$、$(1, 0)$、$(0, 1)$ 或 $(0, 0)$。这 4 个结果的概率都为 $\left(\frac{1}{2}\right)^2 = \frac{1}{4}$。对于独立的试验，用概率相乘：
+\[
+  p_{ij} = (i, j) \text{ 的概率} = (i \text{ 的概率}) \cdot (j \text{ 的概率})
+\]
+
+\textbf{例 2}\quad 将两枚硬币粘在一起，硬币面朝同一方向。唯一的可能性是 $(1, 1)$ 和 $(0, 0)$。它们的概率分别为 $\frac{1}{2}$ 和 $\frac{1}{2}$。$p_{10} = p_{01} = 0$。$(1, 0)$ 和 $(0, 1)$ 不会发生，因为这两枚硬币已被粘在一起，都是正面或反面。
+\[
+  \begin{array}{l}
+    \text{\bfseries 例 1 与例 2} \\
+    \text{\bfseries 的联合概率矩阵}
+  \end{array}
+  \qquad
+  \mat{P} =
+  \begin{bmatrix}
+    \dfrac{1}{4} & \dfrac{1}{4} \\[8pt]
+    \dfrac{1}{4} & \dfrac{1}{4}
+  \end{bmatrix},
+  \qquad
+  \mat{P} =
+  \begin{bmatrix}
+    \dfrac{1}{2} & 0 \\[8pt]
+    0 & \dfrac{1}{2}
+  \end{bmatrix}
+\]
+
+$\mat{P}$ 矩阵得到每一对 $(x_i, y_j)$ 的概率 $p_{ij}$，$(x_1, y_1) = (\text{正面}, \text{正面})$ 与 $(x_1, y_2) = (\text{正面}, \text{反面})$。注意行分量的相加给出 $p_1$、$p_2$，而列分量相加得到 $P_1$、$P_2$，并且总和 $= 1$。
+\[
+  \begin{array}{r@{\quad}c@{\qquad}l@{\quad}l}
+    \text{\bfseries 概率矩阵}\quad \mat{P} = &
+    \begin{bmatrix}
+      p_{11} & p_{12} \\
+      p_{21} & p_{22}
+    \end{bmatrix} &
+    \begin{aligned}
+      p_{11} + p_{12} &= p_1 \\
+      p_{21} + p_{22} &= p_2
+    \end{aligned} &
+    \text{（第一枚硬币）沿行的和} \\[14pt]
+    \text{（硬币 2）沿列的和} &
+    \begin{matrix}
+      P_1 & \hspace{0.4em} P_2
+    \end{matrix} &
+    \text{4 项加起来为 1} &
+  \end{array}
+\]
+
+这些和 $p_1$、$p_2$ 与 $P_1$、$P_2$ 是联合概率矩阵 $\mat{P}$ 的\term{边际}{marginals}：
+\begin{align*}
+  p_1 &= p_{11} + p_{12} = \text{硬币 1 正面朝上的概率（硬币 2 可以是正面或反面）} \\
+  P_1 &= p_{11} + p_{21} = \text{硬币 2 正面朝上的概率（硬币 1 可以是正面或反面）}
+\end{align*}
+
+例 1 给出了独立的随机变量。概率 $p_{ij} = p_i \times p_j$（在那个例子中 $\frac{1}{2} \times \frac{1}{2}$ 得到 $p_{ij} = \frac{1}{4}$）。在目前这个例子中，协方差 $\sigma_{12}$ 将是零。硬币 1 的正面或反面的出现并不给出硬币 2 的信息。
+
+% @fix: 原译“对独立的试验 $\sigma_{12}$ / 零协方差”→“对独立的试验 / 零协方差 $\sigma_{12}$”（英文原文：“Zero covariance $\sigma_{12}$ for independent trials”，中译本调换两行语序时将 $\sigma_{12}$ 误留在上一行）
+\begin{keybox}
+\[
+  \begin{array}{l}
+    \text{\bfseries 对独立的试验} \\
+    \text{\bfseries 零协方差 }\sigma_{12}
+  \end{array}
+  \qquad
+  \mat{V} =
+  \begin{bmatrix}
+    \sigma_1^2 & 0 \\
+    0 & \sigma_2^2
+  \end{bmatrix}
+  = \text{\bfseries 对角协方差矩阵 }\mat{V}
+\]
+\end{keybox}
+
+互相独立的试验有 $\sigma_{12} = 0$，这是因为在式 (2) 中 $p_{ij} = p_i p_j$：
+\[
+  \sigma_{12} = \sum_i \sum_j p_i p_j (x_i - m_1)(y_j - m_2)
+  = \left[\sum_i p_i(x_i - m_1)\right]\left[\sum_j p_j(y_j - m_2)\right] = [0][0]
+\]
+
+\textbf{例 3}\quad 粘在一起的硬币显示出完美的关联。一枚硬币的正面意味着另一枚硬币也是正面。协方差 $\sigma_{12}$ 由 $0$ 变成 $\sigma_1\sigma_2$，这是 $\sigma_{12}$ 最大可能的值。这里 $\frac{1}{2} \times \frac{1}{2} = \sigma_{12} = \frac{1}{4}$，就像在另一个分开的计算中证实的：
+\[
+  \text{\bfseries 均值} = \frac{1}{2},\qquad
+  \sigma_{12} = \frac{1}{2}\left(1 - \frac{1}{2}\right)\left(1 - \frac{1}{2}\right) + 0 + 0 + \frac{1}{2}\left(0 - \frac{1}{2}\right)\left(0 - \frac{1}{2}\right) = \frac{1}{4}
+\]
+
+硬币 1 的正、反面给出了一起粘住的硬币 2 的有关正、反面的完全信息：
+\[
+  \begin{array}{l}
+    \text{\bfseries 粘住的硬币给出了最大可能的协方差} \\
+    \text{\bfseries 奇异协方差矩阵：行列式} = 0
+  \end{array}
+  \qquad
+  \mat{V}_{\text{粘在一起}} =
+  \begin{bmatrix}
+    \sigma_1^2 & \sigma_1\sigma_2 \\
+    \sigma_1\sigma_2 & \sigma_2^2
+  \end{bmatrix}
+\]
+
+总是有 $\sigma_1^2\sigma_2^2 \ge (\sigma_{12})^2$。这样 $\sigma_{12}$ 介于 $-\sigma_1\sigma_2$ 与 $\sigma_1\sigma_2$ 之间。矩阵 $\mat{V}$ 是正定的（或在粘住的硬币这种情形下，$\mat{V}$ 是半正定的）。这些就是有关 $M$ 个试验的 $M \times M$ 协方差 $\mat{V}$ 矩阵的重要结论。
+
+注意：由 $N$ 个试验的\term{样本协方差矩阵}{sample covariance matrix} $\mat{S}$ 是半正定的。每个新的样本 $\vect{X} = (\text{年龄}, \text{身高}, \text{体重})$ 对\term{样本均值}{sample mean} $\overline{\vect{X}}$（一个向量）有贡献。每个秩为 1 的项 $(\vect{X}_i - \overline{\vect{X}})(\vect{X}_i - \overline{\vect{X}})^\T$ 是半正定的，将它们加起来得到矩阵 $\mat{S}$。在 $\mat{S}$ 中不存在概率，只是实际的输出：
+
+\begin{keybox}
+\begin{equation}
+  \overline{\vect{X}} = \frac{\vect{X}_1 + \cdots + \vect{X}_N}{N},\qquad
+  \mat{S} = \frac{(\vect{X}_1 - \overline{\vect{X}})(\vect{X}_1 - \overline{\vect{X}})^\T + \cdots + (\vect{X}_N - \overline{\vect{X}})(\vect{X}_N - \overline{\vect{X}})^\T}{N - 1}
+  \tag{3}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：独立零协方差、行列式界与样本协方差的半正定性]
+（1）\textbf{独立时 $\sigma_{12} = 0$：}当 $p_{ij} = p_i p_j$（其中 $p_i$、$p_j$ 为两试验各自的边际概率）时，双重求和分离为单重求和乘积，第一个因子化简为
+\begin{align*}
+  \sum_i p_i(x_i - m_1)
+  &= \sum_i p_i x_i - m_1 \sum_i p_i \tag*{\small （求和线性性，常均值 $m_1$ 提出）}\\
+  &= m_1 - m_1 \cdot 1 = 0. \tag*{\small （均值定义 $\sum_i p_i x_i = m_1$ 与总概率 $\sum_i p_i = 1$）}
+\end{align*}
+同理 $\sum_j p_j(y_j - m_2) = 0$，故 $\sigma_{12} = 0$。
+
+（2）\textbf{行列式界与相关系数范围：}对 $2 \times 2$ 对称协方差矩阵 $\mat{V}$，半正定蕴含 $\det(\mat{V}) = \sigma_1^2\sigma_2^2 - \sigma_{12}^2 \ge 0$，即 $|\sigma_{12}| \le \sigma_1\sigma_2$（随机变量形式的 Cauchy--Schwarz 不等式）；当 $\sigma_1\sigma_2 > 0$ 时两边同除 $\sigma_1\sigma_2$ 即得相关系数 $|\rho_{12}| \le 1$。
+
+（3）\textbf{样本协方差矩阵 $\mat{S}$ 的半正定性：}记 $\vect{u}_i = \vect{X}_i - \overline{\vect{X}}$，对任意 $\vect{c} \in \mathbf{R}^M$：
+\begin{align*}
+  \vect{c}^\T (\vect{u}_i\vect{u}_i^\T)\vect{c}
+  &= (\vect{c}^\T\vect{u}_i)(\vect{u}_i^\T\vect{c}) \tag*{\small （矩阵乘法结合律）}\\
+  &= (\vect{c}^\T\vect{u}_i)^2 \ge 0. \tag*{\small （标量转置不变，$\vect{u}_i^\T\vect{c} = \vect{c}^\T\vect{u}_i$）}
+\end{align*}
+对 $i = 1, \dots, N$ 求和并除以 $N - 1 > 0$ 得 $\vect{c}^\T\mat{S}\vect{c} \ge 0$，故 $\mat{S}$ 半正定。式 (3) 分母取 $N - 1$ 用于校正以样本均值 $\overline{\vect{X}}$ 代替总体均值所损失的 1 个自由度，使 $\mat{S}$ 在独立同分布抽样下为总体协方差矩阵的无偏估计量（$\E[\mat{S}] = \mat{V}$）。
+\end{supderiv}
+
+\subsection*{协方差矩阵 $\mat{V}$ 是半正定的}
+
+% @fix: 原译“回到期望值在试验 1 和试验 2（两枚硬币）之间的协方差”→“回到试验 1 和试验 2（两枚硬币）之间的期望协方差”（英文原文：“Come back to the expected covariance $\sigma_{12}$ between two experiments 1 and 2 (two coins):”，原译将“期望协方差”拆成“期望值……的协方差”，易引起语义误解）
+回到试验 1 和试验 2（两枚硬币）之间的期望协方差 $\sigma_{12}$：
+
+\begin{keybox}
+\begin{equation}
+  \begin{aligned}
+    \sigma_{12} &= [(\text{输出 1} - \text{均值 1}) \cdot (\text{输出 2} - \text{均值 2})] \text{ 的期望值} \\
+    \sigma_{12} &= \sum\sum p_{ij}(x_i - m_1)(y_j - m_2)\text{，关于所有的 } i\text{、}j \text{ 求和}
+  \end{aligned}
+  \tag{4}
+\end{equation}
+\end{keybox}
+
+$p_{ij} \ge 0$ 是遇到试验 1 的输出是 $x_i$ 且试验 2 的输出是 $y_j$ 的概率。某些输出的对必定出现。因此 $N^2$ 个联合概率 $p_{ij}$ 相加等于 1。
+\begin{equation}
+  \text{\bfseries 总概率（所有对）是 1}\qquad
+  \sum_i \sum_j p_{ij} = 1
+  \tag{5}
+\end{equation}
+
+下面是另一个需要的结论。固定试验 1 中的一个特定的输出 $x_i$，允许试验 2 的所有输出 $y_j$。将 $(x_i, y_1), (x_i, y_2), \cdots, (x_i, y_n)$ 的概率相加：
+\begin{equation}
+  \mat{P}\text{\bfseries 的行和为 } p_i \qquad
+  \sum_{j=1}^{n} p_{ij} = \text{\bfseries 在试验 1 中 } x_i \text{\bfseries 的概率为 } p_i
+  \tag{6}
+\end{equation}
+
+某些 $y_j$ 在试验 2 中必然发生，无论两枚硬币是完全分离还是粘在一起，对硬币 1 正面朝上的概率 $p_{\mathrm{H}} = p_{\mathrm{HH}} + p_{\mathrm{HT}}$ 得到同样的答案 $\frac{1}{2}$。
+\[
+  P_{\mathrm{HH}} + P_{\mathrm{HT}} = \frac{1}{4} + \frac{1}{4} = \frac{1}{2}\text{（分开）},\qquad
+  P_{\mathrm{HH}} + P_{\mathrm{HT}} = \frac{1}{2} + 0 = \frac{1}{2}\text{（粘住）}
+\]
+
+由这个基本的推理可知，只需写下一个包含协方差 $\sigma_{12}$ 以及对试验 1 和试验 2 单独的方差 $\sigma_1^2$ 和 $\sigma_2^2$ 的矩阵公式。通过将对应于每个 $(i, j)$ 对的矩阵 $\mat{V}_{ij}$ 相加得到整个协方差矩阵 $\mat{V}$：
+
+\begin{keybox}
+\begin{equation}
+  \begin{array}{l}
+    \text{\bfseries 协方差矩阵} \\
+    \mat{V} = \text{\bfseries 所有 }\mat{V}_{ij}\text{\bfseries 的和}
+  \end{array}
+  \qquad
+  \mat{V} = \sum_i \sum_j p_{ij}
+  \begin{bmatrix}
+    (x_i - m_1)^2 & (x_i - m_1)(y_j - m_2) \\[4pt]
+    (x_i - m_1)(y_j - m_2) & (y_j - m_2)^2
+  \end{bmatrix}
+  \tag{7}
+\end{equation}
+\end{keybox}
+
+% @fix: 中译本式 (8) 误印“$P_i$”→“$p_i$”（英文原书 p.297 此处作 $(\text{probability of } x_i)$，与式 (6) 及上文试验 1 边际概率记号 $p_i$ 统一，避免与试验 2 列和 $P_j$ 混淆）
+对非对角元，是协方差 $\sigma_{12}$（式 (2)）。对角元，是普通的方差 $\sigma_1^2$ 和 $\sigma_2^2$。下面详细说明如何用式 (6) 得到 $V_{11} = \sigma_1^2$。允许所有的 $j$，就对应试验 1 中的 $x_i$ 的概率 $p_i$：\yizhu{中译本式 (8) 中将 $p_i$ 误印作大写 $P_i$（大写 $P_j$ 在本节用于表示试验 2 的列和概率），据式 (6) 与英文原书改。}
+\begin{equation}
+  V_{11} = \sum_i \sum_j p_{ij}(x_i - m_1)^2 = \sum_i p_i(x_i - m_1)^2 = \sigma_1^2
+  \tag{8}
+\end{equation}
+
+这是用式 (7) 产生整个协方差矩阵的关键所在。它将 $2 \times 2$ 矩阵 $\mat{V}_{ij}$ 组合起来，并且式 (7) 中关于 $(i, j)$ 输出对的矩阵 $\mat{V}_{ij}$ 是半正定的：
+\[
+  \mat{V}_{ij}\text{\bfseries 有对角元 } p_{ij}(x_i - m_1)^2 \ge 0,\quad p_{ij}(y_j - m_2)^2 \ge 0,\qquad \det(\mat{V}_{ij}) = 0
+\]
+
+矩阵 $\mat{V}_{ij}$ 的秩为 1。式 (7) 将 $p_{ij}$ 乘以列 $\vect{U}$ 乘以行 $\vect{U}^\T$：
+\begin{equation}
+  \begin{bmatrix}
+    (x_i - m_1)^2 & (x_i - m_1)(y_j - m_2) \\[4pt]
+    (x_i - m_1)(y_j - m_2) & (y_j - m_2)^2
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    x_i - m_1 \\
+    y_j - m_2
+  \end{bmatrix}
+  \begin{bmatrix}
+    x_i - m_1 & y_j - m_2
+  \end{bmatrix}
+  \tag{9}
+\end{equation}
+
+每个矩阵 $p_{ij}\vect{U}\vect{U}^\T$ 是半正定的。因此，整个矩阵 $\mat{V}$（秩为 1 的矩阵之和）至少是半正定的，并且 $\mat{V}$ 或许是正定的。
+
+% @fix: 原译“除非试验是相关的”→“除非试验是线性相关的”（英文原文：“unless the experiments are dependent”，结合英文 p.298 末 $cx + dy + ez = 0$ 可确证实指存在非平凡线性约束的线性相关；普通统计相关不破坏 $\mat{V}$ 的正定性）
+\begin{center}
+  \textbf{协方差矩阵 $\mat{V}$ 是正定的，除非试验是线性相关的}\yizhu{原书作“dependent”，中译本作“相关的”；结合下文“$cx + dy + ez = 0$”可知此处实指各试验（去均值后）存在非平凡线性约束（即线性相关），普通统计相关并不破坏 $\mat{V}$ 的正定性。}
+\end{center}
+
+\begin{supderiv}[补充推导：秩一外积加权和的半正定性与奇异退化条件]
+记式 (9) 中中心化输出向量为 $\vect{U}_{ij} = (x_i - m_1,\, y_j - m_2)^\T$。对任意 $\vect{c} \in \mathbf{R}^2$：
+\begin{align*}
+  \vect{c}^\T \mat{V}\vect{c}
+  &= \sum_i \sum_j p_{ij}\,\vect{c}^\T(\vect{U}_{ij}\vect{U}_{ij}^\T)\vect{c} \tag*{\small （代入式 (7) 与式 (9)，利用分配律）}\\
+  &= \sum_i \sum_j p_{ij}\,(\vect{c}^\T\vect{U}_{ij})^2 \ge 0. \tag*{\small （因 $p_{ij} \ge 0$ 且平方非负）}
+\end{align*}
+等号 $\vect{c}^\T\mat{V}\vect{c} = 0$ 对某个非零 $\vect{c}$ 成立，当且仅当对所有概率 $p_{ij} > 0$ 的输出对均有 $\vect{c}^\T\vect{U}_{ij} = 0$，即随机变量去均值后以概率 1 满足非平凡确定性线性约束 $\vect{c}^\T(\vect{X} - \overline{\vect{X}}) = 0$（线性相关，如例 2 粘住的硬币）。普通的统计相关（如年龄与身高、收缩压与舒张压）在所有非零方向上均保留正变异，不会破坏 $\mat{V}$ 的正定性。
+\end{supderiv}
+
+现在从 $x$ 与 $y$ 两个变量过渡到 $M$ 个变量，就如年龄、身高、体重。每个试验的输出是具有 $M$ 个分量的向量 $\vect{X}$（每个儿童都有一个包含年龄、身高、体重 3 个分量的向量 $\vect{X}$。）协方差矩阵 $\mat{V}$ 现在是 $M \times M$ 的。矩阵 $\mat{V}$ 由输出向量 $\vect{X}$ 及其均值 $\overline{\vect{X}} = \E[\vect{X}]$ 建立起来：
+
+\begin{keybox}
+\begin{equation}
+  \begin{array}{c}
+    \text{\bfseries 协方差} \\
+    \text{\bfseries 矩阵}
+  \end{array}
+  \qquad
+  \mat{V} = \E\bigl[(\vect{X} - \overline{\vect{X}})(\vect{X} - \overline{\vect{X}})^\T\bigr],\qquad
+  V_{ij} = \sum p_{ij}(X_i - m_i)(X_j - m_j)
+  \tag{10}
+\end{equation}
+\end{keybox}
+
+注意：$\vect{X}\vect{X}^\T$ 和 $\overline{\vect{X}}\,\overline{\vect{X}}^\T = (\text{列})(\text{行})$ 是 $M \times M$ 矩阵。
+
+对 $M = 1$（一个变量），$\overline{\vect{X}}$ 是均值 $m$，且 $\mat{V}$ 是方差 $\sigma^2$。对 $M = 2$（两枚硬币），$\overline{\vect{X}}$ 是 $(m_1, m_2)$，且 $\mat{V}$ 符合式 (7)。期望值总是将输出乘以它们的概率相加，对年龄、身高、体重，输出会是 $\vect{X} = (5\text{ 岁}, 31\text{ 英寸}, 48\text{ 磅})$，且它的概率是 $p_{5,31,48}$。
+
+现在有了一个新的想法。取任何一个线性组合 $\vect{c}^\T\vect{X} = c_1 X_1 + \cdots + c_M X_M$。若 $\vect{c} = (6, 2, 5)$，这就会是 $\vect{c}^\T\vect{X} = 6 \times \text{年龄} + 2 \times \text{身高} + 5 \times \text{体重}$。根据线性性，其期望值 $\E[\vect{c}^\T\vect{X}] = \vect{c}^\T\E[\vect{X}] = \vect{c}^\T\overline{\vect{X}}$：
+\[
+  \E[\vect{c}^\T\vect{X}] = \vect{c}^\T\E[\vect{X}] = 6\text{（期望年龄）} + 2\text{（期望身高）} + 5\text{（期望体重）}
+\]
+
+% @fix: 原译“除了 $\vect{c}^\T\vect{X}$”→“除了 $\vect{c}^\T\vect{X}$ 的均值，”（英文原文：“More than the mean of $c^\T X$”，漏译“的均值”）
+除了 $\vect{c}^\T\vect{X}$ 的均值，我们还知道它的方差 $\sigma^2 = \vect{c}^\T\mat{V}\vect{c}$：
+\begin{equation}
+  \begin{aligned}
+    \vect{c}^\T\vect{X}\text{ 的方差}
+    &= \E\bigl[(\vect{c}^\T\vect{X} - \vect{c}^\T\overline{\vect{X}})(\vect{c}^\T\vect{X} - \vect{c}^\T\overline{\vect{X}})^\T\bigr] \\
+    &= \vect{c}^\T \E\bigl[(\vect{X} - \overline{\vect{X}})(\vect{X} - \overline{\vect{X}})^\T\bigr]\vect{c}
+    = \vect{c}^\T\mat{V}\vect{c}
+  \end{aligned}
+  \tag{11}
+\end{equation}
+
+% @term: 原译“能量测试”→“能量判别法”（与 1.7 节统一）
+现在的一个关键点是 $\vect{c}^\T\vect{X}$ 的方差绝不会是负的。因此，$\vect{c}^\T\mat{V}\vect{c} \ge 0$。这就给出了一个新的证明：根据能量判别法 $\vect{c}^\T\mat{V}\vect{c} \ge 0$，协方差矩阵 $\mat{V}$ 是半正定的。
+
+% @term: 原译单位正交→标准正交
+协方差矩阵 $\mat{V}$ 将概率与线性代数联系起来：$\mat{V} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 具有特征值 $\lambda_i \ge 0$ 及标准正交特征向量 $\vect{q}_1, \cdots, \vect{q}_M$。
+
+\begin{center}
+  \textbf{对角化协方差矩阵 $\mat{V}$ 意味着发现 $M$ 个独立的试验，它们是 $M$ 个原始试验的组合}\yizhu{原书及中译本此处作“独立的试验”（independent experiments）；严格而言，对角化 $\mat{V}$ 仅使新组合的协方差矩阵化为对角阵 $\mat{\Lambda}$，只保证它们两两不相关（零协方差），一般未必统计独立，在多元正态分布（见 5.5 节）等情形下二者才等价。}
+\end{center}
+
+\begin{supderiv}[补充推导：式 (11) 的二次型方差、记号辨析与特征分解去相关]
+先辨析一处记号：式 (10) 中的 $V_{ij} = \mathrm{Cov}(X_i, X_j)$ 表示 $M \times M$ 矩阵 $\mat{V}$ 的第 $(i, j)$ 个标量元素，不同于式 (7) 中代表单个输出对的 $2 \times 2$ 秩一矩阵 $\mat{V}_{ij}$。
+
+（1）\textbf{补齐式 (11)：}记 $\vect{U} = \vect{X} - \overline{\vect{X}}$，则 $\vect{c}^\T\vect{X} - \vect{c}^\T\overline{\vect{X}} = \vect{c}^\T\vect{U}$ 为标量：
+\begin{align*}
+  \mathrm{Var}(\vect{c}^\T\vect{X})
+  &= \E\bigl[(\vect{c}^\T\vect{U})(\vect{c}^\T\vect{U})^\T\bigr] \tag*{\small （标量平方写作自身与转置之积）}\\
+  &= \E\bigl[\vect{c}^\T\vect{U}\vect{U}^\T\vect{c}\bigr] \tag*{\small （乘积转置律 $(\vect{c}^\T\vect{U})^\T = \vect{U}^\T\vect{c}$）}\\
+  &= \vect{c}^\T\E[\vect{U}\vect{U}^\T]\vect{c} = \vect{c}^\T\mat{V}\vect{c}. \tag*{\small （常向量 $\vect{c}^\T$、$\vect{c}$ 提出期望外及式 (10)）}
+\end{align*}
+
+（2）\textbf{特征分解去相关：}由 $\mat{V} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 令 $\vect{Y} = \mat{Q}^\T\vect{X}$（各分量 $Y_i = \vect{q}_i^\T\vect{X}$ 即主成分得分），按后文式 (18) 得
+\begin{align*}
+  \mat{V}_{\vect{Y}}
+  &= \mat{Q}^\T\mat{V}\mat{Q} = \mat{Q}^\T(\mat{Q}\mat{\Lambda}\mat{Q}^\T)\mat{Q} = \mat{\Lambda}. \tag*{\small （$\mat{Q}^\T\mat{Q} = \mat{I}$）}
+\end{align*}
+$\mat{\Lambda}$ 为对角阵表明各 $Y_i$ 之间协方差为零（彼此不相关），方差为 $\lambda_i$；一般分布下不相关不等于统计独立，仅在多元正态分布（5.5 节）等情形下两者等价。
+\end{supderiv}
+
+\begin{supfig}{样本协方差矩阵的主轴椭圆、线性组合方差与奇异退化（模拟化验数据）}
+\supgraphic[0.92]{S05-1.pdf}
+左图取模拟化验数据（$n = 200$）中心化收缩压与舒张压（相关系数 $r = 0.81$），样本协方差矩阵 $\mat{V}$ 的 $1\sigma$、$2\sigma$ 椭圆沿标准正交特征向量 $\vect{q}_1$、$\vect{q}_2$ 展开。右图画出各单位方向 $\vect{c}_\theta$ 的线性组合方差 $\vect{c}_\theta^\T\mat{V}\vect{c}_\theta$：尽管两指标强相关，正定阵 $\mat{V}$ 的最小方向方差 $\lambda_2 = 28.0 > 0$；只有当变量退化为确定性线性相关（秩一矩阵 $\mat{V}_1 = \lambda_1\vect{q}_1\vect{q}_1^\T$）时，方差才在 $\vect{q}_2$ 方向触零。
+\end{supfig}
+
+\textbf{自白}\quad 我并不满意这个基于 $\vect{c}^\T\mat{V}\vect{c} \ge 0$ 的证明。期望值 $\E$ 将联合概率的关键概念隐藏起来了。下面来直接证明协方差矩阵 $\mat{V}$ 是半正定的（至少是对这个年龄、身高、体重的例子）。这个证明是简单的：$\mat{V}$ 是每个（年龄、身高、体重）的联合概率 $p_{ahw}$ 乘以半正定矩阵 $\vect{U}\vect{U}^\T$ 的和，这里 $\vect{U}$ 是 $\vect{X} - \overline{\vect{X}}$。
+
+\begin{keybox}
+\begin{equation}
+  \mat{V} = \sum_{a,h,w} p_{ahw}\vect{U}\vect{U}^\T,\qquad
+  \text{其中}\quad
+  \vect{U} =
+  \begin{bmatrix}
+    \text{年龄} \\
+    \text{身高} \\
+    \text{体重}
+  \end{bmatrix}
+  -
+  \begin{bmatrix}
+    \text{平均年龄} \\
+    \text{平均身高} \\
+    \text{平均体重}
+  \end{bmatrix}
+  \tag{12}
+\end{equation}
+\end{keybox}
+
+% @fix: 原译“这恰恰是式 (7) 中的 $2 \times 2$ 硬币抛掷矩阵 $\mat{V}$”→“这恰恰就像式 (7) 中的 $2 \times 2$ 硬币抛掷矩阵 $\mat{V}$”（英文原文：“This is exactly like the 2 by 2 coin flip matrix $V$ in equation (7).”，漏译 like，此处矩阵为 $3 \times 3$ 而非 $2 \times 2$）
+这恰恰就像式 (7) 中的 $2 \times 2$ 硬币抛掷矩阵 $\mat{V}$。现在 $M = 3$。
+
+期望值 $\E$ 的价值在于它可以允许使用概率密度函数，例如对连续随机变量 $x$、$y$ 和 $z$ 的 $p(x, y, z)$。若所有的数都可用作年龄、身高和体重，而不是年龄 $i = 0, 1, 2, 3, \cdots$，则有 $p(x, y, z)$ 而不是 $p_{ijk}$。本节的求和都会变成积分。但是，依然有 $\mat{V} = \E[\vect{U}\vect{U}^\T]$。
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 协方差矩阵}\quad
+  \mat{V} = \iiint p(x, y, z)\,\vect{U}\vect{U}^\T\,\mathrm{d}x\,\mathrm{d}y\,\mathrm{d}z,\qquad
+  \text{其中}\quad
+  \vect{U} =
+  \begin{bmatrix}
+    x - \overline{x} \\
+    y - \overline{y} \\
+    z - \overline{z}
+  \end{bmatrix}
+  \tag{13}
+\end{equation}
+\end{keybox}

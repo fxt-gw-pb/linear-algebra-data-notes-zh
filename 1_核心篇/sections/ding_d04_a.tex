@@ -1,0 +1,596 @@
+\compstart{Ding 第 11 章}{杠杆值与留一公式}{Leverage Scores and Leave-One-Out Formulas}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（配套 Ding 原书第 11 章，接 Strang 3.1 节）：}本章将 Strang 3.1 节的 Sherman--Morrison 秩一求逆公式落到回归诊断与留一分析中。先刻画帽子矩阵对角元（杠杆值 $h_{ii}$）的五条性质及与样本 Mahalanobis 距离 $D_{i}^{2}$ 的线性等价（定理 11.1），再导出留一系数（定理 11.2）与预测残差公式（定理 11.3），进而推出序贯 OLS 的 Gauss 更新公式（定理 11.4）、正态线性模型离群值诊断（标准化残差、学生化残差与定理 11.5 的 Cook 距离）及刀切法与 EHW 的 HC3 方差之联系（衔接下一单元 Ding 第 6 章）。记号对照：$X \in \mathbb{R}^{n \times p}$、$\beta$、$Y$、$H$、$\hat{\varepsilon}$ 对应 Strang 的 $A$（$m \times n$）、$x$、$b$、$P$、$e$；下标 ${[-i]}$ 表删去第 $i$ 个观测，下标 ${(n)}$ 表序贯前 $n$ 个观测，新增行 $x_{n+1}^{\T}$ 对应 Strang 3.1 节式 (13)--(14) 中的行向量 $r$。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 6.3 节（PDF 第 91--139 页）用于多重线性回归杠杆值与影响诊断、7.6--7.7 节（PDF 第 140--165 页）推广至 logistic 回归残差与诊断，卷三 Fitzmaurice 第 10 章（PDF 第 213--230 页）与第 13 章 13.3 节（PDF 第 284--315 页）用于纵向与 GEE 残差诊断；《生存分析译注版》第 4 章延伸（PDF 第 147--153 页，强影响观测在第 150 页）用于 Cox 模型残差与影响诊断；《统计学习要素（ESL）译注版》卷一 7.10 节（PDF 第 220 页起）用于交叉验证评估，卷一配套 RMS 第 10 章 10.4、10.7 节（PDF 第 178 页起）讨论 logistic 回归残差与过强影响观测，卷二配套 CASI 第 10 章 10.1 节（PDF 第 126 页起）系统介绍刀切法标准误；《因果推断译注版》卷一配套 Ding 第 6 章 6.2 节（PDF 第 73 页起）涉及回归调整中的稳健标准误，卷四 25.2 节（PDF 第 25 页起）以样本外交叉拟合避免样本内残差过拟合。
+
+\textbf{对应课堂视频：}本章为配套译读，MIT 18.065（2018 年春）无对应单讲视频；Sherman--Morrison 更新与最小二乘基础可回顾第 14--16 讲与第 9 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 对应集数；人工精译版 \texttt{BV1vosD6YExr} 目前收录第 1、5、6、7、8 讲，暂未收录上述讲次）。
+\end{guidebox}
+
+本章讨论两个密切相关的主题：杠杆值与留一公式。前文已经见过杠杆值，它定义为 OLS 帽子矩阵 $H = X(X^{\T}X)^{-1}X^{\T}$ 的对角元素。本章将进一步展示杠杆值的更多性质。直观上看，个体 $i$ 的杠杆值衡量其协变量 $x_{i}$ 在其余协变量中是否为离群值。相应地，杠杆值较大的个体对最终 OLS 输出结果的影响也更大，这种影响可由本章证明的若干留一公式加以量化。
+
+留一法是统计学与机器学习中的一般思想，也是防止过拟合的基本思路，适用于所有统计模型。OLS 的优美之处在于可以显式推导出留一公式；这些公式不仅支持快速计算，还揭示了 OLS 的内在性质。
+
+从探索性数据分析的视角看，可借助留一思想评估单个观测的影响，或者等价地，评估删除单个观测时分析结果的\emph{稳定性}（Yu 与 Kumbier，2020）。在线性模型中，绘制杠杆值图可视为留一分析的快捷方式。
+
+本章将对上述总体论断展开更详细的讨论。
+
+\compsub{Ding 11.1}{杠杆值}
+
+帽子矩阵 $H = X(X^{\T}X)^{-1}X^{\T}$ 是 OLS 中的关键矩阵。由于
+\[
+  H = \begin{pmatrix}
+    x_{1}^{\T} \\
+    \vdots \\
+    x_{n}^{\T}
+  \end{pmatrix}
+  (X^{\T}X)^{-1}
+  \begin{pmatrix}
+    x_{1} & \cdots & x_{n}
+  \end{pmatrix},
+\]
+其第 $(i, j)$ 个元素为 $h_{ij} = x_{i}^{\T}(X^{\T}X)^{-1}x_{j}$。本章重点关注它的对角元素
+\[
+  h_{ii} = x_{i}^{\T}(X^{\T}X)^{-1}x_{i} \quad (i = 1, \ldots, n),
+\]
+通常称为\term{杠杆值}{leverage score}，它们在后文的许多讨论中均起重要作用。
+
+\paragraph{11.1.1\quad 杠杆值的均值等于 $p/n$}
+由于 $H$ 是秩为 $p$ 的投影矩阵，因此
+\[
+  \sum_{i=1}^{n} h_{ii} = \tr(H) = \rank(H) = p,
+\]
+由此可得
+\[
+  n^{-1}\sum_{i=1}^{n} h_{ii} = p/n,
+\]
+即杠杆值的均值等于 $p/n$。因此，最大杠杆值必大于或等于 $p/n$：
+\[
+  \max_{1 \leq i \leq n} h_{ii} \geq n^{-1}\sum_{i=1}^{n} h_{ii} = p/n.
+\]
+随着 $p/n$ 增大，将会观察到更多极端的杠杆值。
+
+\paragraph{11.1.2\quad 杠杆值均界于 $0$ 与 $1$ 之间}
+由 $H = H^{2}$ 与 $H = H^{\T}$，有
+\begin{align*}
+  h_{ii}
+  &= \sum_{j=1}^{n} h_{ij}h_{ji} \\
+  &= \sum_{j=1}^{n} h_{ij}^{2} \\
+  &= h_{ii}^{2} + \sum_{j \neq i} h_{ij}^{2} \\
+  &\geq h_{ii}^{2},
+\end{align*}
+由此推出
+\[
+  h_{ii} \in [0, 1],
+\]
+即每个杠杆值都界于 $0$ 与 $1$ 之间。\footnote{由于 $H$ 的特征值只取 $0$ 和 $1$，这一结论也可由 Ding 附录 A 的定理 A.4 推出。}
+
+\paragraph{11.1.3\quad 第 $i$ 个杠杆值度量第 $i$ 个观测对预测的影响}
+由 $\hat{Y} = HY$，有
+\[
+  \hat{y}_{i} = \sum_{j=1}^{n} h_{ij}y_{j} = h_{ii}y_{i} + \sum_{j \neq i} h_{ij}y_{j},
+\]
+从而
+\[
+  \frac{\partial \hat{y}_{i}}{\partial y_{i}} = h_{ii}.
+\]
+因此，$h_{ii}$ 度量了 $y_{i}$ 在预测值 $\hat{y}_{i}$ 中的贡献。通常不希望 $y_{i}$ 在预测自身时所占权重过大，因为这意味着未能从其他观测借用足够的信息，会使预测结果噪声很大。在 Gauss--Markov 模型下考察预测值 $\hat{y}_{i} = x_{i}^{\T}\hat{\beta}$ 的方差，同样能看出这一点：\footnote{在 Ding 定理 4.2 中，已证明了关于 $\hat{Y}$ 协方差矩阵的更一般结论。}
+\begin{align*}
+  \Var(\hat{y}_{i})
+  &= x_{i}^{\T}\Cov(\hat{\beta})x_{i} \\
+  &= \sigma^{2} x_{i}^{\T}(X^{\T}X)^{-1}x_{i} \\
+  &= \sigma^{2} h_{ii}.
+\end{align*}
+可见，$\hat{y}_{i}$ 的方差随 $h_{ii}$ 增大而增大。
+
+\paragraph{11.1.4\quad 第 $i$ 个杠杆值度量 $x_{i}$ 相对于其他协变量是否为离群值}
+$h_{ii}$ 按协变量取值衡量第 $i$ 个观测是否为离群值，即 $x_{i}$ 是否远离数据中心。将设计矩阵分块为 $X = \begin{pmatrix} 1_{n} & X_{2} \end{pmatrix}$，并记 $H_{1} = n^{-1} 1_{n} 1_{n}^{\T}$。协变量 $X_{2}$ 的样本均值为 $\bar{x}_{2} = n^{-1}\sum_{i=1}^{n} x_{i2}$，样本协方差为
+\begin{align*}
+  S
+  &= (n - 1)^{-1}\sum_{i=1}^{n} (x_{i2} - \bar{x}_{2})(x_{i2} - \bar{x}_{2})^{\T} \\
+  &= (n - 1)^{-1} X_{2}^{\T}(I_{n} - H_{1})X_{2}.
+\end{align*}
+$x_{i2}$ 与中心 $\bar{x}_{2}$ 之间的样本 Mahalanobis 距离为
+\[
+  D_{i}^{2} = (x_{i2} - \bar{x}_{2})^{\T} S^{-1} (x_{i2} - \bar{x}_{2}).
+\]
+下面的定理 11.1 表明，$h_{ii}$ 是 $D_{i}^{2}$ 的单调函数。
+
+\paragraph{定理 11.1}
+假定 OLS 中包含截距项，则有
+\begin{equation}
+  h_{ii} = \frac{1}{n} + \frac{D_{i}^{2}}{n - 1}, \tag{Ding 11.1}
+\end{equation}
+从而 $h_{ii} \geq 1/n$。
+
+\begin{proof}[定理 11.1 的证明]
+% @fix: Ding 原源码 L140--L144 误将转置标于整块列向量之外（导致维数与 $S^{-1}$ 不匹配）→各行分别转置（据次行 $(I_{n} - H_{1})X_{2}$ 及 11.1 节首式改）
+由 $D_{i}^{2}$ 的定义，它是如下矩阵的第 $(i, i)$ 个元素：\yizhu{原书此处将转置误标于列向量堆叠之外，按次行 $(I_{n} - H_{1})X_{2}$ 改为各行分别转置。}
+\begin{align*}
+  &\phantom{=} \begin{pmatrix}
+    (x_{12} - \bar{x}_{2})^{\T} \\
+    \vdots \\
+    (x_{n2} - \bar{x}_{2})^{\T}
+  \end{pmatrix}
+  S^{-1}
+  \begin{pmatrix}
+    x_{12} - \bar{x}_{2} & \cdots & x_{n2} - \bar{x}_{2}
+  \end{pmatrix} \\
+  &= (I_{n} - H_{1})X_{2}\left\{(n - 1)^{-1}X_{2}^{\T}(I_{n} - H_{1})X_{2}\right\}^{-1}X_{2}^{\T}(I_{n} - H_{1}) \\
+  &= (n - 1)\tilde{X}_{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T} \\
+  &= (n - 1)\tilde{H}_{2} \\
+  &= (n - 1)(H - H_{1}),
+\end{align*}
+这里用到 $\tilde{X}_{2} = (I_{n} - H_{1})X_{2}$、$\tilde{H}_{2} = \tilde{X}_{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}$，以及由 Ding 引理 7.2 得到的 $H = H_{1} + \tilde{H}_{2}$。因此，
+\[
+  D_{i}^{2} = (n - 1)(h_{ii} - 1/n),
+\]
+由此即得式 (11.1)。
+\end{proof}
+
+\begin{supderiv}[补充推导：中心化矩阵与定理 11.1 的正交投影分解]
+由 $H_{1} = n^{-1}1_{n}1_{n}^{\T}$ 与 $1_{n}^{\T}1_{n} = n$，有 $H_{1}^{\T} = H_{1}$ 及 $H_{1}^{2} = n^{-2}1_{n}(1_{n}^{\T}1_{n})1_{n}^{\T} = H_{1}$，从而中心化矩阵 $I_{n} - H_{1}$ 满足对称性 $(I_{n} - H_{1})^{\T} = I_{n} - H_{1}$ 与幂等性 $(I_{n} - H_{1})^{2} = I_{n} - 2H_{1} + H_{1}^{2} = I_{n} - H_{1}$。将其作用于 $X_{2}$：
+\begin{align*}
+  \tilde{X}_{2}
+  &= (I_{n} - H_{1})X_{2} = X_{2} - 1_{n}\bar{x}_{2}^{\T},
+    \tag*{\small （$H_{1}X_{2} = 1_{n}(n^{-1}1_{n}^{\T}X_{2}) = 1_{n}\bar{x}_{2}^{\T}$）}\\
+  \tilde{X}_{2}^{\T}\tilde{X}_{2}
+  &= X_{2}^{\T}(I_{n} - H_{1})^{\T}(I_{n} - H_{1})X_{2}
+    \tag*{\small （代入 $\tilde{X}_{2}$ 定义）}\\
+  &= X_{2}^{\T}(I_{n} - H_{1})X_{2}
+    \tag*{\small （$I_{n} - H_{1}$ 对称幂等）}\\
+  &= \sum_{i=1}^{n}(x_{i2} - \bar{x}_{2})(x_{i2} - \bar{x}_{2})^{\T} = (n - 1)S.
+    \tag*{\small （$\tilde{X}_{2}$ 第 $i$ 行为 $(x_{i2} - \bar{x}_{2})^{\T}$）}
+\end{align*}
+又因 $1_{n}^{\T}\tilde{X}_{2} = 1_{n}^{\T}(I_{n} - H_{1})X_{2} = 0$，且 $(1_{n}, \tilde{X}_{2})$ 与 $(1_{n}, X_{2})$ 张成相同列空间，由 Ding 引理 7.2 的正交投影分解即得 $H = H_{1} + \tilde{H}_{2}$。取 $(n - 1)(H - H_{1})$ 的第 $(i, i)$ 个对角元，结合 $(H_{1})_{ii} = 1/n$，即得 $D_{i}^{2} = (n - 1)(h_{ii} - 1/n)$。
+\end{supderiv}
+
+\begin{supfig}{协变量空间中的等杠杆值椭圆与 Mahalanobis 距离（模拟化验数据）}
+\supgraphic[0.92]{D04-1.pdf}
+左图以模拟化验数据（$n = 200$，$p = 3$，含截距、总胆固醇与 LDL-C，两者相关系数 $r = 0.84$）画出 $h = p/n$、$2p/n$、$3p/n$ 对应的等杠杆值椭圆，它们恰为以样本均值（“$+$”号）为中心的等 Mahalanobis 距离椭圆。点 1（总胆固醇 $6.42$、LDL-C $4.49$）与点 2（总胆固醇 $6.24$、LDL-C $2.69$）的总胆固醇接近，但点 1 顺应正相关主轴（$h_{ii} = 0.021$），点 2 偏离相关方向而位于外层椭圆之外（$h_{ii} = 0.050$）。右图展示全部观测精确落在直线 $h_{ii} = 1/n + D_{i}^{2}/(n - 1)$ 上，截距为下界 $1/n = 0.005$，平均杠杆值为 $p/n = 0.015$。
+\end{supfig}
+
+\paragraph{11.1.5\quad 杠杆值的其他性质}
+关于杠杆值的另一条较深入的结论归功于 Huber（1973）。他证明：在线性模型中，若误差 $\varepsilon_{i}$ 为非正态独立同分布随机变量，且均值为 $0$、方差 $\sigma^{2} < \infty$，则 OLS 系数的所有线性组合均渐近正态，当且仅当最大杠杆值收敛于 $0$。这是关于 OLS 系数的一条非常优美的渐近结论，详见 Ding 附录 C 中作为 Lindeberg--Feller 中心极限定理（CLT）应用的讨论。
+
+以上即杠杆值的基本性质。Chatterjee 与 Hadi（1988）对杠杆值的性质作了深入探讨。本章后续部分将反复用到这些性质。
+
+\compsub{Ding 11.2}{留一公式}
+
+为度量第 $i$ 个观测对最终 OLS 估计量的影响，一种自然做法是从全数据
+\[
+  X = \begin{pmatrix}
+    x_{1}^{\T} \\
+    \vdots \\
+    x_{n}^{\T}
+  \end{pmatrix},
+  \qquad
+  Y = \begin{pmatrix}
+    y_{1} \\
+    \vdots \\
+    y_{n}
+  \end{pmatrix}
+\]
+中删去第 $i$ 行，观察 OLS 估计量的变化幅度。记
+\[
+  X_{[-i]} = \begin{pmatrix}
+    x_{1}^{\T} \\
+    \vdots \\
+    x_{i-1}^{\T} \\
+    x_{i+1}^{\T} \\
+    \vdots \\
+    x_{n}^{\T}
+  \end{pmatrix},
+  \qquad
+  Y_{[-i]} = \begin{pmatrix}
+    y_{1} \\
+    \vdots \\
+    y_{i-1} \\
+    y_{i+1} \\
+    \vdots \\
+    y_{n}
+  \end{pmatrix}
+\]
+为删去第 $i$ 个观测后的数据，并定义对应的 OLS 估计量为
+\begin{equation}
+  \hat{\beta}_{[-i]} = (X_{[-i]}^{\T}X_{[-i]})^{-1}X_{[-i]}^{\T}Y_{[-i]}. \tag{Ding 11.2}
+\end{equation}
+虽然可以逐次删去第 $i$ 行（$i = 1, \ldots, n$）来拟合 $n$ 次 OLS，但当 $n$ 较大时计算量很高。定理 11.2 表明，只需拟合一次全数据 OLS，即可显式算出全部留一系数。
+
+\paragraph{定理 11.2}
+回顾 $\hat{\beta}$ 为全数据 OLS 估计量，$\hat{\varepsilon}_{i}$ 与 $h_{ii}$ 分别为第 $i$ 个观测的残差与杠杆值。若 $X^{\T}X$ 可逆且 $h_{ii} \neq 1$，则有
+\[
+  \hat{\beta}_{[-i]} = \hat{\beta} - (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}.
+\]
+
+$X^{\T}X$ 可逆保证了全数据 OLS 有唯一解；附加条件 $h_{ii} \neq 1$ 保证了删去第 $i$ 个观测后的 OLS 有唯一解，参见 Ding 原书习题 11.10。
+
+\begin{proof}[定理 11.2 的证明]
+由式 (11.2)，需要对
+\[
+  X_{[-i]}^{\T}X_{[-i]} = \sum_{i' \neq i} x_{i'}x_{i'}^{\T} = X^{\T}X - x_{i}x_{i}^{\T}
+\]
+求逆，并计算\yizhu{原书下式求和项印作 $\sum_{i' \neq i} x_{i}y_{i}$，按上下文改。}
+% @fix: Ding 原源码 L243 求和项下标误印作 $\sum_{i' \neq i} x_{i}y_{i}$→$\sum_{i' \neq i} x_{i'}y_{i'}$（据上式 $X_{[-i]}^{\T}X_{[-i]}$ 与等式右端改）
+\[
+  X_{[-i]}^{\T}Y_{[-i]} = \sum_{i' \neq i} x_{i'}y_{i'} = X^{\T}Y - x_{i}y_{i},
+\]
+它们正是原 $X^{\T}X$ 与 $X^{\T}Y$ 去掉第 $i$ 个观测贡献后的结果。利用 Ding 附录 A 习题 A.3 中的 Sherman--Morrison 公式
+\[
+  (A + uv^{\T})^{-1} = A^{-1} - (1 + v^{\T}A^{-1}u)^{-1}A^{-1}uv^{\T}A^{-1},
+\]
+取 $A = X^{\T}X$、$u = x_{i}$、$v = -x_{i}$，可得 $X_{[-i]}^{\T}X_{[-i]}$ 的逆矩阵：\footnote{相关的线性代数结论参见 Ding 附录 A 习题 A.6。}
+\begin{align*}
+  (X_{[-i]}^{\T}X_{[-i]})^{-1}
+  &= (X^{\T}X)^{-1} + \left\{1 - x_{i}^{\T}(X^{\T}X)^{-1}x_{i}\right\}^{-1}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}(X^{\T}X)^{-1} \\
+  &= (X^{\T}X)^{-1} + (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}(X^{\T}X)^{-1}.
+\end{align*}
+因此，
+\begin{align*}
+  \hat{\beta}_{[-i]}
+  &= (X_{[-i]}^{\T}X_{[-i]})^{-1}X_{[-i]}^{\T}Y_{[-i]} \\
+  &= \left\{(X^{\T}X)^{-1} + (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}(X^{\T}X)^{-1}\right\}(X^{\T}Y - x_{i}y_{i}) \\
+  &= (X^{\T}X)^{-1}X^{\T}Y - (X^{\T}X)^{-1}x_{i}y_{i} \\
+  &\quad + (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}(X^{\T}X)^{-1}X^{\T}Y \\
+  &\quad - (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}(X^{\T}X)^{-1}x_{i}y_{i} \\
+  &= \hat{\beta} - (X^{\T}X)^{-1}x_{i}y_{i} + (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}\hat{\beta} \\
+  &\quad - h_{ii}(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}y_{i} \\
+  &= \hat{\beta} - (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}y_{i} + (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{y}_{i} \\
+  &= \hat{\beta} - (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{supderiv}[补充推导：定理 11.2 证明中的标量提取与合并]
+正规矩阵降级 $X_{[-i]}^{\T}X_{[-i]} = X^{\T}X - x_{i}x_{i}^{\T}$ 对应 Strang 3.1 节式 (9) 取 $A = X^{\T}X$、$u = v = x_{i}$，条件 $h_{ii} \neq 1$ 恰保证分母 $1 - x_{i}^{\T}(X^{\T}X)^{-1}x_{i} \neq 0$。展开 $\hat{\beta}_{[-i]}$ 后，先辨识两处标量因子：$x_{i}^{\T}(X^{\T}X)^{-1}X^{\T}Y = x_{i}^{\T}\hat{\beta} = \hat{y}_{i}$ 与 $x_{i}^{\T}(X^{\T}X)^{-1}x_{i} = h_{ii}$，标量可移至向量左侧，再合并含 $y_{i}$ 与 $\hat{y}_{i}$ 的项：
+\begin{align*}
+  -(X^{\T}X)^{-1}x_{i}y_{i} - h_{ii}(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}y_{i}
+  &= -\left(1 + \frac{h_{ii}}{1 - h_{ii}}\right)(X^{\T}X)^{-1}x_{i}y_{i}
+    \tag*{\small （提取公因式 $-(X^{\T}X)^{-1}x_{i}y_{i}$）}\\
+  &= -(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}y_{i},
+    \tag*{\small （通分：$1 + \frac{h_{ii}}{1 - h_{ii}} = \frac{1}{1 - h_{ii}}$）}\\
+  \hat{\beta}_{[-i]} - \hat{\beta}
+  &= -(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}(y_{i} - \hat{y}_{i})
+    \tag*{\small （合并含 $y_{i}$ 项与含 $\hat{y}_{i}$ 项）}\\
+  &= -(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}.
+    \tag*{\small （代入残差定义 $\hat{\varepsilon}_{i} = y_{i} - \hat{y}_{i}$）}
+\end{align*}
+\end{supderiv}
+
+利用删去第 $i$ 个观测后的 OLS 估计量 $\hat{\beta}_{[-i]}$，可定义\term{预测残差}{predicted residual}
+\[
+  \hat{\varepsilon}_{[-i]} = y_{i} - x_{i}^{\T}\hat{\beta}_{[-i]},
+\]
+它不同于原始残差 $\hat{\varepsilon}_{i}$。基于留一法的预测残差模拟了预测未来新观测的实际情形，因此能更准确地衡量预测表现；相比之下，基于全数据的原始残差 $\hat{\varepsilon}_{i} = y_{i} - x_{i}^{\T}\hat{\beta}$ 对预测表现给出了过于乐观的度量，这与 Ding 第 13 章讨论的过拟合问题有关。在 Gauss--Markov 模型下，由 Ding 定理 4.2 可知，原始残差的均值为 $0$、方差为
+\begin{equation}
+  \Var(\hat{\varepsilon}_{i}) = \sigma^{2}(1 - h_{ii}), \tag{Ding 11.3}
+\end{equation}
+并且可以证明，预测残差的均值也为 $0$、方差为
+\begin{equation}
+  \Var(\hat{\varepsilon}_{[-i]}) = \Var(y_{i} - x_{i}^{\T}\hat{\beta}_{[-i]}) = \sigma^{2} + \sigma^{2} x_{i}^{\T}(X_{[-i]}^{\T}X_{[-i]})^{-1}x_{i}. \tag{Ding 11.4}
+\end{equation}
+下面的定理 11.3 进一步化简了预测残差及其方差。
+
+\paragraph{定理 11.3}
+假定 $h_{ii} \neq 1$，则有
+\[
+  \hat{\varepsilon}_{[-i]} = \hat{\varepsilon}_{i}/(1 - h_{ii}),
+\]
+且在 Ding 假设 4.1 下，有
+\begin{equation}
+  \Var(\hat{\varepsilon}_{[-i]}) = \sigma^{2}/(1 - h_{ii}). \tag{Ding 11.5}
+\end{equation}
+
+\begin{proof}[定理 11.3 的证明]
+由定义及定理 11.2，可得
+\begin{align}
+  \hat{\varepsilon}_{[-i]}
+  &= y_{i} - x_{i}^{\T}\hat{\beta}_{[-i]} \notag \\
+  &= y_{i} - x_{i}^{\T}\left\{\hat{\beta} - (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}\right\} \notag \\
+  &= y_{i} - x_{i}^{\T}\hat{\beta} + (1 - h_{ii})^{-1}x_{i}^{\T}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i} \notag \\
+  &= \hat{\varepsilon}_{i} + h_{ii}(1 - h_{ii})^{-1}\hat{\varepsilon}_{i} \notag \\
+  &= \hat{\varepsilon}_{i}/(1 - h_{ii}). \tag{Ding 11.6}
+\end{align}
+结合式 (11.3) 与式 (11.6)，即可推导出其方差：
+\[
+  \Var(\hat{\varepsilon}_{[-i]})
+  = \Var(\hat{\varepsilon}_{i})/(1 - h_{ii})^{2}
+  = \sigma^{2}(1 - h_{ii})/(1 - h_{ii})^{2}
+  = \sigma^{2}/(1 - h_{ii}). \qedhere
+\]
+\end{proof}
+
+比较式 (11.4) 与式 (11.5)，可得
+\[
+  1 + x_{i}^{\T}(X_{[-i]}^{\T}X_{[-i]})^{-1}x_{i}
+  = (1 - h_{ii})^{-1}
+  = \left\{1 - x_{i}^{\T}(X^{\T}X)^{-1}x_{i}\right\}^{-1}.
+\]
+这一线性代数恒等式本身并不直观，但通过两种途径计算预测残差的方差即可直接得到。
+
+\begin{supderiv}[补充推导：预测残差方差式 (11.4) 与恒等式的核对]
+在 Gauss--Markov 模型（Ding 假设 4.1）下，误差项互不相关且同方差，故 $y_{i}$ 与 $Y_{[-i]}$ 不相关。固定设计矩阵下 $\hat{\beta}_{[-i]} = (X_{[-i]}^{\T}X_{[-i]})^{-1}X_{[-i]}^{\T}Y_{[-i]}$ 仅是 $Y_{[-i]}$ 的线性函数，因此 $\Cov(y_{i}, \hat{\beta}_{[-i]}) = 0$，且 $\E(\hat{\beta}_{[-i]}) = \beta$、$\Cov(\hat{\beta}_{[-i]}) = \sigma^{2}(X_{[-i]}^{\T}X_{[-i]})^{-1}$：
+\begin{align*}
+  \E(\hat{\varepsilon}_{[-i]})
+  &= \E(y_{i}) - x_{i}^{\T}\E(\hat{\beta}_{[-i]}) = x_{i}^{\T}\beta - x_{i}^{\T}\beta = 0,
+    \tag*{\small （$\hat{\beta}_{[-i]}$ 无偏）}\\
+  \Var(\hat{\varepsilon}_{[-i]})
+  &= \Var(y_{i}) + \Var(x_{i}^{\T}\hat{\beta}_{[-i]}) - 2\Cov(y_{i}, x_{i}^{\T}\hat{\beta}_{[-i]})
+    \tag*{\small （差值的方差展开）}\\
+  &= \sigma^{2} + \sigma^{2}x_{i}^{\T}(X_{[-i]}^{\T}X_{[-i]})^{-1}x_{i}.
+    \tag*{\small （$y_{i}$ 与 $\hat{\beta}_{[-i]}$ 不相关，交叉项为零）}
+\end{align*}
+相比之下，全数据拟合值 $\hat{y}_{i}$ 包含 $y_{i}$ 本身，$\Cov(y_{i}, \hat{y}_{i}) = \sigma^{2}h_{ii} > 0$，使原始残差方差收缩为 $\sigma^{2}(1 - h_{ii})$；改用留一估计消除该正相关，预测残差方差放大至 $\sigma^{2}/(1 - h_{ii})$。将定理 11.2 证明中的逆矩阵公式左乘 $x_{i}^{\T}$、右乘 $x_{i}$，亦可直接验证上述恒等式：
+\begin{align*}
+  1 + x_{i}^{\T}(X_{[-i]}^{\T}X_{[-i]})^{-1}x_{i}
+  &= 1 + h_{ii} + (1 - h_{ii})^{-1}h_{ii}^{2}
+    \tag*{\small （代入 $(X_{[-i]}^{\T}X_{[-i]})^{-1}$ 与 $h_{ii}$ 定义）}\\
+  &= 1 + \frac{h_{ii}}{1 - h_{ii}} = (1 - h_{ii})^{-1}.
+    \tag*{\small （合并后两项再通分）}
+\end{align*}
+\end{supderiv}
+
+\begin{supfig}{高杠杆观测对回归线的拉动与残差缩放规律（模拟化验数据）}
+\supgraphic[0.92]{D04-2.pdf}
+左图在 $50$ 名模拟个体的舒张压–收缩压简单线性回归（留一斜率 $1.58$）中加入 $1$ 个高杠杆离群点（舒张压 $114\ \mathrm{mmHg}$，收缩压 $130\ \mathrm{mmHg}$，$h_{ii} = 0.29$）：全数据 OLS 直线被明显拉低（斜率降至 $1.20$），原始残差 $|\hat{\varepsilon}_{i}| = 37.0\ \mathrm{mmHg}$ 被压小，而留一预测残差 $|\hat{\varepsilon}_{[-i]}| = 52.0\ \mathrm{mmHg}$ 按 $(1 - h_{ii})^{-1} \approx 1.41$ 倍还原了真实偏离程度。右图展示随 $h_{ii}$ 增大，原始残差标准差因子 $\sqrt{1 - h_{ii}}$ 趋向 $0$，而预测残差标准差因子 $(1 - h_{ii})^{-1/2}$ 与放大倍率 $(1 - h_{ii})^{-1}$ 急剧上升。
+\end{supfig}
+
+\compsub{Ding 11.3}{留一公式的应用}
+
+\paragraph{11.3.1\quad Gauss 更新公式}
+考虑数据点依次到达的在线情形，如下图所示：
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.92]{ding11-gaussupdating.pdf}   % 源码原图：src/ding/source/figures/gaussupdating.pdf
+\end{figure}
+
+在此情形下，可以逐步更新 OLS 估计量：先基于前 $n$ 个数据点 $(x_{i}, y_{i})_{i=1}^{n}$ 计算 OLS 估计量 $\hat{\beta}_{(n)}$，再在新增数据点 $(x_{n+1}, y_{n+1})$ 后将其更新为 $\hat{\beta}_{(n+1)}$。下面的定理 11.4 揭示了这两个 OLS 估计量之间的密切联系。
+
+\paragraph{定理 11.4}
+设 $X_{(n)}$ 与 $Y_{(n)}$ 分别为前 $n$ 个观测的设计矩阵与结局向量，则有
+\[
+  \hat{\beta}_{(n+1)} = \hat{\beta}_{(n)} + \gamma_{(n+1)}\hat{\varepsilon}_{[n+1]},
+\]
+其中 $\gamma_{(n+1)} = (X_{(n+1)}^{\T}X_{(n+1)})^{-1}x_{n+1}$，而 $\hat{\varepsilon}_{[n+1]} = y_{n+1} - x_{n+1}^{\T}\hat{\beta}_{(n)}$ 是基于前 $n$ 个观测的 OLS 对第 $n+1$ 个结局给出的预测残差。
+
+\begin{proof}[定理 11.4 的证明]
+该式是定理 11.2 中留一公式的逆向形式。将前 $n+1$ 个数据点视作全数据，把 $\hat{\beta}_{(n)}$ 视作删去第 $n+1$ 个观测后的 OLS 估计量。应用定理 11.2，可得
+\begin{align*}
+  \hat{\beta}_{(n)}
+  &= \hat{\beta}_{(n+1)} - (X_{(n+1)}^{\T}X_{(n+1)})^{-1}x_{n+1}\frac{\hat{\varepsilon}_{n+1}}{1 - h_{n+1,n+1}} \\
+  &= \hat{\beta}_{(n+1)} - \gamma_{(n+1)}\hat{\varepsilon}_{[n+1]},
+\end{align*}
+其中 $\hat{\varepsilon}_{n+1}$ 是基于全数据 OLS 的第 $n+1$ 个残差，由定理 11.3，第 $n+1$ 个预测残差等于 $\hat{\varepsilon}_{[n+1]} = \hat{\varepsilon}_{n+1}/(1 - h_{n+1,n+1})$。
+\end{proof}
+
+定理 11.4 表明，从 $\hat{\beta}_{(n)}$ 更新至 $\hat{\beta}_{(n+1)}$ 时的调整量取决于预测残差 $\hat{\varepsilon}_{[n+1]}$。若基于 $\hat{\beta}_{(n)}$ 能精确预测第 $n+1$ 个观测，则无需任何调整即可得到 $\hat{\beta}_{(n+1)}$；若预测残差较大，则需要作较大幅度的调整。
+
+定理 11.4 给出了序贯计算 OLS 估计量的算法思路，但其公式每一步仍需对 $X_{(n+1)}^{\T}X_{(n+1)}$ 求逆。利用 Ding 附录 A 习题 A.3 中的 Sherman--Morrison 公式，由 $X_{(n)}^{\T}X_{(n)}$ 的逆更新 $X_{(n+1)}^{\T}X_{(n+1)}$ 的逆，可得到如下更为简便的算法：
+\begin{enumerate}[label=(G\arabic*)]
+  \item 从 $V_{(n)} = (X_{(n)}^{\T}X_{(n)})^{-1}$ 与 $\hat{\beta}_{(n)}$ 出发。
+  \item 更新
+    \[
+      V_{(n+1)} = V_{(n)} - \left\{1 + x_{n+1}^{\T}V_{(n)}x_{n+1}\right\}^{-1}V_{(n)}x_{n+1}x_{n+1}^{\T}V_{(n)}.
+    \]
+  \item 计算 $\gamma_{(n+1)} = V_{(n+1)}x_{n+1}$ 与 $\hat{\varepsilon}_{[n+1]} = y_{n+1} - x_{n+1}^{\T}\hat{\beta}_{(n)}$。
+  \item 更新 $\hat{\beta}_{(n+1)} = \hat{\beta}_{(n)} + \gamma_{(n+1)}\hat{\varepsilon}_{[n+1]}$。
+\end{enumerate}
+
+\begin{supnote}[补充理解：Gauss 更新与留一降级的符号对应]
+定理 11.2 与算法 (G1)--(G4) 分别对应 Sherman--Morrison 公式的秩一降级与秩一更新：删去观测使 $X_{[-i]}^{\T}X_{[-i]} = X^{\T}X - x_{i}x_{i}^{\T}$，逆矩阵加上正项且分母为 $1 - h_{ii}$（需 $h_{ii} \neq 1$ 防止降级后奇异）；新增观测使 $X_{(n+1)}^{\T}X_{(n+1)} = X_{(n)}^{\T}X_{(n)} + x_{n+1}x_{n+1}^{\T}$，对应 Strang 3.1 节式 (14)，逆矩阵减去正项且分母 $1 + x_{n+1}^{\T}V_{(n)}x_{n+1} \geq 1$ 恒正，故序贯更新不会出现分母为零，且每步仅需矩阵–向量运算，将重算逆阵的 $O(p^{3})$ 代价降至 $O(p^{2})$。
+\end{supnote}
+
+\paragraph{11.3.2\quad 基于残差的离群值检测}
+在正态线性模型 $Y = X\beta + \varepsilon$（其中 $\varepsilon \sim \mathrm{N}(0, \sigma^{2}I_{n})$）下，残差向量具有如下基本概率性质：
+\[
+  \E(\hat{\varepsilon}) = 0, \qquad \Var(\hat{\varepsilon}) = \sigma^{2}(I_{n} - H).
+\]
+同时，残差向量可直接由数据算出。因此，基于数据检验残差向量的这些性质是否合理是有意义的，这也构成了正态线性模型的模型检查手段。
+
+第一个统计量是\term{标准化残差}{standardized residual}：
+\[
+  \mathrm{standr}_{i} = \frac{\hat{\varepsilon}_{i}}{\sqrt{\hat{\sigma}^{2}(1 - h_{ii})}}.
+\]
+人们可能希望它具有均值 $0$ 和方差 $1$；然而，由于 $\hat{\varepsilon}_{i}$ 与 $\hat{\sigma}^{2}$ 之间存在相依性，求 $\mathrm{standr}_{i}$ 的精确分布并不容易。
+
+第二个统计量是基于预测残差的\term{学生化残差}{studentized residual}：
+\[
+  \mathrm{studr}_{i}
+  = \frac{\hat{\varepsilon}_{[-i]}}{\sqrt{\hat{\sigma}_{[-i]}^{2}/(1 - h_{ii})}}
+  = \frac{y_{i} - x_{i}^{\T}\hat{\beta}_{[-i]}}{\sqrt{\hat{\sigma}_{[-i]}^{2}/(1 - h_{ii})}},
+\]
+其中 $\hat{\beta}_{[-i]}$ 与 $\hat{\sigma}_{[-i]}^{2}$ 分别为删去第 $i$ 个观测后的 OLS 系数与方差估计值。在正态线性模型下，$(y_{i}, \hat{\beta}_{[-i]}, \hat{\sigma}_{[-i]}^{2})$ 相互独立，由此可以证明
+\begin{equation}
+  \mathrm{studr}_{i} \sim t_{n - p - 1}. \tag{Ding 11.7}
+\end{equation}
+式 (11.7) 的严格证明留作 Ding 原书习题 11.2。由于 $\mathrm{studr}_{i}$ 的分布已知，可以将其与 $t$ 分布的分位数作比较。
+
+\begin{supderiv}[补充推导：学生化残差服从 $t_{n - p - 1}$ 分布的由来]
+在正态线性模型 $Y \sim \mathrm{N}(X\beta, \sigma^{2}I_{n})$ 且 $h_{ii} \neq 1$ 下，对删去第 $i$ 个观测后的数据 $(X_{[-i]}, Y_{[-i]})$（样本量 $n - 1$、参数维数 $p$）应用正态线性模型性质，有 $\hat{\beta}_{[-i]} \indep \hat{\sigma}_{[-i]}^{2}$ 及
+\[
+  W = \frac{(n - p - 1)\hat{\sigma}_{[-i]}^{2}}{\sigma^{2}} \sim \chi^{2}_{n - p - 1}.
+\]
+又因 $y_{i}$ 与 $Y_{[-i]}$ 独立，故 $y_{i} \indep (\hat{\beta}_{[-i]}, \hat{\sigma}_{[-i]}^{2})$；结合 $\hat{\beta}_{[-i]} \indep \hat{\sigma}_{[-i]}^{2}$，三者 $(y_{i}, \hat{\beta}_{[-i]}, \hat{\sigma}_{[-i]}^{2})$ 相互独立。从而 $\hat{\varepsilon}_{[-i]} = y_{i} - x_{i}^{\T}\hat{\beta}_{[-i]}$ 服从正态分布，结合定理 11.3 的均值 $0$ 与方差 $\sigma^{2}/(1 - h_{ii})$，令 $Z = \hat{\varepsilon}_{[-i]}/\sqrt{\sigma^{2}/(1 - h_{ii})} \sim \mathrm{N}(0, 1)$，且 $Z$ 与 $W$ 独立：
+\begin{align*}
+  \mathrm{studr}_{i}
+  &= \frac{\hat{\varepsilon}_{[-i]}}{\sqrt{\hat{\sigma}_{[-i]}^{2}/(1 - h_{ii})}}
+    \tag*{\small （学生化残差定义）}\\
+  &= \frac{\hat{\varepsilon}_{[-i]}/\sqrt{\sigma^{2}/(1 - h_{ii})}}{\sqrt{\hat{\sigma}_{[-i]}^{2}/\sigma^{2}}}
+    \tag*{\small （分子分母同除以 $\sigma$）}\\
+  &= \frac{Z}{\sqrt{W/(n - p - 1)}} \sim t_{n - p - 1}.
+    \tag*{\small （$Z \sim \mathrm{N}(0, 1)$、$W \sim \chi^{2}_{n - p - 1}$ 且独立）}
+\end{align*}
+反观标准化残差 $\mathrm{standr}_{i}$，其分母 $\hat{\sigma}^{2}$ 包含 $\hat{\varepsilon}_{i}^{2}$，分子与分母不相独立，因此不服从 $t$ 分布。
+\end{supderiv}
+
+第三个统计量是\term{Cook 距离}{Cook's distance}（Cook，1977）：
+\begin{align*}
+  \mathrm{cook}_{i}
+  &= (\hat{\beta}_{[-i]} - \hat{\beta})^{\T}X^{\T}X(\hat{\beta}_{[-i]} - \hat{\beta})/(p\hat{\sigma}^{2}) \\
+  &= (X\hat{\beta}_{[-i]} - X\hat{\beta})^{\T}(X\hat{\beta}_{[-i]} - X\hat{\beta})/(p\hat{\sigma}^{2}),
+\end{align*}
+其中第一个表达式度量删去第 $i$ 个观测后 OLS 估计量的变化，第二个表达式度量相应的预测值变化。其出发点与前两者略有不同，但借助留一公式，最终仍与前述两种残差相连。
+
+\paragraph{定理 11.5}
+Cook 距离与标准化残差满足如下关系：
+\[
+  \mathrm{cook}_{i} = \mathrm{standr}_{i}^{2} \times \frac{h_{ii}}{p(1 - h_{ii})}.
+\]
+
+定理 11.5 的证明留作习题 11.4。
+
+% @fix: Ding 原源码 L471 正文将两个 R 函数名误印作 r.standard、r.student→rstandard、rstudent（据紧接其后的 L478--L479 代码块改）
+本小节末尾给出两个例子。第一个是模拟例：从不含离群值的一元正态线性模型中生成数据，随后对一个 \texttt{lm} 对象调用 \texttt{hatvalues}、\texttt{rstandard}、\texttt{rstudent} 与 \texttt{cooks.distance}，计算杠杆值、标准化残差、学生化残差与 Cook 距离。\yizhu{原书此处将两个 R 函数名印作 \texttt{r.standard}、\texttt{r.student}，据下文代码改为 \texttt{rstandard}、\texttt{rstudent}。}相应的图形见 Ding 图 11.1 的第一列。
+
+\begin{RCode}
+n = 100
+x = seq(0, 1, length = n)
+y = 1 + 3*x + rnorm(n)
+lmmod = lm(y ~ x)
+hatvalues(lmmod)
+rstandard(lmmod)
+rstudent(lmmod)
+cooks.distance(lmmod)
+\end{RCode}
+
+若在最后一个观测的结局上加 $8$，图形变为 Ding 图 11.1 的第二列；若在第 $50$ 个观测上加 $8$，图形变为 Ding 图 11.1 的最后一列。两者在图上均清晰显露出离群值。在这个例子中，三种残差图给出的定性模式相同，选择哪一种差异不大；在一般情形下，可能更偏好 $\mathrm{studr}_{i}$，因为它在正态线性模型下具有已知分布。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.72]{ding11-1.pdf}   % 源码原图：src/ding/source/figures/residual_diagnostics.pdf
+  \caption*{\textbf{Ding 图 11.1}\quad 离群值检测}
+\end{figure}
+
+第二个例子是对 LaLonde 数据的进一步分析。由 Ding 图 11.2 可见，该数据中确实存在若干离群值，值得进一步仔细核查。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.72]{ding11-2.pdf}   % 源码原图：src/ding/source/figures/residual_diagnostics_lalonde.pdf
+  \caption*{\textbf{Ding 图 11.2}\quad LaLonde 数据中的离群值检测}
+\end{figure}
+
+尽管上述离群值检测方法非常经典，但在现代数据分析中很少使用。这些方法简明实用，建议至少将其纳入探索性数据分析之中。
+
+\begin{supfig}{杠杆值–残差平面上的 Cook 距离等高线与三类典型观测（模拟化验数据）}
+\supgraphic[0.82]{D04-3.pdf}
+以模拟化验数据多重回归（收缩压对年龄、BMI、总胆固醇，$n = 100$，$p = 4$）为背景，在 $97$ 个常规样本之外设置三类对照观测。左图按定理 11.5 绘出 $\mathrm{cook} = 0.5$ 与 $1.0$ 等高线：点 A（低杠杆 $h_{ii} = 0.010$、大残差 $\mathrm{standr}_{i} = 3.25$）与点 B（高杠杆 $h_{ii} = 0.241$、小残差 $\mathrm{standr}_{i} = -0.19$）的 Cook 距离均极小，仅兼具高杠杆与大残差的点 C（$h_{ii} = 0.214$、$\mathrm{standr}_{i} = -3.75$）接近 $\mathrm{cook} = 1.0$ 等高线。右图对比删去各点后三个回归斜率的变化量（以全数据标准误计）：点 A、B 的系数变动均不超过 $0.06$ 倍标准误，而点 C 使三项斜率分别偏移 $0.78$ 至 $1.12$ 倍标准误。
+\end{supfig}
+
+\paragraph{11.3.3\quad 刀切法}
+\term{刀切法}{jackknife}是用于降低偏倚和方差估计的一般策略，由 Quenouille（1949，1956）提出并经 Tukey（1958）推广。基于独立数据 $(Z_{1}, \ldots, Z_{n})$，如何估计参数 $\theta$ 的一般估计量 $\hat{\theta}(Z_{1}, \ldots, Z_{n})$ 的方差？定义 $\hat{\theta}_{[-i]}$ 为删去观测 $i$ 后的估计量，并定义\term{伪值}{pseudo-value}为
+\[
+  \tilde{\theta}_{i} = n\hat{\theta} - (n - 1)\hat{\theta}_{[-i]}.
+\]
+刀切法点估计量为 $\hat{\theta}_{\mathrm{J}} = n^{-1}\sum_{i=1}^{n}\tilde{\theta}_{i}$，刀切法方差估计量为
+\[
+  \hat{V}_{\mathrm{J}} = \frac{1}{n(n - 1)}\sum_{i=1}^{n}(\tilde{\theta}_{i} - \hat{\theta}_{\mathrm{J}})(\tilde{\theta}_{i} - \hat{\theta}_{\mathrm{J}})^{\T}.
+\]
+刀切法的思想最初源自何处，笔者并不清楚；不过作为合理性检验，可以考察它在 OLS 中是否合理，详见下文。
+
+前文已经证明 OLS 系数是无偏的，并推导了它的若干方差估计量。下面借助系数的留一公式，专门考察 OLS 中的刀切法。其伪值为
+\begin{align*}
+  \tilde{\beta}_{i}
+  &= n\hat{\beta} - (n - 1)\hat{\beta}_{[-i]} \\
+  &= n\hat{\beta} - (n - 1)\left\{\hat{\beta} - (1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}\right\} \\
+  &= \hat{\beta} + (n - 1)(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}.
+\end{align*}
+刀切法点估计量为
+\[
+  \hat{\beta}_{\mathrm{J}}
+  = \hat{\beta} + \frac{n - 1}{n}\left(n^{-1}\sum_{i=1}^{n} x_{i}x_{i}^{\T}\right)^{-1}
+    \left(n^{-1}\sum_{i=1}^{n} x_{i}\frac{\hat{\varepsilon}_{i}}{1 - h_{ii}}\right).
+\]
+略有遗憾的是，刀切法点估计量并不等同于 OLS 估计量，而后者在 Gauss--Markov 模型下是最佳线性无偏估计量（BLUE）。可以证明 $\E(\hat{\beta}_{\mathrm{J}}) = \beta$ 且 $\hat{\beta}_{\mathrm{J}}$ 是线性估计量，因此 Gauss--Markov 定理保证 $\Cov(\hat{\beta}_{\mathrm{J}}) \succeq \Cov(\hat{\beta})$。（请读者自行确认这两句话的道理，参见 Ding 原书习题 11.6。）
+
+尽管如此，$\hat{\beta}_{\mathrm{J}}$ 与 $\hat{\beta}$ 之间的差异非常小，下面的推导将略去该差异。假定 $\hat{\beta}_{\mathrm{J}} \cong \hat{\beta}$，可继续计算近似的刀切法方差估计量：
+\begin{align*}
+  \hat{V}_{\mathrm{J}}
+  &\cong \frac{1}{n(n - 1)}\sum_{i=1}^{n}(\tilde{\beta}_{i} - \hat{\beta})(\tilde{\beta}_{i} - \hat{\beta})^{\T} \\
+  &= \frac{n - 1}{n}(X^{\T}X)^{-1}\sum_{i=1}^{n}\left(\frac{\hat{\varepsilon}_{i}}{1 - h_{ii}}\right)^{2} x_{i}x_{i}^{\T}(X^{\T}X)^{-1},
+\end{align*}
+% @fix: Ding 原源码 L544 误作 Chapter \ref{sec::HCs}（实为 6.4.2 节）→Ding 6.4.2 节
+这与 Ding 6.4.2 节介绍的 EHW 协方差矩阵的 HC3 形式几乎完全相同。Miller（1974）最早分析了 OLS 中的刀切法，但随即否定了这一方法；Hinkley（1977）对原始刀切法加以改进，提出了与 HC1 完全一致的版本；Wu（1986）作了进一步改进，提出了与 HC2 完全一致的版本；Weber（1986）建立了 EHW 标准误与刀切法标准误之间的联系。然而，Long 与 Ervin（2000）的有限样本模拟结果似乎更支持原始刀切法或 HC3。
+
+\begin{supderiv}[补充推导：刀切法点估计、近似方差展开与 HC3 对比]
+（1）点估计量 $\hat{\beta}_{\mathrm{J}}$ 的 $n^{-1}$ 因子配平：
+\begin{align*}
+  \hat{\beta}_{\mathrm{J}}
+  &= \frac{1}{n}\sum_{i=1}^{n}\tilde{\beta}_{i}
+    \tag*{\small （伪值均值定义）}\\
+  &= \hat{\beta} + \frac{n - 1}{n}(X^{\T}X)^{-1}\sum_{i=1}^{n} x_{i}\frac{\hat{\varepsilon}_{i}}{1 - h_{ii}}
+    \tag*{\small （代入 $\tilde{\beta}_{i}$ 表达式）}\\
+  &= \hat{\beta} + \frac{n - 1}{n}\left(n^{-1}X^{\T}X\right)^{-1}\left(n^{-1}\sum_{i=1}^{n} x_{i}\frac{\hat{\varepsilon}_{i}}{1 - h_{ii}}\right).
+    \tag*{\small （$(n^{-1}X^{\T}X)^{-1} = n(X^{\T}X)^{-1}$，配平 $n^{-1}$）}
+\end{align*}
+正规方程仅保证 $\sum_{i=1}^{n} x_{i}\hat{\varepsilon}_{i} = 0$，加权因子 $(1 - h_{ii})^{-1}$ 不全相等时上式第二项通常非零，故一般 $\hat{\beta}_{\mathrm{J}} \neq \hat{\beta}$。
+
+（2）近似方差估计量 $\hat{V}_{\mathrm{J}}$ 的展开与 HC3 对比：由 $\tilde{\beta}_{i} - \hat{\beta} = (n - 1)(1 - h_{ii})^{-1}(X^{\T}X)^{-1}x_{i}\hat{\varepsilon}_{i}$ 及 $(X^{\T}X)^{-1}$ 对称，
+\begin{align*}
+  (\tilde{\beta}_{i} - \hat{\beta})(\tilde{\beta}_{i} - \hat{\beta})^{\T}
+  &= (n - 1)^{2}\left(\frac{\hat{\varepsilon}_{i}}{1 - h_{ii}}\right)^{2}(X^{\T}X)^{-1}x_{i}x_{i}^{\T}(X^{\T}X)^{-1},
+    \tag*{\small （向量外积展开）}\\
+  \hat{V}_{\mathrm{J}}
+  &\cong \frac{1}{n(n - 1)}\sum_{i=1}^{n}(\tilde{\beta}_{i} - \hat{\beta})(\tilde{\beta}_{i} - \hat{\beta})^{\T}
+    \tag*{\small （以 $\hat{\beta}$ 近似 $\hat{\beta}_{\mathrm{J}}$）}\\
+  &= \frac{n - 1}{n}(X^{\T}X)^{-1}\left\{\sum_{i=1}^{n}\left(\frac{\hat{\varepsilon}_{i}}{1 - h_{ii}}\right)^{2}x_{i}x_{i}^{\T}\right\}(X^{\T}X)^{-1}
+    \tag*{\small （约去 $n - 1$ 并提出两端 $(X^{\T}X)^{-1}$）}\\
+  &= \frac{n - 1}{n}\,\hat{V}_{\mathrm{EHW}, 3}.
+    \tag*{\small （对照 Ding 6.4.2 节 HC3 形式）}
+\end{align*}
+结合定理 11.3，HC3 将原始 EHW 夹心项中的 $\hat{\varepsilon}_{i}$ 替换为留一预测残差 $\hat{\varepsilon}_{[-i]} = \hat{\varepsilon}_{i}/(1 - h_{ii})$，近似刀切法方差仅多出一个随 $n$ 增大趋于 $1$ 的比例因子 $(n - 1)/n$。
+\end{supderiv}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书第 11 章]
+  \prob{11.4}\recmark{} \textbf{Cook 距离与标准化残差。}证明定理 11.5。
+
+  \prob{11.7}\recmark{} \textbf{子集与全数据 OLS 系数。}删去单个观测时，有定理 11.2 中的 OLS 系数公式；删去一组观测子集时，有如下的 OLS 系数公式。按 $\{1, \ldots, n\}$ 的一个子集 $S$ 对协变量矩阵和结局向量分块：
+  \[
+    X = \begin{pmatrix}
+      X_{S} \\
+      X_{\backslash S}
+    \end{pmatrix},
+    \qquad
+    Y = \begin{pmatrix}
+      Y_{S} \\
+      Y_{\backslash S}
+    \end{pmatrix}.
+  \]
+  % @fix: Ding 原源码 L640 漏印转置，原印 $(X_{\backslash S}^{\T}X_{\backslash S})^{-1}X_{\backslash S}Y_{\backslash S}$→$(X_{\backslash S}^{\T}X_{\backslash S})^{-1}X_{\backslash S}^{\T}Y_{\backslash S}$（按 OLS 估计量定义改）
+  不使用集合 $S$ 中的观测时，OLS 系数为\yizhu{原书下式漏印转置，印作 $(X_{\backslash S}^{\T}X_{\backslash S})^{-1}X_{\backslash S}Y_{\backslash S}$，按上下文改。}
+  \[
+    \hat{\beta}_{\backslash S} = (X_{\backslash S}^{\T}X_{\backslash S})^{-1}X_{\backslash S}^{\T}Y_{\backslash S}.
+  \]
+  对应的删去 $S$ 后的残差向量为
+  \[
+    \hat{\varepsilon}_{\backslash S} = Y_{S} - X_{S}\hat{\beta}_{\backslash S}.
+  \]
+  % @fix: Ding 原源码 L646 重复印作两个 $\hat{\beta}_{\backslash S}$→$\hat{\beta}_{\backslash S}$ 与 $\hat{\varepsilon}_{\backslash S}$（据上文定义及定理 11.7 改）
+  下面的定理 11.7 便于同时计算多个 $\hat{\beta}_{\backslash S}$ 与 $\hat{\varepsilon}_{\backslash S}$，而无需对每个 $S$ 重新拟合 OLS。\yizhu{原书此处重复印作两个 $\hat{\beta}_{\backslash S}$，按上下文及定理 11.7 改为 $\hat{\beta}_{\backslash S}$ 与 $\hat{\varepsilon}_{\backslash S}$。}该定理关键依赖于集合 $S$ 对应的残差子向量
+  \[
+    \hat{\varepsilon}_{S} = Y_{S} - X_{S}\hat{\beta}
+  \]
+  以及 $H$ 的子矩阵
+  \[
+    H_{SS} = X_{S}(X^{\T}X)^{-1}X_{S}^{\T}.
+  \]
+  试证明定理 11.7。
+  \par\smallskip\noindent\textbf{定理 11.7}\quad
+  假定 $X^{\T}X$ 与 $I - H_{SS}$ 均可逆，其中 $I$ 是与 $H_{SS}$ 同维的单位矩阵。回顾 $\hat{\beta}$ 为全数据 OLS 估计量，则有
+  \[
+    \hat{\beta}_{\backslash S} = \hat{\beta} - (X^{\T}X)^{-1}X_{S}^{\T}(I - H_{SS})^{-1}\hat{\varepsilon}_{S}
+  \]
+  以及
+  \[
+    \hat{\varepsilon}_{\backslash S} = (I - H_{SS})^{-1}\hat{\varepsilon}_{S}.
+  \]
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在一项纳入 $n$ 名患者的临床队列研究中，建立含截距项的多重线性回归模型 $Y = X\beta + \varepsilon$（$X \in \mathbb{R}^{n \times p}$ 列满秩，含截距列 $1_{n}$）预测连续临床结局 $Y$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 假设模型纳入某罕见基因变异的二分类指示变量 $Z \in \{0, 1\}^{n}$，样本中共有 $m$ 例携带者（$z_{i} = 1$，$1 \leq m \leq n - 1$）。先考虑仅含截距与 $Z$ 的简单回归 $X = (1_{n}, Z)$，求携带者与非携带者的杠杆值 $h_{ii}$；再对含其他协变量的多重线性回归 $X = (X_{1}, Z)$，证明当 $m = 1$（仅第 $i$ 例为携带者）时必有 $h_{ii} = 1$，并结合定理 11.2 说明此时为何无法定义该个体的留一估计量 $\hat{\beta}_{[-i]}$ 与预测残差 $\hat{\varepsilon}_{[-i]}$。
+  \item 在全部观测均满足 $h_{ii} < 1$ 的情形下，定义留一交叉验证均方误差 $\mathrm{CV}_{(n)} = n^{-1}\sum_{i=1}^{n}(y_{i} - x_{i}^{\T}\hat{\beta}_{[-i]})^{2}$ 与训练均方误差 $\mathrm{MSE}_{\mathrm{train}} = n^{-1}\sum_{i=1}^{n}\hat{\varepsilon}_{i}^{2}$。利用定理 11.3 写出仅凭一次全数据 OLS 拟合即可计算 $\mathrm{CV}_{(n)}$ 的闭式公式，比较 $\mathrm{CV}_{(n)}$ 与 $\mathrm{MSE}_{\mathrm{train}}$ 的大小关系，并分析当 $p/n$ 增大或样本存在高杠杆观测时两者差距的变化。
+  \item 设 $n > p + 1$，记全数据残差平方和为 $\mathrm{RSS} = \sum_{j=1}^{n}(y_{j} - x_{j}^{\T}\hat{\beta})^{2}$，删去第 $i$ 个观测后的残差平方和为 $\mathrm{RSS}_{[-i]} = \sum_{j \neq i}(y_{j} - x_{j}^{\T}\hat{\beta}_{[-i]})^{2}$。利用定理 11.2 证明 $\mathrm{RSS}_{[-i]} = \mathrm{RSS} - \hat{\varepsilon}_{i}^{2}/(1 - h_{ii})$，并说明为何在 R 中计算全部 $n$ 个学生化残差 $\mathrm{studr}_{i}$（含 $\hat{\sigma}_{[-i]}^{2} = \mathrm{RSS}_{[-i]}/(n - p - 1)$）同样只需拟合一次全数据 OLS。
+\end{enumerate}
+\end{selftest}

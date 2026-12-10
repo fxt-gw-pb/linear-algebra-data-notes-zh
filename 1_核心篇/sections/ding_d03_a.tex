@@ -1,0 +1,554 @@
+\compstart{Ding 第 7 章}{Frisch--Waugh--Lovell 定理}{Frisch--Waugh--Lovell Theorem}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（配套 Ding 原书第 7 章，接 Ding 第 3--5 章与 Strang 1.5、2.2 节）：}本章将设计矩阵分块为 $X = (X_{1}, X_{2})$，借分块矩阵求逆（引理 7.1）与残差化投影 $I_{n} - H_{1}$ 建立 Frisch--Waugh--Lovell（FWL）定理（定理 7.1），证明长回归系数 $\hat{\beta}_{2}$ 等于剔除 $X_{1}$ 影响后 $\tilde{Y}$ 对 $\tilde{X}_{2}$ 的偏回归系数，且列空间正交分解 $H = H_{1} + \tilde{H}_{2}$（引理 7.2）保证全回归与双残差偏回归具有相同残差向量（推论 7.1）；进而由定理 7.2 阐明同方差与 EHW 协方差估计量在两种回归中的关系，并在 7.4 节由列正交化（推论 7.2）自然过渡到 Gram--Schmidt 正交化与 QR 分解 $X = QR$。记号对照：$X$、$\beta$、$Y$、$H$、$\hat{\varepsilon}$ 对应 Strang 记号的 $A$、$x$、$b$、$P$、$e$；7.4 节中 $X_{1}, \ldots, X_{p}$ 临时复用为单列向量，$U_{j}$ 为正交残差向量（不同于 Strang 的上三角阵或左奇异向量矩阵），$Q$ 与 $R$ 对应 Strang 1.5、2.2 节的 QR 分解。
+
+\textbf{在统计与机器学习中用在哪里：}《因果推断译注版》卷四 24.2--24.3 节（PDF 第 5、10 页起）将 FWL 剔除协变量影响推广为双重 lasso 与 Neyman 正交性，25.2 节（PDF 第 25 页起）进一步用于部分线性回归的双重机器学习（DML）推断；《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）以逐次正交化与 QR 分解解释多重回归；《GLM / LMM 译注版》卷一 Dobson 6.3、6.5 节（PDF 第 91--139 页）用于多重回归共线性与协方差分析，卷三 Fitzmaurice 第 9 章 9.1--9.2 节（PDF 第 195--212 页）的线性固定效应与第 13 章 13.1--13.2 节（PDF 第 284--315 页）的 GEE 三明治方差分别对应组内残差化投影与定理 7.2 稳健协方差结构；《生存分析译注版》第 3 章延伸（PDF 第 123 页）对比协变量调整在线性模型与非线性 Cox 模型中的差异，第 8 章 VI（PDF 第 267 页）涉及稳健方差估计。
+
+\textbf{对应课堂视频：}本章为配套译读，MIT 18.065（2018 年春）无对应单讲视频；正交化、QR 分解与最小二乘基础可回顾第 3、9 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 3、9 集；人工精译版 \texttt{BV1vosD6YExr} 目前含第 1、5、6、7、8 讲，暂未收录第 3、9 讲）。
+\end{guidebox}
+
+Frisch--Waugh--Lovell（FWL）定理是关于 OLS 的一个强有力的定理。它能够将复杂的多维 OLS 归约为更简单、通常是一维的 OLS，有助于解释 OLS 系数，也是推导 OLS 其他诸多结论的理论工具。本章介绍 FWL 定理，Ding 第 8 章将讨论其应用。
+
+\compsub{Ding 7.1}{长回归与短回归}
+
+将 $X$ 与 $\beta$ 分块为
+\[
+  X = \begin{pmatrix}
+    X_{1} & X_{2}
+  \end{pmatrix},
+  \qquad
+  \beta = \begin{pmatrix}
+    \beta_{1} \\
+    \beta_{2}
+  \end{pmatrix},
+\]
+其中 $X_{1} \in \mathbb{R}^{n \times k}$、$X_{2} \in \mathbb{R}^{n \times l}$、$\beta_{1} \in \mathbb{R}^{k}$、$\beta_{2} \in \mathbb{R}^{l}$，则可考虑\term{长回归}{long regression}
+\begin{align*}
+  Y
+  &= X\hat{\beta} + \hat{\varepsilon} \\
+  &= \begin{pmatrix}
+    X_{1} & X_{2}
+  \end{pmatrix}
+  \begin{pmatrix}
+    \hat{\beta}_{1} \\
+    \hat{\beta}_{2}
+  \end{pmatrix}
+  + \hat{\varepsilon} \\
+  &= X_{1}\hat{\beta}_{1} + X_{2}\hat{\beta}_{2} + \hat{\varepsilon},
+\end{align*}
+以及\term{短回归}{short regression}
+\[
+  Y = X_{2}\tilde{\beta}_{2} + \tilde{\varepsilon},
+\]
+其中 $\hat{\beta} = \bigl(\begin{smallmatrix} \hat{\beta}_{1} \\ \hat{\beta}_{2} \end{smallmatrix}\bigr)$ 与 $\tilde{\beta}_{2}$ 为 OLS 系数，$\hat{\varepsilon} = Y - X\hat{\beta}$ 与 $\tilde{\varepsilon} = Y - X_{2}\tilde{\beta}_{2}$ 分别为长回归与短回归的残差向量。这两类回归在实践中备受关注，例如可以提出以下问题：
+\begin{enumerate}[label=(Q\arabic*)]
+  \item 若真实参数 $\beta_{1}$ 为零，在长回归中纳入 $X_{1}$ 会带来什么后果？
+  \item 若真实参数 $\beta_{1}$ 非零，在短回归中遗漏 $X_{1}$ 会带来什么后果？
+  \item $\hat{\beta}_{2}$ 与 $\tilde{\beta}_{2}$ 有何差异？两者都衡量 $X_{2}$ 对 $Y$ 的“影响”，它们为何不同？它们的差异能否提供关于 $\beta_{1}$ 的信息？
+\end{enumerate}
+
+统计学中有许多问题与长回归和短回归相关。Ding 第 8 章将讨论若干应用，Ding 第 9 章还将给出一个相关结论。
+
+\compsub{Ding 7.2}{回归系数的 FWL 定理}
+
+下面的定理 7.1 有助于回答问题 (Q1)--(Q3)。
+
+\paragraph{定理 7.1（FWL 定理）}
+短回归中 $\beta_{2}$ 的 OLS 估计量为 $\tilde{\beta}_{2} = (X_{2}^{\T}X_{2})^{-1}X_{2}^{\T}Y$，长回归中 $\beta_{2}$ 的 OLS 估计量具有如下等价形式：
+\begin{align}
+  \hat{\beta}_{2}
+  &= \left[(X^{\T}X)^{-1}X^{\T}Y\right]_{\text{后 } l \text{ 个元素}} \tag{Ding 7.1} \\
+  &= \left\{X_{2}^{\T}(I_{n}-H_{1})X_{2}\right\}^{-1}X_{2}^{\T}(I_{n}-H_{1})Y, \quad \text{其中 } H_{1} = X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T} \tag{Ding 7.2} \\
+  &= (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}Y, \quad \text{其中 } \tilde{X}_{2} = (I_{n}-H_{1})X_{2} \tag{Ding 7.3} \\
+  &= (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}\tilde{Y}, \quad \text{其中 } \tilde{Y} = (I_{n}-H_{1})Y. \tag{Ding 7.4}
+\end{align}
+
+在计量经济学中，定理 7.1 通常称为 Frisch--Waugh--Lovell（FWL）定理（Frisch 和 Waugh，1933；Lovell，1963），不过经典统计学中也早已知道其等价形式。\footnote{Alan Agresti 教授提供了 Yule（1907）这一文献。}
+
+在证明定理 7.1 之前，先讨论其含义与解释。式 (7.1) 直接来自 OLS 系数的定义。式 (7.2) 中的矩阵 $I_{n}-H_{1}$ 是投影矩阵，它将向量投影到与 $X_{1}$ 列空间正交的子空间上。式 (7.3) 表明，$\hat{\beta}_{2}$ 等于 $Y$ 对 $\tilde{X}_{2} = (I_{n}-H_{1})X_{2}$ 作 OLS 拟合所得的系数，其中 $\tilde{X}_{2}$ 是将 $X_{2}$ 逐列对 $X_{1}$ 作 OLS 拟合所得的残差矩阵。\footnote{详见 Ding 原书习题 3.8。}因此，$\hat{\beta}_{2}$ 衡量在“调整”$X_{1}$ 的影响后 $X_{2}$ 对 $Y$ 的“影响”，即 $X_{2}$ 对 $Y$ 的偏“影响”或纯“影响”。式 (7.4) 是式 (7.3) 的微小变形，表明 $\hat{\beta}_{2}$ 等于 $\tilde{Y}$ 对 $\tilde{X}_{2}$ 作 OLS 拟合所得的系数，其中 $\tilde{Y} = (I_{n}-H_{1})Y$ 是 $Y$ 对 $X_{1}$ 作 OLS 拟合所得的残差向量。由式 (7.3) 与式 (7.4) 可知，是否对 $Y$ 作残差化并不关键，但对 $X_{2}$ 作残差化则至关重要。
+
+形式 (7.3) 与 (7.4) 提示我们将 $\hat{\beta}_{2}$ 解释为保持 $X_{1}$ 不变时 $X_{2}$ 对 $Y$ 的“影响”，用计量经济学的术语来说，即 \emph{ceteris paribus} 下 $X_{2}$ 对 $Y$ 的“影响”。Marshall（1890）曾使用拉丁短语 \emph{ceteris paribus}，其英文含义为“with other conditions remaining the same”（其他条件保持不变）。然而，FWL 定理的代数含义在于，一个变量的 OLS 系数等于基于残差的\term{偏回归}{partial regression}系数。因此，过于拘泥于这一拉丁短语可能会带来问题，因为定理 7.1 是一个不依赖任何分布假定的纯代数结论。仅靠纯线性代数无法使 $X_{1}$ 保持不变。有时在试验环境中可以操控 $X_{1}$ 的取值，但这依赖于对数据收集过程的假定。
+
+证明定理 7.1 的方法有多种。下面先迂回地给出一个本可不必如此繁琐的证明，因为其中的部分中间步骤在后文中将会用到；随后再给出一个更简洁的证明，它要求对“OLS 即线性投影”有深入理解。
+
+第一种证明依赖下面的引理。
+
+\paragraph{引理 7.1}
+矩阵 $X^{\T}X$ 的逆为
+\[
+  (X^{\T}X)^{-1} = \begin{pmatrix}
+    S_{11} & S_{12} \\
+    S_{21} & S_{22}
+  \end{pmatrix},
+\]
+其中
+\begin{align*}
+  S_{11} &= (X_{1}^{\T}X_{1})^{-1} + (X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}X_{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}X_{1}(X_{1}^{\T}X_{1})^{-1}, \\
+  S_{12} &= -(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}X_{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}, \\
+  S_{21} &= S_{12}^{\T}, \\
+  S_{22} &= (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1},
+\end{align*}
+且 $\tilde{X}_{2} = (I_{n}-H_{1})X_{2}$ 与 $H_{1} = X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}$ 如定理 7.1 所定义。
+
+引理 7.1 的证明留作习题 7.1。借助引理 7.1，可以容易地证明定理 7.1。
+
+\begin{supderiv}[补充推导（选读）：用 Schur 补导出引理 7.1 的分块逆]
+记 $A = X_{1}^{\T}X_{1}$、$B = X_{1}^{\T}X_{2}$、$D = X_{2}^{\T}X_{2}$，因 $X$ 列满秩，$A$ 与 $X^{\T}X$ 均对称正定。计算关于 $A$ 的 Schur 补 $M = D - B^{\T}A^{-1}B$：
+\begin{align*}
+  M &= X_{2}^{\T}X_{2} - X_{2}^{\T}X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}X_{2}
+    \tag*{\small （代入 $A, B, D$）}\\
+    &= X_{2}^{\T}(I_{n} - H_{1})X_{2}
+    \tag*{\small （由 $H_{1} = X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}$）}\\
+    &= X_{2}^{\T}(I_{n} - H_{1})^{\T}(I_{n} - H_{1})X_{2} = \tilde{X}_{2}^{\T}\tilde{X}_{2}.
+    \tag*{\small （$I_{n} - H_{1}$ 对称幂等及 $\tilde{X}_{2}$ 定义）}
+\end{align*}
+对分块矩阵 $X^{\T}X$ 作分块消元分解（可直接展开右端验证）：
+\begin{align*}
+  X^{\T}X
+  &= \begin{pmatrix} A & B \\ B^{\T} & D \end{pmatrix}
+    \tag*{\small （分块矩阵表示）}\\
+  &= \begin{pmatrix} I_{k} & 0 \\ B^{\T}A^{-1} & I_{l} \end{pmatrix}
+     \begin{pmatrix} A & 0 \\ 0 & M \end{pmatrix}
+     \begin{pmatrix} I_{k} & A^{-1}B \\ 0 & I_{l} \end{pmatrix}.
+    \tag*{\small （分块 LDU 分解）}
+\end{align*}
+利用 $(PQR)^{-1} = R^{-1}Q^{-1}P^{-1}$ 及分块三角阵求逆仅将非对角块取负号，记 $S_{22} = M^{-1} = (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}$，得
+\begin{align*}
+  (X^{\T}X)^{-1}
+  &= \begin{pmatrix} I_{k} & -A^{-1}B \\ 0 & I_{l} \end{pmatrix}
+     \begin{pmatrix} A^{-1} & 0 \\ 0 & S_{22} \end{pmatrix}
+     \begin{pmatrix} I_{k} & 0 \\ -B^{\T}A^{-1} & I_{l} \end{pmatrix}
+    \tag*{\small （三因子倒序求逆）}\\
+  &= \begin{pmatrix} A^{-1} + A^{-1}B S_{22} B^{\T}A^{-1} & -A^{-1}B S_{22} \\ -S_{22}B^{\T}A^{-1} & S_{22} \end{pmatrix}.
+    \tag*{\small （分块矩阵乘法展开）}
+\end{align*}
+将 $A, B$ 代回即得引理 7.1 各块表达式。因 $X^{\T}X$ 对称，其逆阵满足 $\{(X^{\T}X)^{-1}\}^{\T} = \{(X^{\T}X)^{\T}\}^{-1} = (X^{\T}X)^{-1}$，故必有 $S_{21} = S_{12}^{\T}$。
+\end{supderiv}
+
+\begin{proof}[定理 7.1 的证明（方法一）]
+OLS 系数为
+\[
+  \begin{pmatrix}
+    \hat{\beta}_{1} \\
+    \hat{\beta}_{2}
+  \end{pmatrix}
+  = (X^{\T}X)^{-1}X^{\T}Y
+  = \begin{pmatrix}
+    S_{11} & S_{12} \\
+    S_{21} & S_{22}
+  \end{pmatrix}
+  \begin{pmatrix}
+    X_{1}^{\T}Y \\
+    X_{2}^{\T}Y
+  \end{pmatrix}.
+\]
+由引理 7.1，可将 $\hat{\beta}_{2}$ 化简为
+\begin{align}
+  \hat{\beta}_{2}
+  &= S_{21}X_{1}^{\T}Y + S_{22}X_{2}^{\T}Y \notag \\
+  &= -(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}Y + (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}Y \notag \\
+  &= -(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}H_{1}Y + (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}Y \notag \\
+  &= (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}(I_{n}-H_{1})Y \tag{Ding 7.5} \\
+  &= (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}Y. \tag{Ding 7.6}
+\end{align}
+式 (7.5) 即为形式 (7.2)，式 (7.6) 即为形式 (7.3)。由于还有 $X_{2}^{\T}(I_{n}-H_{1})Y = X_{2}^{\T}(I_{n}-H_{1})^{2}Y = \tilde{X}_{2}^{\T}\tilde{Y}$，故可将 $\hat{\beta}_{2}$ 写为 $\hat{\beta}_{2} = (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}\tilde{Y}$，由此得到形式 (7.4)。
+\end{proof}
+
+第二种证明不直接对分块矩阵 $X^{\T}X$ 求逆。
+
+\begin{proof}[定理 7.1 的证明（方法二）]
+第一，OLS 分解 $Y = X_{1}\hat{\beta}_{1} + X_{2}\hat{\beta}_{2} + \hat{\varepsilon}$ 满足 $X^{\T}\hat{\varepsilon} = (X_{1}, X_{2})^{\T}\hat{\varepsilon} = 0$，从而有
+\[
+  X_{1}^{\T}\hat{\varepsilon} = 0, \quad X_{2}^{\T}\hat{\varepsilon} = 0.
+\]
+
+第二，在 OLS 分解 $Y = X_{1}\hat{\beta}_{1} + X_{2}\hat{\beta}_{2} + \hat{\varepsilon}$ 两边左乘 $I_{n}-H_{1}$，得
+\[
+  (I_{n}-H_{1})Y = (I_{n}-H_{1})X_{1}\hat{\beta}_{1} + (I_{n}-H_{1})X_{2}\hat{\beta}_{2} + (I_{n}-H_{1})\hat{\varepsilon}.
+\]
+由于 $(I_{n}-H_{1})X_{1} = 0$ 且 $(I_{n}-H_{1})\hat{\varepsilon} = \hat{\varepsilon} - H_{1}\hat{\varepsilon} = \hat{\varepsilon} - X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}\hat{\varepsilon} = \hat{\varepsilon}$，上式化简为
+\begin{equation}
+  (I_{n}-H_{1})Y = (I_{n}-H_{1})X_{2}\hat{\beta}_{2} + \hat{\varepsilon}. \tag{Ding 7.7}
+\end{equation}
+
+第三，在式 (7.7) 两边左乘 $X_{2}^{\T}$，由于 $X_{2}^{\T}\hat{\varepsilon} = 0$，得
+\[
+  X_{2}^{\T}(I_{n}-H_{1})Y = X_{2}^{\T}(I_{n}-H_{1})X_{2}\hat{\beta}_{2}.
+\]
+由此立得 $\hat{\beta}_{2} = \{X_{2}^{\T}(I_{n}-H_{1})X_{2}\}^{-1}X_{2}^{\T}(I_{n}-H_{1})Y$，即证得 FWL 定理。
+
+这一证明中有一个细微之处，即需要验证矩阵 $X_{2}^{\T}(I_{n}-H_{1})X_{2}$ 可逆。较容易证明矩阵 $X_{2}^{\T}(I_{n}-H_{1})X_{2}$ 半正定；要证明其秩为 $l$，只需证明
+\[
+  u_{2}^{\T}X_{2}^{\T}(I_{n}-H_{1})X_{2}u_{2} = 0 \quad \text{推出} \quad u_{2} = 0.
+\]
+由于 $u_{2}^{\T}X_{2}^{\T}(I_{n}-H_{1})X_{2}u_{2} = \|(I_{n}-H_{1})X_{2}u_{2}\|^{2} = 0$，故 $(I_{n}-H_{1})X_{2}u_{2} = 0$，由 Ding 命题 3.1 进而推出 $X_{2}u_{2} \in \mathcal{C}(X_{1})$。亦即，存在某个 $u_{1}$ 使得 $X_{2}u_{2} = X_{1}u_{1}$，从而 $X_{1}u_{1} - X_{2}u_{2} = 0$。因为 $X$ 的各列线性无关，必有 $u_{1} = 0$ 且 $u_{2} = 0$。
+\end{proof}
+
+\begin{supderiv}[补充推导：式 (7.2)--(7.4) 的等价化简与 $X_{2}^{\T}(I_{n}-H_{1})X_{2}$ 的可逆性]
+（1）由 $H_{1}^{\T} = H_{1}$ 与 $H_{1}^{2} = H_{1}$，得 $I_{n} - H_{1}$ 对称且幂等：
+\begin{align*}
+  (I_{n} - H_{1})^{\T} &= I_{n}^{\T} - H_{1}^{\T} = I_{n} - H_{1},
+    \tag*{\small （$H_{1}$ 对称）}\\
+  (I_{n} - H_{1})^{2} &= I_{n} - 2H_{1} + H_{1}^{2} = I_{n} - H_{1}.
+    \tag*{\small （$H_{1}^{2} = H_{1}$）}
+\end{align*}
+将 $\tilde{X}_{2} = (I_{n} - H_{1})X_{2}$ 与 $\tilde{Y} = (I_{n} - H_{1})Y$ 代入，立得式 (7.2)--(7.4) 的等价关系：
+\begin{align*}
+  \tilde{X}_{2}^{\T}\tilde{X}_{2}
+  &= X_{2}^{\T}(I_{n} - H_{1})^{\T}(I_{n} - H_{1})X_{2} = X_{2}^{\T}(I_{n} - H_{1})X_{2},
+    \tag*{\small （对称幂等性）}\\
+  X_{2}^{\T}(I_{n} - H_{1})Y
+  &= X_{2}^{\T}(I_{n} - H_{1})^{\T}Y = \tilde{X}_{2}^{\T}Y,
+    \tag*{\small （导出式 (7.3)）}\\
+  &= X_{2}^{\T}(I_{n} - H_{1})^{\T}(I_{n} - H_{1})Y = \tilde{X}_{2}^{\T}\tilde{Y}.
+    \tag*{\small （再插一层幂等，导出式 (7.4)）}
+\end{align*}
+
+（2）验证方法二末尾的可逆性：对任意 $u_{2} \in \mathbb{R}^{l}$，
+\begin{align*}
+  u_{2}^{\T}X_{2}^{\T}(I_{n} - H_{1})X_{2}u_{2}
+  &= u_{2}^{\T}X_{2}^{\T}(I_{n} - H_{1})^{\T}(I_{n} - H_{1})X_{2}u_{2}
+    \tag*{\small （$I_{n} - H_{1}$ 对称幂等）}\\
+  &= \|(I_{n} - H_{1})X_{2}u_{2}\|^{2} \geq 0,
+    \tag*{\small （欧氏范数平方非负，故半正定）}
+\end{align*}
+若上式取 $0$，则 $(I_{n} - H_{1})X_{2}u_{2} = 0$，即 $H_{1}(X_{2}u_{2}) = X_{2}u_{2}$；由 Ding 命题 3.1 (G1) 推出 $X_{2}u_{2} \in \mathcal{C}(X_{1})$，再由 $X = (X_{1}, X_{2})$ 列线性无关必得 $u_{2} = 0$，故 $X_{2}^{\T}(I_{n} - H_{1})X_{2}$ 严格正定且可逆。
+\end{supderiv}
+
+本节最后给出 FWL 定理的两个副产品。第一，$\tilde{X}_{2}$ 是 $X_{2}$ 对 $X_{1}$ 作 OLS 拟合所得的残差矩阵。正如定理 7.1 的证明（方法二）所示，它是列向量线性无关的 $n \times l$ 矩阵，由此导出投影矩阵
+\[
+  \tilde{H}_{2} = \tilde{X}_{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}.
+\]
+如下引理表明，这一投影矩阵与 $X$ 和 $X_{1}$ 所导出的投影矩阵密切相关。
+
+\paragraph{引理 7.2}
+有
+\begin{equation}
+  H_{1}\tilde{H}_{2} = \tilde{H}_{2}H_{1} = 0 \tag{Ding 7.8}
+\end{equation}
+且
+\begin{equation}
+  H = H_{1} + \tilde{H}_{2}. \tag{Ding 7.9}
+\end{equation}
+
+引理 7.2 是一个纯代数结论，其证明留作 Ding 原书习题 7.3。恒等式 (7.8) 表明 $\tilde{X}_{2}$ 的列空间与 $X_{1}$ 的列空间正交。恒等式 (7.9) 具有清晰的几何解释：对任意向量 $v \in \mathbb{R}^{n}$，有 $Hv = H_{1}v + \tilde{H}_{2}v$，即 $v$ 在 $X$ 列空间上的投影等于 $v$ 在 $X_{1}$ 列空间上的投影与在 $\tilde{X}_{2}$ 列空间上的投影之和。重要的是，一般情况下 $H \neq H_{1} + H_{2}$。
+
+\begin{supderiv}[补充推导：列空间正交分解与 $H = H_{1} + \tilde{H}_{2} \neq H_{1} + H_{2}$]
+（1）记 $\hat{\Gamma} = (X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}X_{2}$、$\tilde{X} = (X_{1}, \tilde{X}_{2})$。因 $X_{2} = H_{1}X_{2} + \tilde{X}_{2} = X_{1}\hat{\Gamma} + \tilde{X}_{2}$，有
+\begin{align*}
+  (X_{1}, X_{2}) &= (X_{1}, \tilde{X}_{2})\begin{pmatrix} I_{k} & \hat{\Gamma} \\ 0 & I_{l} \end{pmatrix},
+    \tag*{\small （右因子可逆，故 $\mathcal{C}(X) = \mathcal{C}(\tilde{X})$）}\\
+  X_{1}^{\T}\tilde{X}_{2} &= X_{1}^{\T}(I_{n} - H_{1})X_{2} = 0,
+    \tag*{\small （$(I_{n} - H_{1})X_{1} = 0$，故 $\mathcal{C}(X_{1}) \perp \mathcal{C}(\tilde{X}_{2})$）}
+\end{align*}
+从而 $H_{1}\tilde{H}_{2} = 0$ 且 $\tilde{H}_{2}H_{1} = (H_{1}\tilde{H}_{2})^{\T} = 0$。由列空间相同与 $\tilde{X}^{\T}\tilde{X}$ 分块对角，得
+\begin{align*}
+  H &= \tilde{X}(\tilde{X}^{\T}\tilde{X})^{-1}\tilde{X}^{\T}
+    \tag*{\small （列空间相同则帽子矩阵相同，见 Ding 习题 3.4）}\\
+    &= \begin{pmatrix} X_{1} & \tilde{X}_{2} \end{pmatrix}
+       \begin{pmatrix} (X_{1}^{\T}X_{1})^{-1} & 0 \\ 0 & (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1} \end{pmatrix}
+       \begin{pmatrix} X_{1}^{\T} \\ \tilde{X}_{2}^{\T} \end{pmatrix}
+    \tag*{\small （$\tilde{X}^{\T}\tilde{X}$ 为分块对角阵）}\\
+    &= H_{1} + \tilde{H}_{2}.
+    \tag*{\small （分块乘法展开）}
+\end{align*}
+
+（2）对于未残差化的 $H_{2} = X_{2}(X_{2}^{\T}X_{2})^{-1}X_{2}^{\T}$，展开 $(H_{1} + H_{2})^{2}$：
+\begin{align*}
+  (H_{1} + H_{2})^{2}
+  &= H_{1}^{2} + H_{2}^{2} + H_{1}H_{2} + H_{2}H_{1}
+    \tag*{\small （展开平方）}\\
+  &= H_{1} + H_{2} + H_{1}H_{2} + H_{2}H_{1}.
+    \tag*{\small （$H_{1}, H_{2}$ 幂等）}
+\end{align*}
+若 $H_{1} + H_{2}$ 幂等，则 $H_{1}H_{2} + H_{2}H_{1} = 0$；左乘 $H_{1}$ 得 $H_{1}H_{2} + H_{1}H_{2}H_{1} = 0$，右乘 $H_{1}$ 得 $H_{1}H_{2}H_{1} + H_{2}H_{1} = 0$，两式相减即 $H_{1}H_{2} = H_{2}H_{1}$，代回得 $H_{1}H_{2} = 0$，进而 $X_{1}^{\T}X_{2} = X_{1}^{\T}H_{1}H_{2}X_{2} = 0$。故只要 $X_{1}^{\T}X_{2} \neq 0$，$H_{1} + H_{2}$ 便不满足幂等性，必有 $H \neq H_{1} + H_{2}$。
+\end{supderiv}
+
+第二，可由式 (7.3) 或式 (7.4) 求得 $\hat{\beta}_{2}$，两者分别对应 $Y$ 对 $\tilde{X}_{2}$ 的偏回归与 $\tilde{Y}$ 对 $\tilde{X}_{2}$ 的偏回归。然而，残差方面存在细微差别。下面的推论 7.1 指出，后一种偏回归所得的残差向量等于全回归的残差向量；若仅对 $X_{2}$ 作残差化，该结论并不成立，参见 Ding 原书习题 7.2。因此，为保证残差向量一致，必须同时对 $Y$ 与 $X_{2}$ 作残差化。
+
+\paragraph{推论 7.1}
+有 $\hat{\varepsilon} = \hat{e}$，其中 $\hat{\varepsilon}$ 与 $\hat{e}$ 分别为 $Y$ 对 $X$ 作 OLS 拟合以及 $\tilde{Y}$ 对 $\tilde{X}_{2}$ 作 OLS 拟合所得的残差向量。
+
+\begin{proof}[推论 7.1 的证明]
+有 $\hat{\varepsilon} = (I - H)Y$ 以及
+\[
+  \hat{e} = (I - \tilde{H}_{2})\tilde{Y} = (I - \tilde{H}_{2})(I - H_{1})Y.
+\]
+只需证明 $I - H = (I - \tilde{H}_{2})(I - H_{1})$，等价地，即 $I - H = I - H_{1} - \tilde{H}_{2} + \tilde{H}_{2}H_{1}$。由引理 7.2 可知上式成立。
+\end{proof}
+
+\begin{supfig}{短回归与 FWL 偏回归的对比（模拟化验数据）}
+\supgraphic[0.92]{D03-1.pdf}
+基于模拟化验数据（$n = 200$），以收缩压为结局 $Y$、BMI 为 $X_{2}$，调整截距、年龄与舒张压构成 $X_{1}$，两图保持相同横纵轴跨度。左图短回归（$Y \sim 1 + X_{2}$）斜率为 $\tilde{\beta}_{2} = 1.27\;\mathrm{mmHg}/(\mathrm{kg/m}^{2})$，残差标准差 $16.2\;\mathrm{mmHg}$；右图将 $Y$ 与 $X_{2}$ 同时经 $I_{n} - H_{1}$ 残差化后作过原点偏回归，斜率降至 $\hat{\beta}_{2} = 0.20$，与长回归系数完全一致（定理 7.1），且散点纵向离散明显收窄，残差向量与全回归残差 $\hat{\varepsilon}$ 逐分量相等（标准差 $9.7\;\mathrm{mmHg}$，推论 7.1）。
+\end{supfig}
+
+\compsub{Ding 7.3}{标准误的 FWL 定理}
+
+基于 $Y$ 对 $X$ 的 OLS 拟合，对于第二个分量 $\hat{\beta}_{2}$ 有两个估计协方差：假定同方差性时的 $\hat{V}$，以及允许异方差性时的 $\hat{V}_{\mathrm{EHW}}$。
+
+FWL 定理表明，可通过 $\tilde{Y}$ 对 $\tilde{X}_{2}$ 的 OLS 拟合求得 $\hat{\beta}_{2}$。基于这一偏回归，对于 $\hat{\beta}_{2}$ 同样有两个估计协方差：假定同方差性时的 $\tilde{V}$，以及允许异方差性时的 $\tilde{V}_{\mathrm{EHW}}$。
+
+下面的定理 7.2 建立了长回归与偏回归所得估计协方差之间的等价关系。
+
+\paragraph{定理 7.2}
+$(n - k - l)\hat{V} = (n - l)\tilde{V}$ 且 $\hat{V}_{\mathrm{EHW}} = \tilde{V}_{\mathrm{EHW}}$。
+
+定理 7.1 早已广为人知，而定理 7.2 则鲜为人知。定理 7.2 是一个不依赖统计假定的数值结论。Lovell（1963）曾暗示定理 7.2 中的第一个恒等式，Ding（2021）证明了定理 7.2。在定理 7.2 中，EHW 协方差的等价性仅对原始版本成立，对于 Ding 6.4.2 节讨论的其他修正版本则不再成立。
+
+\begin{proof}[定理 7.2 的证明]
+由推论 7.1，全回归与偏回归具有相同的残差向量，记为 $\hat{\varepsilon}$。因此，在 EHW 协方差估计量中，有 $\hat{\Omega}_{\mathrm{EHW}} = \tilde{\Omega}_{\mathrm{EHW}} = \diag\{\hat{\varepsilon}^{2}\}$。
+
+基于全回归，定义 $\hat{\sigma}^{2} = \|\hat{\varepsilon}\|_{2}^{2}/(n - k - l)$。此时 $\hat{V}$ 等于 $\hat{\sigma}^{2}(X^{\T}X)^{-1}$ 的第 $(2,2)$ 块，而 $\hat{V}_{\mathrm{EHW}}$ 等于 $(X^{\T}X)^{-1}X^{\T}\hat{\Omega}_{\mathrm{EHW}}X(X^{\T}X)^{-1}$ 的第 $(2,2)$ 块。
+
+基于偏回归，定义 $\tilde{\sigma}^{2} = \|\hat{\varepsilon}\|_{2}^{2}/(n - l)$。此时 $\tilde{V} = \tilde{\sigma}^{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}$，而 $\tilde{V}_{\mathrm{EHW}} = (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}\tilde{\Omega}_{\mathrm{EHW}}\tilde{X}_{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}$。
+
+% @fix: Ding 原源码 L354 印作“$\tilde{\beta}_{2}$ 的协方差估计量”→“偏回归所得的同方差协方差估计量 $\tilde{V}$”（7.1 节定义 $\tilde{\beta}_{2}$ 为短回归系数，7.3 节 L300--308 与 L343--345 均记偏回归所得同方差协方差估计量为 $\tilde{V}$）
+记 $\hat{\sigma}^{2} = \|\hat{\varepsilon}\|^{2}/(n - k - l)$ 与 $\tilde{\sigma}^{2} = \|\hat{\varepsilon}\|^{2}/(n - l)$ 为共同方差估计量，二者仅相差自由度校正因子。在同方差性假定下，$\hat{\beta}_{2}$ 的协方差估计量是 $\hat{\sigma}^{2}(X^{\T}X)^{-1}$ 的第 $(2,2)$ 块，即由引理 7.1 得 $\hat{\sigma}^{2}S_{22} = \hat{\sigma}^{2}(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}$，它与偏回归所得的同方差协方差估计量 $\tilde{V}$仅相差自由度校正因子。\yizhu{原书此处印作“$\tilde{\beta}_{2}$ 的协方差估计量”，但按 7.1 节记号 $\tilde{\beta}_{2}$ 为短回归系数，结合 7.3 节上下文实指偏回归所得的同方差协方差估计量 $\tilde{V}$，按上下文改。}
+
+全回归所得的 EHW 协方差估计量是 $\hat{A}\hat{\Omega}_{\mathrm{EHW}}\hat{A}^{\T}$ 的第 $(2,2)$ 块，其中由引理 7.1 有
+\begin{align*}
+  \hat{A}
+  &= (X^{\T}X)^{-1}X^{\T} \\
+  &= \begin{pmatrix}
+    * & * \\
+    -(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}X_{1}(X_{1}^{\T}X_{1})^{-1} & (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}
+  \end{pmatrix}
+  \begin{pmatrix}
+    X_{1}^{\T} \\
+    X_{2}^{\T}
+  \end{pmatrix} \\
+  &= \begin{pmatrix}
+    * \\
+    -(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}H_{1} + (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}X_{2}^{\T}
+  \end{pmatrix} \\
+  &= \begin{pmatrix}
+    * \\
+    (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}
+  \end{pmatrix}.
+\end{align*}
+此处省略 $*$ 项，因为它们不影响最终计算。定义 $\tilde{A}_{2} = (\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}\tilde{X}_{2}^{\T}$，则
+\[
+  \hat{V}_{\mathrm{EHW}}
+  = \tilde{A}_{2}\hat{\Omega}_{\mathrm{EHW}}\tilde{A}_{2}^{\T}
+  = \tilde{A}_{2}\tilde{\Omega}_{\mathrm{EHW}}\tilde{A}_{2}^{\T},
+\]
+这正是偏回归所得的 EHW 协方差估计量 $\tilde{V}_{\mathrm{EHW}}$。
+\end{proof}
+
+\begin{supderiv}[补充推导：EHW 协方差矩阵的分块展开]
+记证明中 $\hat{A} = (X^{\T}X)^{-1}X^{\T}$ 被省略的上方 $k \times n$ 块为 $A_{1}$，即 $\hat{A} = \begin{pmatrix} A_{1} \\ \tilde{A}_{2} \end{pmatrix}$，于是 $\hat{A}^{\T} = \begin{pmatrix} A_{1}^{\T} & \tilde{A}_{2}^{\T} \end{pmatrix}$。按分块乘法展开：
+\begin{align*}
+  \hat{A}\hat{\Omega}_{\mathrm{EHW}}\hat{A}^{\T}
+  &= \begin{pmatrix} A_{1} \\ \tilde{A}_{2} \end{pmatrix}
+     \hat{\Omega}_{\mathrm{EHW}}
+     \begin{pmatrix} A_{1}^{\T} & \tilde{A}_{2}^{\T} \end{pmatrix}
+    \tag*{\small （分块代入与转置）}\\
+  &= \begin{pmatrix} A_{1}\hat{\Omega}_{\mathrm{EHW}} \\ \tilde{A}_{2}\hat{\Omega}_{\mathrm{EHW}} \end{pmatrix}
+     \begin{pmatrix} A_{1}^{\T} & \tilde{A}_{2}^{\T} \end{pmatrix}
+    \tag*{\small （先乘左两因子）}\\
+  &= \begin{pmatrix}
+       A_{1}\hat{\Omega}_{\mathrm{EHW}}A_{1}^{\T} & A_{1}\hat{\Omega}_{\mathrm{EHW}}\tilde{A}_{2}^{\T} \\
+       \tilde{A}_{2}\hat{\Omega}_{\mathrm{EHW}}A_{1}^{\T} & \tilde{A}_{2}\hat{\Omega}_{\mathrm{EHW}}\tilde{A}_{2}^{\T}
+     \end{pmatrix}.
+    \tag*{\small （分块乘法展开）}
+\end{align*}
+第 $(2, 2)$ 块仅含 $\tilde{A}_{2}$ 与 $\hat{\Omega}_{\mathrm{EHW}}$，与 $A_{1}$（即省略的 $*$ 项）无关。此外，若采用按杠杆值修正的 EHW 版本（以 $1 - h_{ii}$ 缩放 $\hat{\varepsilon}_{i}^{2}$），因引理 7.2 给出 $h_{ii} = (H_{1})_{ii} + (\tilde{H}_{2})_{ii} \neq (\tilde{H}_{2})_{ii}$，全回归与偏回归的对角权阵不再相等，故定理 7.2 仅对原始 EHW 成立。
+\end{supderiv}
+
+\begin{supfig}{标准误的 FWL 结构：自由度校正、EHW 等价性与共线性影响（模拟化验数据）}
+\supgraphic[0.92]{D03-2.pdf}
+左图展示定理 7.2 中偏回归与全回归标准误之比随已调整协变量维数 $k$ 的变化（$l = 1$，圆点来自模拟化验数据 $n = 30$ 逐列加入协变量的拟合）：原始 EHW 比值恒等于 $1$；同方差偏回归因未扣除 $k$ 个已耗自由度，标准误按 $\sqrt{(n - k - 1)/(n - 1)}$ 偏低，小样本 $k$ 较大时低估显著（$n = 30, k = 7$ 时比值降至 $0.87$），样本量增至 $n = 100$ 后差距缩小。右图在全模型（$n = 200$，含 7 项指标）中按引理 7.1 比较各协变量残差化后的剩余方差比例 $1 - R_{j|-j}^{2} = \|\tilde{X}_{j}\|^{2}/\|X_{j,c}\|^{2}$：低共线性的年龄、BMI 与舒张压保留约 $83\%$ 方差（标准误放大约 $1.10\times$），而高度相关的血脂与血糖指标仅剩 $28\%$--$30\%$，导致 $(\tilde{X}_{2}^{\T}\tilde{X}_{2})^{-1}$ 增大、标准误放大至 $1.83\times$--$1.89\times$。
+\end{supfig}
+
+\compsub{Ding 7.4}{Gram--Schmidt 正交化、QR 分解与 OLS 的计算}
+
+当回归变量相互正交时，长回归与短回归的系数相同，从而简化计算与理论讨论。
+
+\paragraph{推论 7.2}
+若 $X_{1}^{\T}X_{2} = 0$，即 $X_{1}$ 与 $X_{2}$ 的列向量正交，则 $\tilde{X}_{2} = X_{2}$ 且 $\hat{\beta}_{2} = \tilde{\beta}_{2}$。
+
+\begin{proof}[推论 7.2 的证明]
+可通过验证 $X^{\T}X$ 为分块对角矩阵直接证明推论 7.2。
+
+另一种证明则直接由
+\[
+  \tilde{X}_{2} = (I_{n}-H_{1})X_{2} = X_{2} - X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}X_{2} = X_{2}
+\]
+和定理 7.1 得出。
+\end{proof}
+
+推论 7.2 这一简单事实启发我们将协变量矩阵 $X$ 的各列正交化，由此便得到线性代数中著名的 QR 分解。有趣的是，R 中的 \texttt{lm} 函数正是利用 QR 分解计算 OLS 估计量。为便于讨论，记
+\[
+  \hat{\beta}_{V_{2}|V_{1}}V_{1}
+\]
+为向量 $V_{2} \in \mathbb{R}^{n}$ 在向量 $V_{1} \in \mathbb{R}^{n}$ 上的线性投影，其中 $\hat{\beta}_{V_{2}|V_{1}} = V_{2}^{\T}V_{1} / V_{1}^{\T}V_{1}$，来自 $V_{2}$ 对 $V_{1}$ 的单变量 OLS（回顾 Ding 2.2 节）。
+
+略作记号复用，将协变量矩阵按列分块为 $X = (X_{1}, \ldots, X_{p})$。目标是寻找与 $X$ 张成相同列空间的正交向量组 $(U_{1}, \ldots, U_{p})$。先令
+\[
+  X_{1} = U_{1}.
+\]
+将 $X_{2}$ 对 $U_{1}$ 回归，得到拟合向量与残差向量：
+\[
+  X_{2} = \hat{\beta}_{X_{2}|U_{1}}U_{1} + U_{2};
+\]
+由 OLS 性质，$U_{1}$ 与 $U_{2}$ 必然正交。再将 $X_{3}$ 对 $(U_{1}, U_{2})$ 回归，得到拟合向量与残差向量：
+\[
+  X_{3} = \hat{\beta}_{X_{3}|U_{1}}U_{1} + \hat{\beta}_{X_{3}|U_{2}}U_{2} + U_{3};
+\]
+因 $U_{1} \perp U_{2}$，由推论 7.2，该 OLS 归约为两个单变量 OLS，且保证 $U_{3}$ 同时与 $U_{1}$ 和 $U_{2}$ 正交。这也说明记号 $\hat{\beta}_{X_{3}|U_{1}}$ 与 $\hat{\beta}_{X_{3}|U_{2}}$ 的合理性。继续这一过程直至最后一列：
+\[
+  X_{p} = \sum_{j=1}^{p-1} \hat{\beta}_{X_{p}|U_{j}}U_{j} + U_{p};
+\]
+由 OLS 性质，$U_{p}$ 与所有 $U_{j}$（$j = 1, \ldots, p - 1$）均正交。进一步将各向量 $U_{j}$ 归一化，使其具有单位长度：
+\[
+  Q_{j} = U_{j} / \|U_{j}\|, \quad (j = 1, \ldots, p).
+\]
+上述整个过程称为 Gram--Schmidt 正交化，其本质上是序贯 OLS 拟合。这一过程生成一个具有标准正交列的 $n \times p$ 矩阵
+\[
+  Q = (Q_{1}, \ldots, Q_{p}).
+\]
+更进一步，$X$ 与 $Q$ 的列向量可以互相线性表示，因为
+\begin{align*}
+  X
+  &= (X_{1}, \ldots, X_{p}) \\
+  &= (U_{1}, \ldots, U_{p}) \begin{pmatrix}
+    1 & \hat{\beta}_{X_{2}|U_{1}} & \hat{\beta}_{X_{3}|U_{1}} & \cdots & \hat{\beta}_{X_{p}|U_{1}} \\
+    0 & 1 & \hat{\beta}_{X_{3}|U_{2}} & \cdots & \hat{\beta}_{X_{p}|U_{2}} \\
+    \vdots & \vdots & \vdots & \cdots & \vdots \\
+    0 & 0 & 0 & \cdots & 1
+  \end{pmatrix} \\
+  &= Q \diag\{\|U_{j}\|\}_{j=1}^{p} \begin{pmatrix}
+    1 & \hat{\beta}_{X_{2}|U_{1}} & \hat{\beta}_{X_{3}|U_{1}} & \cdots & \hat{\beta}_{X_{p}|U_{1}} \\
+    0 & 1 & \hat{\beta}_{X_{3}|U_{2}} & \cdots & \hat{\beta}_{X_{p}|U_{2}} \\
+    \vdots & \vdots & \vdots & \cdots & \vdots \\
+    0 & 0 & 0 & \cdots & 1
+  \end{pmatrix}.
+\end{align*}
+可以验证，第二个矩阵与第三个矩阵的乘积是一个上三角矩阵，记作 $R$。按定义，$R$ 的第 $j$ 个对角元素等于 $\|U_{j}\|$，而对 $j' > j$，第 $(j, j')$ 个元素等于 $\|U_{j}\|\hat{\beta}_{X_{j'}|U_{j}}$。因此可将 $X$ 分解为
+\[
+  X = QR,
+\]
+其中 $Q$ 是具有标准正交列的 $n \times p$ 矩阵，$R$ 是 $p \times p$ 上三角矩阵。这称为 $X$ 的 QR 分解。
+
+大多数软件包（例如 R）并不直接计算 $X^{\T}X$ 的逆，而是先求 $X = QR$ 的 QR 分解。由于正规方程可化简为
+\begin{align*}
+  X^{\T}X\hat{\beta} &= X^{\T}Y, \\
+  R^{\T}Q^{\T}QR\hat{\beta} &= R^{\T}Q^{\T}Y, \\
+  R\hat{\beta} &= Q^{\T}Y,
+\end{align*}
+且 $R$ 为上三角矩阵，软件随后对最后一个线性方程组回代求解。
+
+\begin{supderiv}[补充推导：列满秩与 QR 化简正规方程]
+（1）证明各 $\|U_{j}\| > 0$ 与 $R^{\T}$ 可逆：若存在某个 $j$ 使 $\|U_{j}\| = 0$（即 $U_{j} = 0$），当 $j = 1$ 时有 $X_{1} = 0$；当 $j \geq 2$ 时，由序贯分解得 $X_{j} = \sum_{m=1}^{j-1}\hat{\beta}_{X_{j}|U_{m}}U_{m}$，且每个 $U_{m}$ 均为 $X_{1}, \ldots, X_{m}$ 的线性组合，故 $X_{j}$ 可由前 $j - 1$ 列线性表出，与 $X$ 列线性无关矛盾。因此对所有 $j = 1, \ldots, p$ 均有 $R_{jj} = \|U_{j}\| > 0$，上三角阵 $R$ 满足 $\det(R^{\T}) = \det(R) = \prod_{j=1}^{p} \|U_{j}\| > 0$，故 $R^{\T}$ 可逆。
+
+（2）将 $X = QR$ 代入正规方程逐步消去 $R^{\T}$：
+\begin{align*}
+  (QR)^{\T}(QR)\hat{\beta} &= (QR)^{\T}Y
+    \tag*{\small （代入 $X = QR$）}\\
+  R^{\T}(Q^{\T}Q)R\hat{\beta} &= R^{\T}Q^{\T}Y
+    \tag*{\small （$(QR)^{\T} = R^{\T}Q^{\T}$）}\\
+  R^{\T}R\hat{\beta} &= R^{\T}Q^{\T}Y
+    \tag*{\small （$Q$ 具有标准正交列，故 $Q^{\T}Q = I_{p}$）}\\
+  R\hat{\beta} &= Q^{\T}Y.
+    \tag*{\small （两侧左乘 $(R^{\T})^{-1}$）}
+\end{align*}
+下方 R 代码中 \texttt{qr} 默认采用数值更稳健的 Householder 反射而非 Gram--Schmidt 正交化，因而 \texttt{qr.R} 的部分对角元可为负值（对应 $Q$ 的相应列同时反号），不影响 $X = QR$ 与 $R\hat{\beta} = Q^{\T}Y$。
+\end{supderiv}
+
+在 R 中，\texttt{qr} 函数返回矩阵的 QR 分解。
+
+\begin{lstlisting}[language=R,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{black},stringstyle=\color{black},commentstyle=\color{black!60},columns=fixed,keepspaces=true,showstringspaces=false,aboveskip=6pt,belowskip=6pt]
+> X   = matrix(rnorm(7*3), 7, 3)
+> X
+            [,1]       [,2]       [,3]
+[1,] -0.57231223  0.1196325  0.8087505
+[2,] -1.76090225  1.0627631  1.8170361
+[3,] -0.04144281 -0.2904749 -1.8372247
+[4,] -0.37627821  0.4476932 -0.9629320
+[5,] -1.40848027  0.2735408 -0.8047917
+[6,]  1.84878518  0.7290005  1.2688929
+[7,]  0.06432856  0.2256284  0.3972229
+> qrX = qr(X)
+> qr.Q(qrX)
+            [,1]        [,2]        [,3]
+[1,] -0.19100878 -0.03460617  0.30340481
+[2,] -0.58769981 -0.60442928  0.23753900
+[3,] -0.01383151  0.21191991 -0.55839928
+[4,] -0.12558257 -0.28728403 -0.62864750
+[5,] -0.47007924 -0.07020076 -0.36640938
+[6,]  0.61703067 -0.68778411 -0.09999859
+[7,]  0.02146961 -0.16748246  0.01605493
+> qr.R(qrX)
+         [,1]       [,2]       [,3]
+[1,] 2.996261 -0.3735673  0.0937788
+[2,] 0.000000 -1.3950642 -2.1217223
+[3,] 0.000000  0.0000000  2.4826186
+\end{lstlisting}
+
+若在 \texttt{lm} 函数中指定 \texttt{qr = TRUE}，它也会返回协变量矩阵的 QR 分解。\footnote{下方代码中的“\texttt{0 +}”用于强制 OLS 不包含常数项。}
+
+\begin{lstlisting}[language=R,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{black},stringstyle=\color{black},commentstyle=\color{black!60},columns=fixed,keepspaces=true,showstringspaces=false,aboveskip=6pt,belowskip=6pt]
+> Y   = rnorm(7)
+> lmfit = lm(Y ~ 0 + X, qr = TRUE)
+> qr.Q(lmfit$qr)
+            [,1]        [,2]        [,3]
+[1,] -0.43535054 -0.25679823 -0.65480400
+[2,] -0.47091275 -0.13639459  0.14746444
+[3,]  0.66494532  0.07725435 -0.39436265
+[4,]  0.21136347 -0.78814737  0.34611820
+[5,] -0.04493356 -0.40413829 -0.01156273
+[6,] -0.28046504  0.10655755 -0.16193251
+[7,]  0.14561808 -0.33708219 -0.49780561
+> qr.R(lmfit$qr)
+        X1         X2         X3
+1 3.190035 -0.6964269  1.8693260
+2 0.000000  2.0719787  1.9210212
+3 0.000000  0.0000000 -0.9261921
+\end{lstlisting}
+
+\begin{supfig}{列空间正交分解与序贯 Gram--Schmidt 正交化（模拟化验数据）}
+\supgraphic[0.92]{D03-3.pdf}
+左图在二维列空间 $\mathcal{C}(X)$ 中示意引理 7.2：将 $X_{2}$ 对 $X_{1}$ 残差化得到正交向量 $\tilde{X}_{2} = (I_{n} - H_{1})X_{2}$ 后，任意 $v \in \mathcal{C}(X)$ 沿 $H_{1}v$ 与 $+\tilde{H}_{2}v$ 构成直角分解并精准到达 $Hv$；若不残差化而直接叠加 $+H_{2}v$，重复计入共享方向使 $H_{1}v + H_{2}v$ 明显偏离 $Hv$。右图对模拟化验数据（$n = 200$）中截距与 $6$ 项标准化协变量（原列范数均为 $\sqrt{n - 1} \approx 14.1$）按从左到右次序作 Gram--Schmidt 正交化：先入列与低相关列的残差范数 $\|U_{j}\| = R_{jj}$ 接近原列范数，而强相关的 LDL-C 与 HbA1c 被先入列的总胆固醇与空腹血糖投影吸收，其 $R$ 对角元分别缩减至 $7.6$ 与 $7.7$，但仍严格大于 $0$。
+\end{supfig}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书第 7 章]
+  \prob{7.1}\recmark{} \textbf{分块矩阵的逆。}证明引理 7.1 以及如下另一种形式：
+  \[
+    (X^{\T}X)^{-1} = \begin{pmatrix}
+      Q_{11} & Q_{12} \\
+      Q_{21} & Q_{22}
+    \end{pmatrix},
+  \]
+  其中 $H_{2} = X_{2}(X_{2}^{\T}X_{2})^{-1}X_{2}^{\T}$，$\tilde{X}_{1} = (I_{n}-H_{2})X_{1}$，且
+  \begin{align*}
+    Q_{11} &= (\tilde{X}_{1}^{\T}\tilde{X}_{1})^{-1}, \\
+    Q_{12} &= -(\tilde{X}_{1}^{\T}\tilde{X}_{1})^{-1}X_{1}^{\T}X_{2}(X_{2}^{\T}X_{2})^{-1}, \\
+    Q_{21} &= Q_{12}^{\T}, \\
+    Q_{22} &= (X_{2}^{\T}X_{2})^{-1} + (X_{2}^{\T}X_{2})^{-1}X_{2}^{\T}X_{1}(\tilde{X}_{1}^{\T}\tilde{X}_{1})^{-1}X_{1}^{\T}X_{2}(X_{2}^{\T}X_{2})^{-1}.
+  \end{align*}
+
+  \prob{7.8}\recmark{} \textbf{$X$ 的 QR 分解与 OLS 的计算。}验证矩阵 $R$ 等于
+  \[
+    R = \begin{pmatrix}
+      Q_{1}^{\T}X_{1} & Q_{1}^{\T}X_{2} & \cdots & Q_{1}^{\T}X_{p} \\
+      0 & Q_{2}^{\T}X_{2} & \cdots & Q_{2}^{\T}X_{p} \\
+      \vdots & \vdots & \cdots & \vdots \\
+      0 & 0 & \cdots & Q_{p}^{\T}X_{p}
+    \end{pmatrix}.
+  \]
+  基于 $X$ 的 QR 分解，证明
+  \[
+    H = QQ^{\T},
+  \]
+  且其第 $(i,i)$ 个对角元素 $h_{ii}$ 等于 $Q$ 的第 $i$ 行向量长度的平方。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在一项包含 $G$ 家医院的多中心临床研究中，共纳入 $n = \sum_{g=1}^{G} n_{g}$ 名患者（$n_{g} \geq 2$），结局向量 $Y \in \mathbb{R}^{n}$ 为随访收缩压，$X_{2} \in \mathbb{R}^{n}$ 为待评估的单一暴露变量。记医院指示矩阵 $X_{1} = (D_{1}, \ldots, D_{G}) \in \mathbb{R}^{n \times G}$（$D_{g} \in \{0, 1\}^{n}$ 为第 $g$ 家医院的指示列向量，不含额外全 $1$ 列），建立调整中心固定效应的长回归 $Y = X_{1}\beta_{1} + X_{2}\beta_{2} + \varepsilon$，并假设设计矩阵 $X = (X_{1}, X_{2}) \in \mathbb{R}^{n \times (G + 1)}$ 列满秩。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 写出 $H_{1} = X_{1}(X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}$ 的分块结构，证明对任意向量 $v \in \mathbb{R}^{n}$，残差化操作 $(I_{n} - H_{1})v$ 等价于在每家医院内减去该医院样本均值（组内中心化）；据此结合定理 7.1 与推论 7.1，证明上述长回归中 $\beta_{2}$ 的 OLS 估计量 $\hat{\beta}_{2}$ 与残差向量 $\hat{\varepsilon}$，均与将组内中心化结局 $\tilde{Y}$ 对组内中心化暴露 $\tilde{X}_{2}$ 作无截距简单 OLS 拟合所得结果完全相同。
+  \item 若直接基于 $(\tilde{X}_{2}, \tilde{Y})$ 运行无截距简单 OLS 软件程序（默认残差自由度为 $n - 1$），记所得同方差与原始 EHW 协方差估计量分别为 $\tilde{V}$ 与 $\tilde{V}_{\mathrm{EHW}}$，长回归对应估计量为 $\hat{V}$ 与 $\hat{V}_{\mathrm{EHW}}$。由定理 7.2 写出 $\hat{V}$ 与 $\tilde{V}$ 以及 $\hat{V}_{\mathrm{EHW}}$ 与 $\tilde{V}_{\mathrm{EHW}}$ 的精确关系，并说明当中心数 $G$ 相对总样本量 $n$ 不可忽略时，直接采用 $\tilde{V}$ 与 $\tilde{V}_{\mathrm{EHW}}$ 进行推断的差异。
+  \item 若在多中心随机对照试验中，$X_{2} \in \{0, 1\}^{n}$ 为治疗组指示向量，且各医院内的治疗组分配比例均为同一常数 $\pi \in (0, 1)$，证明向量 $X_{2} - \pi 1_{n}$ 与 $X_{1}$ 的各列正交；再结合定理 7.1、推论 7.2 与引理 7.2，比较长回归 $Y \sim X_{1} + X_{2}$ 与含截距短回归 $Y \sim 1_{n} + X_{2}$ 所得治疗效应估计量及残差平方和的关系。
+\end{enumerate}
+\end{selftest}

@@ -1,0 +1,283 @@
+\strangsec{6.4}{指向最小值的梯度下降}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section VI.4）：}系统展开一阶优化核心算法——梯度下降法 $\vect{x}_{k+1} = \vect{x}_k - s_k \nabla f(\vect{x}_k)$：先回顾有限差分与二次型、$\log(\det\mat{X})$ 等常见矩阵函数的梯度及梯度几何，再以病态二次碗揭示条件数 $\kappa = M/m$ 制约下的之字形缓慢线性收敛与回溯线搜索，继而引入重球动量与 Nesterov 加速将收敛速率中的 $\kappa$ 改进为 $\sqrt{\kappa}$，最后推广至半正定欠定问题的最小范数解及约束与非光滑优化的投影梯度、近端梯度法（lasso 软阈值）。与统计记号的对应：待优化向量 $\vect{x} \in \mathbf{R}^n$ 对应回归参数 $\vect{\beta} \in \mathbf{R}^p$（或网络权重 $\vect{\theta}$），目标函数 $f(\vect{x})$ 对应经验损失或负对数似然 $-\ell(\vect{\beta})$，Hessian 矩阵 $\mat{H} = \nabla^2 f$ 对应观测信息矩阵（线性回归中即 $\mat{X}^\T\mat{X}$），步长 $s_k$ 即学习率。
+
+\textbf{在统计与机器学习中用在哪里：}Bishop《深度学习：基础与概念》7.2--7.3 节与 8.1--8.2 节（第 7--8 章印刷页第 181--217 页）、Prince《理解深度学习》6.1--6.4 节与 7.2--7.4 节（第 6--7 章印刷页第 74--113 页）系统讲授梯度下降、收敛分析、动量、Adam 及反向传播与自动微分；《统计学习要素（ESL）译注版》卷一 3.4 节（PDF 第 72 页起）、3.8 节（PDF 第 98 页起）及配套译读 SLS 第 2 章（PDF 第 128 页起）讨论 lasso 与软阈值求解，卷二 10.10 节（PDF 第 257 页起）将最速下降推广至函数空间的梯度 boosting；《GLM / LMM 译注版》卷一 Dobson 第 4 章 4.3 节（PDF 第 59--72 页）以二阶 Newton--Raphson、Fisher 得分法与 IRLS 求解极大似然（可与本节一阶法对照），卷三 Fitzmaurice 第 4 章（PDF 第 76--88 页）与第 7 章（PDF 第 136--154 页）在多元正态对数似然中用到 $\log\det\mat{\Sigma}$；《因果推断译注版》卷四 24.2 节（PDF 第 5 页起）在高维因果推断中采用双重 lasso。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 21--23 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 21--23 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录这三讲）。
+\end{guidebox}
+
+本节讨论一个基本问题：最小化函数 $f(x_1, \dots, x_n)$。由微积分可知，当 $f$ 光滑时所有的一阶导数 $\partial f/\partial x_i$ 在最小值处为零。若有 $n = 20$ 个未知量（在深度学习中，这是一个很小的数），则最小化函数 $f$ 会产生 20 个方程 $\partial f/\partial x_i = 0$。“梯度下降法”采用导数 $\partial f/\partial x_i$ 来得到减小 $f(\vect{x})$ 的方向。那个 $f(\vect{x})$ 下降最快的方向由 $-\nabla f$ 给出：
+
+\begin{keybox}
+\begin{equation}
+  \text{梯度下降法}\qquad \vect{x}_{k+1} = \vect{x}_k - s_k \nabla f(\vect{x}_k) \tag{1}
+\end{equation}
+\end{keybox}
+
+% @term: 原译“学习速率”→“学习率”
+% @fix: 删去中译本印刷衍字“是”（原印“因此式 (1) 是对每一步 $k = 1, 2, 3, \dots$ 是一个向量方程”，英文原文：“So (1) is a vector equation for each step $k = 1, 2, 3, \dots$”）
+$\nabla f$ 代表 $f$ 的 $n$ 个偏导数组成的向量：它的\term{梯度}{gradient}。因此式 (1) 对每一步 $k = 1, 2, 3, \dots$ 是一个向量方程，而 $s_k$ 是\term{步长}{step size}或\term{学习率}{learning rate}。希望能朝着点 $\vect{x}^*$ 运动，该点是 $f(\vect{x})$ 的图的底部。
+
+我们愿意假设存在 20 个一阶导数，且能被计算出来。我们不愿意假设这 20 个函数也有 20 个导数 $\partial/\partial x_j(\partial f/\partial x_i)$。$f$ 的这 210 个二阶导数构成一个 $20 \times 20$ 的对称矩阵 $\mat{H}$（对称性将 $n^2 = 400$ 减少到 $\frac{1}{2}n^2 + \frac{1}{2}n = 210$ 个计算量）。二阶导数将是非常有用的额外信息，但在许多问题中并没有这些额外信息。
+
+\begin{supnote}[补充理解：Hessian 矩阵的对称性与二阶方法的代价]
+$n \times n$ 二阶导数矩阵 $\mat{H}$ 即 Hessian 矩阵（见 6.1 节）。当 $f$ 二阶连续可微时，混合偏导满足 $\partial^2 f / \partial x_i \partial x_j = \partial^2 f / \partial x_j \partial x_i$，故 $\mat{H}$ 对称，独立元素仅为上三角（含主对角线）的 $n(n + 1)/2 = \frac{1}{2}n^2 + \frac{1}{2}n$ 个（$n = 20$ 时为 $210$ 个）。参数量 $n$ 达数万以上时，存储与求逆 $O(n^2)$ 规模的 $\mat{H}$ 代价过高，大规模统计学习与深度学习常改用仅需一阶梯度的算法。
+\end{supnote}
+
+% @term: 原译“自动求导”→“自动微分”
+20 个一阶导数和 210 个二阶导数并不会将计算成本简单地乘以 20 和 210。\term{自动微分}{automatic differentiation}这种巧妙的方法（重新被发现与扩展成为机器学习中的\term{反向传播}{backpropagation}）使得这些成本因素在实践中大大减小。这个方法在 7.2 节中描述。
+
+再暂时回到式 (1)，$-s_k \nabla f(\vect{x}_k)$ 包括一个负号（下降）、因子 $s_k$（来控制步长）以及梯度向量 $\nabla f$（包含 $f$ 的在当前点 $\vect{x}_k$ 计算的一阶导数）。大量的思考与计算经验都花费在步长与搜索方向的选择上。
+
+我们从关于导数和梯度向量 $\nabla f$ 的微积分主要结论开始。
+
+\subsection*{$f(x)$ 的导数：$n = 1$}
+
+$f(x)$ 的导数包括一个极限，这是微积分与代数的关键不同之处。当 $\Delta x$ 趋于零时，比较 $f$ 在两个邻近点 $x$ 与 $x + \Delta x$ 的值。更准确地说，观察在 $f(x)$ 的图上两点之间的斜率 $\Delta f/\Delta x$：
+\begin{equation}
+  f\text{ 在 } x \text{ 处的导数}\qquad
+  \frac{\mathrm{d}f}{\mathrm{d}x}
+  = \frac{\Delta f}{\Delta x}\text{ 的极限}
+  = \left[\frac{f(x + \Delta x) - f(x)}{\Delta x}\right]\text{ 的极限}
+  \tag{2}
+\end{equation}
+
+当 $\Delta x$ 为正时，这是\term{前向差分}{forward difference}；当 $\Delta x < 0$ 时，这是\term{后向差分}{backward difference}。当从两侧趋近得到同样的极限时，这个数就是图在 $x$ 处的斜率。
+
+斜坡函数 $\mathrm{ReLU}(x) = f(x) = \max(0, x)$ 在深度学习中得到了广泛的应用（见 7.1 节）。它在 $x = 0$ 的右侧具有斜率 $1$，而在左侧具有斜率 $0$。因此，在图的那个顶点处导数 $\mathrm{d}f/\mathrm{d}x$ 不存在。对 $n = 1$，$\mathrm{d}f/\mathrm{d}x$ 是梯度 $\nabla f$。
+\[
+  \mathrm{ReLU} = \begin{cases}
+    x, & x \ge 0 \\
+    0, & x \le 0
+  \end{cases}
+  \qquad
+  \text{斜率 }\frac{\Delta f}{\Delta x}
+  = \frac{f(0 + \Delta x) - f(0)}{\Delta x}
+  = \begin{cases}
+    \Delta x/\Delta x = 1, & \Delta x > 0 \\
+    0/\Delta x = 0, & \Delta x < 0
+  \end{cases}
+\]
+
+对光滑函数 $f(x) = x^2$，比值 $\Delta f/\Delta x$ 会安全地从两侧趋近于导数 $\mathrm{d}f/\mathrm{d}x$，这个趋近可能是缓慢的（只是一阶）。再看点 $x = 0$，那里的真实导数 $\mathrm{d}f/\mathrm{d}x = 2x$ 现在是零：
+\[
+  \text{在 } x = 0 \text{ 处的比值 }\frac{\Delta f}{\Delta x}\text{ 是 }
+  \frac{f(\Delta x) - f(0)}{\Delta x} = \frac{(\Delta x)^2 - 0}{\Delta x} = \Delta x\text{，}\quad
+  \text{然后极限} = \text{斜率} = 0
+\]
+
+在这个情形及几乎所有的情形下，通过平均前向差分（其中 $\Delta x > 0$）和后向差分（其中 $\Delta x < 0$）可得到一个更好的比值（更接近极限斜率 $\mathrm{d}f/\mathrm{d}x$）。这个平均值是更精确的\term{中心差分}{centered difference}。
+\[
+  \begin{array}{@{}c@{}}
+    \text{中心} \\
+    \text{位于 } x
+  \end{array}
+  \quad
+  \frac{1}{2}\left[\frac{f(x + \Delta x) - f(x)}{\Delta x} + \frac{f(x - \Delta x) - f(x)}{-\Delta x}\right]
+  = \frac{f(x + \Delta x) - f(x - \Delta x)}{2\Delta x}
+\]
+
+对于 $f(x) = x^2$ 这个例子，中心法将产生精确的导数 $\mathrm{d}f/\mathrm{d}x = 2x$。在图 6.6 中，平均正与负的斜率来得到 $x = 0$ 处的正确斜率 $0$。对所有光滑的函数，中心差分将误差减小到 $(\Delta x)^2$ 大小。这比非中心差分 $f(x + \Delta x) - f(x)$ 的误差大小 $\Delta x$ 有了很大的改进。
+
+\begin{supderiv}[补充推导：前向差分与中心差分的截断误差]
+对三阶连续可微函数 $f$ 在 $x$ 处作 Taylor 展开：
+\begin{align*}
+  f(x + \Delta x) &= f(x) + f'(x)\Delta x + \frac{1}{2}f''(x)(\Delta x)^2 + \frac{1}{6}f'''(x)(\Delta x)^3 + O\bigl((\Delta x)^4\bigr) \tag*{\small （$x + \Delta x$ 处展开）}\\
+  f(x - \Delta x) &= f(x) - f'(x)\Delta x + \frac{1}{2}f''(x)(\Delta x)^2 - \frac{1}{6}f'''(x)(\Delta x)^3 + O\bigl((\Delta x)^4\bigr) \tag*{\small （以 $-\Delta x$ 替换 $\Delta x$）}\\
+  \frac{f(x + \Delta x) - f(x)}{\Delta x} &= f'(x) + \frac{1}{2}f''(x)\Delta x + O\bigl((\Delta x)^2\bigr) \tag*{\small （前向差分，误差 $O(\Delta x)$）}\\
+  \frac{f(x + \Delta x) - f(x - \Delta x)}{2\Delta x} &= f'(x) + \frac{1}{6}f'''(x)(\Delta x)^2 + O\bigl((\Delta x)^4\bigr). \tag*{\small （偶次项抵消，误差 $O((\Delta x)^2)$）}
+\end{align*}
+对二次函数 $f(x) = x^2$ 有 $f'''(x) \equiv 0$，故中心差分给出精确导数。
+\end{supderiv}
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6_6}   % crop: en-p361 0.280 0.498 0.905 0.585
+  \caption*{图 6.6\quad ReLU 函数：左图为深度学习的斜坡函数；右图为 $f(x) = x^2$，其中心斜率是准确的}
+\end{figure}
+
+大多数有限差分近似都是以中心方式进行以获得更高的精度。但是，我们仍然除以一个很小的数 $2\Delta x$。对于一个多变量函数 $F(x_1, x_2, \dots, x_n)$，将需要在 $n$ 个不同方向上的比率 $\Delta F/\Delta x_i$（可能还是对大的 $n$ 值）。这些比率近似于梯度向量 $\operatorname{grad} F = \nabla F$ 中的 $n$ 个偏导数。
+
+\begin{keybox}
+\[
+  F(x_1, \dots, x_n)\text{ 的梯度是列向量 }\nabla F = \left(\frac{\partial F}{\partial x_1}, \dots, \frac{\partial F}{\partial x_n}\right)
+\]
+\end{keybox}
+
+它的分量是 $F$ 的 $n$ 个偏导数。$\nabla F$ 指向最陡的方向。
+
+% @fix: 原译“将给出向量表示的值”→“将展示向量记号的价值”（英文原文：“Examples 1-3 will show the value of vector notation”，此处 value 意为“价值”，非“数值”）
+例 1--3 将展示向量记号的价值（$\nabla F$ 总是一个列向量）。
+
+\paragraph{例 1} 对于一个常数向量 $\vect{a} = (a_1, \dots, a_n)$，$F(\vect{x}) = \vect{a}^\T \vect{x}$ 有梯度 $\nabla F = \vect{a}$。$F = a_1 x_1 + \cdots + a_n x_n$ 的偏导数 $\partial F/\partial x_k = a_k$。
+
+\paragraph{例 2} 对于对称矩阵 $\mat{S}$，$F(\vect{x}) = \vect{x}^\T \mat{S}\vect{x}$ 的梯度是 $\nabla F = 2\mat{S}\vect{x}$。为了看到这一点，当 $n = 2$ 时，写出函数 $F(x_1, x_2)$。矩阵 $\mat{S}$ 是 $2 \times 2$ 的：
+\begin{gather*}
+  F = \begin{bmatrix} x_1 & x_2 \end{bmatrix}
+  \begin{bmatrix} a & b \\ b & c \end{bmatrix}
+  \begin{bmatrix} x_1 \\ x_2 \end{bmatrix}
+  = ax_1^2 + cx_2^2 + 2bx_1 x_2, \\
+  \begin{bmatrix} \partial F/\partial x_1 \\ \partial F/\partial x_2 \end{bmatrix}
+  = 2\begin{bmatrix} ax_1 + bx_2 \\ bx_1 + cx_2 \end{bmatrix}
+  = 2\mat{S}\begin{bmatrix} x_1 \\ x_2 \end{bmatrix}
+\end{gather*}
+
+\paragraph{例 3} 对一个正定对称矩阵 $\mat{S}$，二次函数 $F(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x} - \vect{a}^\T \vect{x}$ 的最小值是位于 $\vect{x}^* = \mat{S}^{-1}\vect{a}$ 的负数 $F_{\min} = -\frac{1}{2}\vect{a}^\T \mat{S}^{-1}\vect{a}$。
+
+这是一个重要的例子。最小值出现在 $F$ 的一阶导数为零的地方：
+
+\begin{keybox}
+\begin{equation}
+  \nabla F = \begin{bmatrix} \partial F/\partial x_1 \\ \vdots \\ \partial F/\partial x_n \end{bmatrix}
+  = \mat{S}\vect{x} - \vect{a} = \mathbf{0}, \qquad
+  \vect{x}^* = \mat{S}^{-1}\vect{a} = \arg\min F \tag{3}
+\end{equation}
+\end{keybox}
+
+与通常一样，$\arg\min F$ 表示 $F(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x} - \vect{a}^\T \vect{x}$ 的最小值出现在点 $\vect{x}^*$ 处。我们对这个最小值点 $\vect{x}^*$ 比该点的实际最小值 $F_{\min} = F(\vect{x}^*)$ 更感兴趣：
+\[
+  F_{\min}
+  = \frac{1}{2}(\mat{S}^{-1}\vect{a})^\T \mat{S}(\mat{S}^{-1}\vect{a}) - \vect{a}^\T(\mat{S}^{-1}\vect{a})
+  = \frac{1}{2}\vect{a}^\T \mat{S}^{-1}\vect{a} - \vect{a}^\T \mat{S}^{-1}\vect{a}
+  = -\frac{1}{2}\vect{a}^\T \mat{S}^{-1}\vect{a}
+\]
+
+\begin{supderiv}[补充推导：例 3 中 $F_{\min}$ 的化简与符号]
+因 $\mat{S}$ 对称正定，有 $(\mat{S}^{-1})^\T = (\mat{S}^\T)^{-1} = \mat{S}^{-1}$。将 $\vect{x}^* = \mat{S}^{-1}\vect{a}$ 代入二次项：
+\begin{align*}
+  (\mat{S}^{-1}\vect{a})^\T \mat{S}(\mat{S}^{-1}\vect{a})
+  &= \vect{a}^\T (\mat{S}^{-1})^\T \mat{S}\mat{S}^{-1}\vect{a} \tag*{\small （乘积转置法则）}\\
+  &= \vect{a}^\T \mat{S}^{-1}\mat{I}\vect{a} = \vect{a}^\T \mat{S}^{-1}\vect{a} \tag*{\small （$\mat{S}^{-1}$ 对称且 $\mat{S}\mat{S}^{-1} = \mat{I}$）}\\
+  F(\vect{x}^*)
+  &= \frac{1}{2}\vect{a}^\T \mat{S}^{-1}\vect{a} - \vect{a}^\T \mat{S}^{-1}\vect{a} = -\frac{1}{2}\vect{a}^\T \mat{S}^{-1}\vect{a}. \tag*{\small （合并同类项）}
+\end{align*}
+因 $\mat{S}$ 正定，$\mat{S}^{-1}$ 的特征值为原特征值的倒数，仍对称正定；当 $\vect{a} \neq \mathbf{0}$ 时 $\vect{a}^\T \mat{S}^{-1}\vect{a} > 0$，故 $F_{\min} < 0$。
+\end{supderiv}
+
+$F$ 的图是在 $\vect{x} = \mathbf{0}$ 处经过零并且在 $\vect{x}^*$ 处降到其最小值的“碗”。
+
+% @fix: 中译本误印“除第 $i$ 行和第 $i$ 列”→“除第 $i$ 行和第 $j$ 列”（英文原文：“using all rows of $X$ except row $i$ and all columns except column $j$”）
+\paragraph{例 4} 行列式 $F(\vect{x}) = \det\mat{X}$ 是所有 $n^2$ 个变量 $x_{ij}$ 的函数。在 $\det\mat{X}$ 的公式中，沿着每一行的每个 $x_{ij}$ 都乘以其“代数余子式”$C_{ij}$。这个代数余子式是大小为 $n - 1$ 的行列式，采用 $\mat{X}$ 的除第 $i$ 行和第 $j$ 列\yizhu{中译本此处将“第 $j$ 列”误印作“第 $i$ 列”，据英文原书改。}以外的所有行列，再乘以 $(-1)^{i+j}$：
+% @fix: 原译“伴随矩阵”→“代数余子式矩阵”（英文原文：“in the matrix of cofactors of $X$”，代数余子式矩阵的第 $(i, j)$ 元为 $C_{ij} = \partial(\det\mat{X})/\partial x_{ij}$，而伴随矩阵为其转置 $\mat{C}^\T$，二者互为转置）
+\[
+  \text{在 }\mat{X}\text{ 的代数余子式矩阵中的偏导数 }\frac{\partial(\det\mat{X})}{\partial x_{ij}} = C_{ij}\text{ 给出 }\nabla F
+\]
+
+\paragraph{例 5} 行列式的对数是一个最引人注目的函数：
+\[
+  L(\mat{X}) = \log(\det\mat{X})\text{ 有偏导数 }
+  \frac{\partial L}{\partial x_{ij}} = \frac{C_{ij}}{\det\mat{X}} = \mat{X}^{-1}\text{ 的 } (j, i)\text{-分量}
+\]
+
+对 $L = \log F$ 使用求导链式法则得 $(\partial L/\partial F)(\partial F/\partial x_{ij}) = (1/F)(\partial F/\partial x_{ij}) = (1/\det\mat{X})C_{ij}$。然后，这个代数余子式与行列式的比值给出了逆矩阵 $\mat{X}^{-1}$ 的 $(j, i)$-分量。
+
+$\mat{X}^{-1}$ 包含 $L = \log\det\mat{X}$ 的 $n^2$ 个一阶导数，这个结果十分简洁。$L$ 的二阶导数也很值得注意。我们有 $n^2$ 个变量 $x_{ij}$ 和在 $\nabla L = (\mat{X}^{-1})^\T$ 中的 $n^2$ 个一阶导数，这意味着 $n^4$ 个二阶导数。令人惊讶的是，当 $\mat{X} = \mat{S}$ 是对称正定矩阵时，二阶导数的矩阵是负定的。因此改变 $L$ 的符号：正定二阶导数 $\Rightarrow$ 凸函数。
+\[
+  -\log(\det\mat{S})\text{ 是正定矩阵 }\mat{S}\text{ 中各分量的凸函数}
+\]
+
+\begin{supderiv}[补充推导（选读）：$\log(\det\mat{X})$ 的梯度与 $-\log(\det\mat{S})$ 的凸性]
+此处 $\log$ 均指自然对数 $\ln$。由 Cramer 逆矩阵公式 $\mat{X}^{-1} = \mat{C}^\T / \det\mat{X}$，得 $(\mat{X}^{-1})_{ji} = C_{ij}/\det\mat{X} = \partial L / \partial x_{ij}$，故梯度矩阵为 $\nabla L(\mat{X}) = (\mat{X}^{-1})^\T$。
+
+对对称正定矩阵 $\mat{S}$ 及任意非零对称方向 $\mat{V}$，令 $g(t) = -\ln\det(\mat{S} + t\mat{V})$（$t$ 在 $0$ 附近使 $\mat{S} + t\mat{V}$ 仍正定），应用 Magnus（2024）的矩阵微分法则 $\mathrm{d}(\ln\det\mat{M}) = \tr(\mat{M}^{-1}\mathrm{d}\mat{M})$ 与 $\mathrm{d}(\mat{M}^{-1}) = -\mat{M}^{-1}(\mathrm{d}\mat{M})\mat{M}^{-1}$：
+\begin{align*}
+  g'(t) &= -\tr\bigl((\mat{S} + t\mat{V})^{-1}\mat{V}\bigr) \tag*{\small （一阶矩阵微分）}\\
+  g''(t) &= \tr\bigl((\mat{S} + t\mat{V})^{-1}\mat{V}(\mat{S} + t\mat{V})^{-1}\mat{V}\bigr) \tag*{\small （对逆矩阵再次求导）}\\
+  g''(0) &= \tr(\mat{S}^{-1}\mat{V}\mat{S}^{-1}\mat{V}) \tag*{\small （令 $t = 0$）}\\
+  &= \tr\bigl((\mat{S}^{-1/2}\mat{V}\mat{S}^{-1/2})^2\bigr) = \|\mat{S}^{-1/2}\mat{V}\mat{S}^{-1/2}\|_F^2 > 0. \tag*{\small （迹的轮换性与非零对称阵平方和）}
+\end{align*}
+沿任意非零对称方向均有 $g''(0) > 0$，故 $-\ln(\det\mat{S})$ 在对称正定矩阵集合上严格凸。
+\end{supderiv}
+
+\subsection*{梯度向量 $\nabla f$ 的几何}
+
+从函数 $f(x, y)$ 开始，它有 $n = 2$ 个变量，其梯度 $\nabla f = (\partial f/\partial x, \partial f/\partial y)$。当移动计算导数的点 $(x, y)$ 时，这个向量会改变长度：
+\[
+  \nabla f = \left(\frac{\partial f}{\partial x}, \frac{\partial f}{\partial y}\right), \qquad
+  \text{长度} = \|\nabla f\| = \sqrt{\left(\frac{\partial f}{\partial x}\right)^2 + \left(\frac{\partial f}{\partial y}\right)^2}
+  = f\text{ 的最陡的斜率}
+\]
+
+由长度 $\|\nabla f\|$ 可知 $z = f(x, y)$ 的图的陡峭程度。这个图通常是一个曲面，如 $xyz$ 空间中的一个峰或一个谷。在每点上都有 $x$ 方向的斜率 $\partial f/\partial x$ 和 $y$ 方向的斜率 $\partial f/\partial y$。最陡斜率是在 $\nabla f = \operatorname{grad} f$ 方向，最陡斜率的大小是 $\|\nabla f\|$。
+
+\begin{supderiv}[补充推导：方向导数与最速下降方向]
+设 $\vect{u}$ 为单位方向向量（$\|\vect{u}\| = 1$），$\theta$ 为 $\nabla f(\vect{x})$ 与 $\vect{u}$ 的夹角。沿 $\vect{u}$ 的方向导数为：
+\begin{align*}
+  D_{\vect{u}} f(\vect{x})
+  &= \left.\frac{\mathrm{d}}{\mathrm{d}t}f(\vect{x} + t\vect{u})\right|_{t=0} \tag*{\small （方向导数定义）}\\
+  &= \nabla f(\vect{x})^\T \vect{u} \tag*{\small （多元链式法则）}\\
+  &= \|\nabla f(\vect{x})\|\,\|\vect{u}\|\cos\theta = \|\nabla f(\vect{x})\|\cos\theta. \tag*{\small （内积几何公式与 $\|\vect{u}\| = 1$）}
+\end{align*}
+$\theta = 0$（沿 $\nabla f$）时上升最快，斜率为 $\|\nabla f\|$；$\theta = \pi$（沿 $-\nabla f$）时下降最快，斜率为 $-\|\nabla f\|$；$\theta = \pi/2$（垂直于 $\nabla f$）时斜率为 $0$，对应水平曲线切向。
+\end{supderiv}
+
+\paragraph{例 6} 线性函数 $f(x, y) = ax + by$ 的图是一个平面 $z = ax + by$。梯度是偏导数向量 $\nabla f = \begin{bmatrix} a \\ b \end{bmatrix}$。该向量的长度为 $\|\nabla f\| = \sqrt{a^2 + b^2} = \text{屋顶的斜率}$。斜率在 $\nabla f$ 方向上是最陡的。
+
+最陡的方向与平面的水平方向垂直。水平方向 $z$ 为常量，即有 $ax + by$ 为常量。这是安全行走的方向，与 $\nabla f$ 垂直。在水平方向上，$\nabla f$ 的分量为零。图 6.7 显示了在平面 $z = x + 2y = f(x, y)$ 上的两个互相垂直的方向（水平与最陡）。
+
+% @term: 原译“最陡下降”→“最速下降”
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6_7}   % crop: en-p363 0.155 0.508 0.890 0.728
+  \caption*{图 6.7\quad 负的梯度 $-\nabla f$ 给出了最速下降的方向}
+\end{figure}
+
+对非线性函数 $f(x, y) = ax^2 + by^2$，梯度 $\nabla f = \begin{bmatrix} 2ax \\ 2by \end{bmatrix}$。由此可知，最陡的方向从一点到另一点会发生变化。曲面是形如口朝上的碗，碗的底部在 $x = y = 0$ 处，此处梯度向量是零。最陡方向的斜率是 $\|\nabla f\|$。在最小值处，$\nabla f = (2ax, 2by) = (0, 0)$，并且斜率为零。
+
+% @term: 原译“最陡下降”→“最速下降”
+水平方向有 $z = ax^2 + by^2 = \text{常数高度}$。$z$ 为常数的平面切割这个碗状的曲面产生一条水平曲线。在这个例子中，水平曲线 $ax^2 + by^2 = c$ 是一个椭圆。这个椭圆的方向（水平方向）垂直于梯度向量（最陡的方向）。但是，对最速下降存在一个严重的困难：这个最陡的方向随着向下移动而改变（图 6.8），梯度并不指向底部。
+
+% @term: 原译“最陡下降”→“最速下降”
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig6_8}   % crop: en-p364 0.128 0.182 0.870 0.366
+  \caption*{图 6.8\quad 最速下降沿着碗以梯度方向 $\begin{bmatrix} -2ax \\ -2by \end{bmatrix}$ 下移}
+\end{figure}
+
+在点 $(x_0, y_0)$，$f = ax^2 + by^2$ 的梯度方向是 $\nabla f = (2ax_0, 2by_0)$。通过 $(x_0, y_0)$ 的最陡直线是 $2ax_0(y - y_0) = 2by_0(x - x_0)$。但是最低的点 $(x, y) = (0, 0)$ 并不在这条直线上。我们将不会在“梯度下降法”的一步就达到最小值点，最陡的方向并不导向碗的底部，除非 $b = a$，在此情况下碗是圆形的。
+
+\begin{supderiv}[补充推导：椭圆碗上的梯度直线为何不经过原点]
+过 $(x_0, y_0)$ 且沿方向 $\nabla f(x_0, y_0) = (2ax_0, 2by_0)$ 的参数直线为 $x = x_0 + 2ax_0 t$、$y = y_0 + 2by_0 t$。消参并代入原点 $(0, 0)$：
+\begin{align*}
+  2ax_0(y - y_0) &= 2by_0(x - x_0) \tag*{\small （消去参数 $t$）}\\
+  -2ax_0 y_0 &= -2bx_0 y_0 \tag*{\small （代入 $(x, y) = (0, 0)$）}\\
+  2(a - b)x_0 y_0 &= 0. \tag*{\small （移项合并）}
+\end{align*}
+仅当 $a = b$（圆形水平曲线）或 $x_0 y_0 = 0$（起点在坐标轴上）时成立，其余情形梯度直线均不经过碗底 $(0, 0)$。
+\end{supderiv}
+
+水流下一座山时会不断地改变方向。我们迟早也必须改变方向。在实践中，我们一直沿着梯度方向前进，然后当成本函数 $f$ 不再快速下降时停下来。在这一点处，步骤 1 终止，我们重新计算梯度 $\nabla f$，为步骤 2 提供新的下降方向。
+
+\subsection*{之字形搜索的一个重要例子}
+
+% @term: 原译“直线搜索”→“线搜索”
+% @term: 原译“最陡下降”→“最速下降”
+对于 $0 < b \le 1$，例子 $f(x, y) = \frac{1}{2}(x^2 + by^2)$ 特别有用。它的梯度 $\nabla f$ 有两个分量 $\partial f/\partial x = x$ 和 $\partial f/\partial y = by$。$f$ 的最小值是零，在点 $(x^*, y^*) = (0, 0)$ 处达到的。最重要的是，采用精确线搜索的最速下降为在碗上朝向 $(0, 0)$ 缓慢下降的每个点 $(x_k, y_k)$ 提供了一个简单的公式。从 $(x_0, y_0) = (b, 1)$ 开始，可发现以下这些点：
+
+\begin{keybox}
+\begin{equation}
+  x_k = b\left(\frac{b - 1}{b + 1}\right)^k, \qquad
+  y_k = \left(\frac{1 - b}{1 + b}\right)^k, \qquad
+  f(x_k, y_k) = \left(\frac{1 - b}{1 + b}\right)^{2k} f(x_0, y_0) \tag{4}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：之字形例子式 (4) 的精确线搜索推导]
+设第 $k$ 步满足 $|x_k| = b|y_k|$（初值 $(x_0, y_0) = (b, 1)$ 满足）。在 $(x_k, y_k)$ 处 $\nabla f(x_k, y_k) = (x_k, by_k)$，沿负梯度走步长 $s$ 得 $(x_k(1 - s), y_k(1 - bs))$，最小化 $g(s) = f\bigl(x_k(1 - s), y_k(1 - bs)\bigr)$：
+\begin{align*}
+  g(s) &= \frac{1}{2}\bigl[x_k^2(1 - s)^2 + by_k^2(1 - bs)^2\bigr] \tag*{\small （代入目标函数）}\\
+  &= \frac{1}{2}by_k^2\bigl[b(1 - s)^2 + (1 - bs)^2\bigr] \tag*{\small （由 $x_k^2 = b^2 y_k^2$ 提公因式）}\\
+  g'(s) &= b^2 y_k^2\bigl[(1 + b)s - 2\bigr] = 0 \implies s_k = \frac{2}{1 + b} \tag*{\small （求导令零解得最优步长）}\\
+  x_{k+1} &= x_k(1 - s_k) = x_k\frac{b - 1}{b + 1} \tag*{\small （更新第一分量）}\\
+  y_{k+1} &= y_k(1 - bs_k) = y_k\frac{1 - b}{1 + b}. \tag*{\small （更新第二分量，保持 $|x_{k+1}| = b|y_{k+1}|$）}
+\end{align*}
+由归纳法得式 (4) 及 $f(x_k, y_k) = \bigl(\frac{1 - b}{1 + b}\bigr)^{2k} f(x_0, y_0)$。此外 $g'(s_k) = -\nabla f(\vect{x}_{k+1})^\T \nabla f(\vect{x}_k) = 0$，故相邻两步严格垂直（对应图 6.9 的 $90^\circ$ 转折）。
+\end{supderiv}
+
+如果 $b = 1$，一步就立即成功。点 $(x_1, y_1)$ 是 $(0, 0)$。$f = \frac{1}{2}(x^2 + y^2)$ 的图是完美的圆形。负梯度方向正好经过 $(0, 0)$，梯度下降法的第一步就发现了 $f = 0$ 的最小值点。
+
+当 $b$ 较小时，可以看出这个例子的真正目的。式 (4) 的关键比值是 $r = (b - 1)/(b + 1)$。对 $b = \frac{1}{10}$，比值 $r = -9/11$。对 $b = \frac{1}{100}$，$r = -99/101$。这个比值正在趋近于 $-1$，并且当 $b$ 很小时，朝向 $(0, 0)$ 的进展几乎停止了。
+
+图 6.9 显示出通往 $(0, 0)$ 的过程中令人沮丧的之字形路径。每一步都很短，进展十分缓慢。在 $\vect{x}_{k+1} = \vect{x}_k - s_k \nabla f(\vect{x}_k)$ 中精确地选定步长 $s_k$ 来最小化 $f$（精确线搜索）。但是，即使 $-\nabla f$ 的方向是最陡的，也远远偏离了最终的答案 $(x^*, y^*) = (0, 0)$。

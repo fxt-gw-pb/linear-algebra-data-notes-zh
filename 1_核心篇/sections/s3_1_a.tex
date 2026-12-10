@@ -1,0 +1,338 @@
+\strangsec{3.1}{\texorpdfstring{$\mat{A}$}{A} 的变化导致 \texorpdfstring{$\mat{A}^{-1}$}{A^{-1}} 的改变}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section III.1）：}建立低秩扰动求逆的 Sherman--Morrison--Woodbury 公式，将 $n \times n$ 求逆降维为 $k \times k$ 求逆，并以扩展矩阵导出 Schur 补与 Sylvester 行列式恒等式；随后求逆矩阵导数，应用于递推最小二乘、Kalman 滤波与拟 Newton 法。记号对照：$\mat{A}$（$m \times n$）、$\vect{x}$、$\vect{b}$ 与新增行 $\vect{r}$ 对应统计中的 $\mat{X}$（$n \times p$）、$\vect{\beta}$、$\vect{Y}$ 与 $\vect{x}_{n+1}^\T$；本节 $\mat{U}$、$\mat{V}$ 表低秩因子（非 SVD 奇异向量），Kalman 滤波中 $\mat{V}$ 改表误差协方差，$\mat{H}$ 表 Hessian 矩阵而非帽子矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}本卷下一单元 Ding 第 11 章由秩一更新导出杠杆值与留一公式；《GLM / LMM 译注版》卷一 Dobson 4.3 节（PDF 第 59--72 页）与 6.3 节（PDF 第 91--139 页）用于 Newton--Raphson／IRLS 与回归诊断，卷三 Fitzmaurice 第 8 章（PDF 第 155--194 页）用 Woodbury 降维求逆 $\mat{V}_i = \mat{Z}_i\mat{G}\mat{Z}_i^\T + \mat{R}_i$；《统计学习要素（ESL）译注版》卷一 3.4 节（PDF 第 72 页起）、4.4 节（PDF 第 159 页起）与卷三 18.3 节（PDF 第 160 页起，“$p \gg N$ 时的计算捷径”）用到岭回归对偶求逆与 Newton--Raphson 法；《生存分析译注版》第 3 章 IV、IX 节（PDF 第 87、98 页）与第 4 章延伸（PDF 第 147--153 页，强影响观测第 150 页）对应 Cox 偏似然优化与留一诊断；Bishop《深度学习：基础与概念》第 7--8 章（印刷页 181--217）与 Prince《理解深度学习》第 6--7 章（印刷页 74--113）阐释大规模训练为何转向自动微分与一阶优化。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 14--16 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3}；人工精译版 \texttt{BV1vosD6YExr} 目前收录第 1、5、6、7、8 讲，暂未收录本节）。
+\end{guidebox}
+
+% @fix: 原译“而它更广为人知的名称是降级公式。这些来自工程和统计学中的名称对应于数值分析中更新和修正。”→“而它更广为人知的名称是 Sherman--Morrison--Woodbury 公式。这些来自工程和统计学中的名称对应于数值分析中的更新和降级公式。”（英文原文：“To others it is better known as the Sherman-Morrison-Woodbury formula. Those names from engineering and statistics correspond to updating and downdating formulas in numerical analysis.”，中译本漏译专名 Sherman–Morrison–Woodbury 并误将后句 downdating 串译为前句的“降级公式”，又将后句 updating and downdating formulas 译为“更新和修正”）
+假设从 $\mat{A}$ 中减去一个低秩矩阵。在 3.2 节中，估计特征值和奇异值的变化。本节给出 $\mat{A}^{-1}$ 变化的精确公式，该公式被一些学者称为\term{矩阵求逆引理}{matrix inversion lemma}，而它更广为人知的名称是 \textbf{Sherman--Morrison--Woodbury 公式}。这些来自工程和统计学中的名称对应于数值分析中的\emph{更新和降级}公式。
+
+这个公式是更新线性方程组 $\mat{A}\vect{x} = \vect{b}$ 的解的关键。这些秩为 $1$ 的变化可能在 $\mat{A}$ 的现存的行或列中，或者在新增加/去除的行或列中。我们从 $\mat{A} = \mat{I}$ 这个简单的例子开始。
+
+\begin{keybox}
+\begin{equation}
+  \mat{M} = \mat{I} - \vect{u}\vect{v}^\T \text{ 的逆是 } \mat{M}^{-1} = \mat{I} + \frac{\vect{u}\vect{v}^\T}{1 - \vect{v}^\T\vect{u}} \tag{1}
+\end{equation}
+\end{keybox}
+
+这个公式有两个显著的特点：一是对 $\mat{M}^{-1}$ 的修正也是秩为 $1$ 的，即公式中的最后一项 $\vect{u}\vect{v}^\T/(1 - \vect{v}^\T\vect{u})$；二是这个修正项可能会变得无穷大。则 $\mat{M}$ 就是不可逆的了，即不存在 $\mat{M}^{-1}$。
+
+当数 $\vect{v}^\T\vect{u}$ 是 $1$ 时，式 (1) 会以被零相除结束，在这种情形下，这个公式不成立。$\mat{M} = \mat{I} - \vect{u}\vect{v}^\T$ 是不可逆的，因为 $\mat{M}\vect{u} = \mathbf{0}$：
+\begin{equation}
+  \text{若 }\vect{v}^\T\vect{u} = 1,\quad \mat{M}\vect{u} = (\mat{I} - \vect{u}\vect{v}^\T)\vect{u} = \vect{u} - \vect{u}(\vect{v}^\T\vect{u}) = \mathbf{0} \tag{2}
+\end{equation}
+
+式 (1) 最简单的证明是 $\mat{M}$ 和 $\mat{M}^{-1}$ 直接相乘：
+\begin{equation}
+  \mat{M}\mat{M}^{-1} = (\mat{I} - \vect{u}\vect{v}^\T)\left(\mat{I} + \frac{\vect{u}\vect{v}^\T}{1 - \vect{v}^\T\vect{u}}\right) = \mat{I} - \vect{u}\vect{v}^\T + \frac{(\mat{I} - \vect{u}\vect{v}^\T)\vect{u}\vect{v}^\T}{1 - \vect{v}^\T\vect{u}} = \mat{I} - \vect{u}\vect{v}^\T + \vect{u}\vect{v}^\T \tag{3}
+\end{equation}
+可以看到 $\vect{v}^\T\vect{u}$ 这个数是如何在最后一步移出矩阵 $\vect{u}\vect{v}^\T$ 的。
+
+现在已经证明了式 (1) 是正确的，但是还没有说明它的来源。一种好的方式是通过增加一个新的行和列来引入 $\mat{I}$ 的一个“扩展”矩阵 $\mat{E}$：
+
+\begin{keybox}
+\[
+  \text{扩展矩阵}\qquad \mat{E} = \begin{bmatrix} \mat{I} & \vect{u} \\ \vect{v}^\T & 1 \end{bmatrix} \text{ 的行列式为 } D = 1 - \vect{v}^\T\vect{u}
+\]
+\end{keybox}
+
+消元法给出了得到 $\mat{E}^{-1}$ 的两种方法：
+
+第一种方法是从第 2 行减去 $\vect{v}^\T$ 乘以 $\mat{E}$ 的第 1 行：
+\begin{equation}
+  \begin{bmatrix} \mat{I} & \mathbf{0} \\ -\vect{v}^\T & 1 \end{bmatrix} \mat{E} = \begin{bmatrix} \mat{I} & \vect{u} \\ \mathbf{0} & D \end{bmatrix},
+  \qquad\text{则}\quad
+  \mat{E}^{-1} = \begin{bmatrix} \mat{I} & \vect{u} \\ \mathbf{0} & D \end{bmatrix}^{-1} \begin{bmatrix} \mat{I} & \mathbf{0} \\ -\vect{v}^\T & 1 \end{bmatrix} \tag{4}
+\end{equation}
+第二种方法是从 $\mat{E}$ 的第 1 行减去 $\vect{u}$ 乘以其第 2 行：
+\begin{equation}
+  \begin{bmatrix} \mat{I} & -\vect{u} \\ \mathbf{0} & 1 \end{bmatrix} \mat{E} = \begin{bmatrix} \mat{I} - \vect{u}\vect{v}^\T & \mathbf{0} \\ \vect{v}^\T & 1 \end{bmatrix},
+  \qquad\text{则}\quad
+  \mat{E}^{-1} = \begin{bmatrix} \mat{I} - \vect{u}\vect{v}^\T & \mathbf{0} \\ \vect{v}^\T & 1 \end{bmatrix}^{-1} \begin{bmatrix} \mat{I} & -\vect{u} \\ \mathbf{0} & 1 \end{bmatrix} \tag{5}
+\end{equation}
+现在可以比较同一个 $\mat{E}^{-1}$ 的两个公式。本节习题 2 进行了代数运算（$\mat{E}^{-1}$ 的两种形式）：
+\begin{equation}
+  \begin{bmatrix}
+    \mat{I} + \vect{u}D^{-1}\vect{v}^\T & -\vect{u}D^{-1} \\
+    -D^{-1}\vect{v}^\T & D^{-1}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \mat{M}^{-1} & -\mat{M}^{-1}\vect{u} \\
+    -\vect{v}^\T\mat{M}^{-1} & 1 + \vect{v}^\T\mat{M}^{-1}\vect{u}
+  \end{bmatrix}
+  \tag{6}
+\end{equation}
+左右两边的 $(1, 1)$ 块得到了 $\mat{M}^{-1} = \mat{I} + \vect{u}D^{-1}\vect{v}^\T$。这就是式 (1)，其中 $D = 1 - \vect{v}^\T\vect{u}$。
+
+\begin{supderiv}[补充推导：式 (3) 分子化简与扩展矩阵分块求逆（式 (6)）]
+式 (3) 末步利用标量 $\vect{v}^\T\vect{u}$ 可移出矩阵：
+\begin{align*}
+  (\mat{I} - \vect{u}\vect{v}^\T)\vect{u}\vect{v}^\T
+  &= \vect{u}\vect{v}^\T - \vect{u}(\vect{v}^\T\vect{u})\vect{v}^\T
+   = (1 - \vect{v}^\T\vect{u})\vect{u}\vect{v}^\T.
+    \tag*{\small （分配律并将标量移出，与分母消去）}
+\end{align*}
+记 Schur 补 $D = 1 - \vect{v}^\T\vect{u}$ 与 $\mat{M} = \mat{I} - \vect{u}\vect{v}^\T$，对式 (4)、(5) 的分块三角阵求逆并相乘，即得式 (6) 两侧：
+\begin{align*}
+  \mat{E}^{-1}
+  &= \begin{bmatrix} \mat{I} & -\vect{u}D^{-1} \\ \mathbf{0} & D^{-1} \end{bmatrix}
+     \begin{bmatrix} \mat{I} & \mathbf{0} \\ -\vect{v}^\T & 1 \end{bmatrix}
+   = \begin{bmatrix} \mat{I} + \vect{u}D^{-1}\vect{v}^\T & -\vect{u}D^{-1} \\ -D^{-1}\vect{v}^\T & D^{-1} \end{bmatrix}
+    \tag*{\small （式 (4) 上三角求逆相乘）}\\
+  \mat{E}^{-1}
+  &= \begin{bmatrix} \mat{M}^{-1} & \mathbf{0} \\ -\vect{v}^\T\mat{M}^{-1} & 1 \end{bmatrix}
+     \begin{bmatrix} \mat{I} & -\vect{u} \\ \mathbf{0} & 1 \end{bmatrix}
+   = \begin{bmatrix} \mat{M}^{-1} & -\mat{M}^{-1}\vect{u} \\ -\vect{v}^\T\mat{M}^{-1} & 1 + \vect{v}^\T\mat{M}^{-1}\vect{u} \end{bmatrix}.
+    \tag*{\small （式 (5) 下三角求逆相乘）}
+\end{align*}
+\end{supderiv}
+
+\subsection*{$\mat{M} = \mat{I} - \mat{U}\mat{V}^\T$ 的逆}
+
+我们可以不费力气地往前跨一大步。我们不采用秩为 $1$ 的微扰 $\vect{u}\vect{v}^\T$，而是采用秩为 $k$ 的微扰 $\mat{U}\mat{V}^\T$。$\mat{U}$ 是 $n \times k$ 矩阵，而 $\mat{V}^\T$ 是 $k \times n$ 矩阵，因此有 $k$ 列和 $k$ 行，恰如有一列 $\vect{u}$ 和一行 $\vect{v}^\T$。
+
+对 $\mat{M}^{-1}$ 的公式完全没有改变，但是存在两个大小不同的单位矩阵 $\mat{I}_n$ 和 $\mat{I}_k$：
+
+\begin{keybox}
+\begin{equation}
+  \mat{M} = \mat{I}_n - \mat{U}\mat{V}^\T \text{ 的逆是 } \mat{M}^{-1} = \mat{I}_n + \mat{U}(\mat{I}_k - \mat{V}^\T\mat{U})^{-1}\mat{V}^\T \tag{7}
+\end{equation}
+\end{keybox}
+
+这就引出了矩阵逆公式的一个关键点。将大小为 $n$ 的逆矩阵转换为大小为 $k$ 的逆矩阵。因为在本节开始时 $k = 1$，得到了一个大小为 $1$ 的逆，也就是对数 $1 - \vect{v}^\T\vect{u}$ 的普通除法。现在 $\mat{V}^\T\mat{U}$ 是 $(k \times n)(n \times k)$。有一个 $k \times k$ 矩阵 $\mat{I}_k - \mat{V}^\T\mat{U}$ 来求逆，而不是 $n \times n$。
+
+式 (7) 的快速证明再一次直接验证了 $\mat{M}\mat{M}^{-1} = \mat{I}$：
+\[
+  (\mat{I}_n - \mat{U}\mat{V}^\T)\bigl(\mat{I}_n + \mat{U}(\mat{I}_k - \mat{V}^\T\mat{U})^{-1}\mat{V}^\T\bigr)
+  = \mat{I}_n - \mat{U}\mat{V}^\T + (\mat{I}_n - \mat{U}\mat{V}^\T)\mat{U}(\mat{I}_k - \mat{V}^\T\mat{U})^{-1}\mat{V}^\T
+\]
+式中，将 $(\mat{I}_n - \mat{U}\mat{V}^\T)\mat{U}$ 替换为 $\mat{U}(\mat{I}_k - \mat{V}^\T\mat{U})$，这是一个十分简洁的等式。等式右边被简化至 $\mat{I}_n - \mat{U}\mat{V}^\T + \mat{U}\mat{V}^\T$，即 $\mat{I}_n$，这样就证明了式 (7)。
+
+再一次，存在一个大小为 $n + k$ 的扩展矩阵 $\mat{E}$：
+
+\begin{keybox}
+\begin{equation}
+  \mat{E} = \begin{bmatrix} \mat{I}_n & \mat{U} \\ \mat{V}^\T & \mat{I}_k \end{bmatrix} \text{ 有行列式} = \det(\mat{I}_n - \mat{U}\mat{V}^\T) = \det(\mat{I}_k - \mat{V}^\T\mat{U}) \tag{8}
+\end{equation}
+\end{keybox}
+
+若 $k \ll n$，式 (7) 的右边项可能比直接处理左边项更容易、更快。大小为 $k$ 的矩阵 $\mat{V}^\T\mat{U}$ 小于大小为 $n$ 的矩阵 $\mat{U}\mat{V}^\T$。
+
+\paragraph{例 1} 求 $\mat{M} = \mat{I} - \begin{bmatrix} 1 & 1 & 1 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{bmatrix}$ 的逆。在这种情况下，$\vect{u} = \vect{v} = \begin{bmatrix} 1 \\ 1 \\ 1 \end{bmatrix}$。
+
+\textbf{解}：这里 $\vect{v}^\T\vect{u} = 3$，$\mat{M}^{-1} = \mat{I} + \dfrac{\vect{u}\vect{v}^\T}{1 - 3}$，因此 $\mat{M}^{-1} = \mat{I} - \dfrac{1}{2}\begin{bmatrix} 1 & 1 & 1 \\ 1 & 1 & 1 \\ 1 & 1 & 1 \end{bmatrix}$。
+
+\paragraph{例 2} 若 $\mat{M} = \mat{I} - \begin{bmatrix} 0 & 1 & 1 \\ 0 & 0 & 1 \\ 0 & 0 & 0 \end{bmatrix} = \mat{I} - \mat{U}\mat{V}^\T$，则 $\mat{M}^{-1} = \begin{bmatrix} 1 & 1 & 2 \\ 0 & 1 & 1 \\ 0 & 0 & 1 \end{bmatrix}$。
+
+\textbf{解}：这里将第一个显示的矩阵写为 $\mat{U}\mat{V}^\T$，然后颠倒次序得到 $\mat{V}^\T\mat{U}$：
+\[
+  \mat{U}\mat{V}^\T = \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix} \begin{bmatrix} 0 & 1 & 1 \\ 0 & 0 & 1 \end{bmatrix},
+  \qquad
+  \mat{V}^\T\mat{U} = \begin{bmatrix} 0 & 1 & 1 \\ 0 & 0 & 1 \end{bmatrix} \begin{bmatrix} 1 & 0 \\ 0 & 1 \\ 0 & 0 \end{bmatrix} = \begin{bmatrix} 0 & 1 \\ 0 & 0 \end{bmatrix}\text{。}
+\]
+上面的 $\mat{M}^{-1}$ 就是 $\mat{I}_3 + \mat{U}\bigl[\,\mat{I}_2 - \mat{V}^\T\mat{U}\,\bigr]^{-1}\mat{V}^\T = \mat{I}_3 + \mat{U}\begin{bmatrix} \mathbf{1} & \mathbf{-1} \\ \mathbf{0} & \mathbf{1} \end{bmatrix}^{-1}\mat{V}^\T$。
+
+% @fix: 原译“以上的要点是 $3 \times 3$ 矩阵 $\mat{M}^{-1}$ 来自黑体标出的 $2 \times 2$ 矩阵。”→“以上的要点是 $3 \times 3$ 矩阵 $\mat{M}^{-1}$ 来自对黑体标出的 $2 \times 2$ 矩阵求逆。”（英文原文：“The whole point is that the 3 by 3 matrix $M^{-1}$ came from inverting that bold 2 by 2.”，中译本漏译 inverting，且上式 $2 \times 2$ 矩阵元素漏印黑体，已一并补回）
+以上的要点是 $3 \times 3$ 矩阵 $\mat{M}^{-1}$ 来自对黑体标出的 $2 \times 2$ 矩阵求逆。
+
+\subsection*{扰动任意可逆矩阵 $\mat{A}$}
+
+到现在为止，已经从单位矩阵 $\mat{I} = \mat{I}_n$ 开始，将其修改至 $\mat{I} - \vect{u}\vect{v}^\T$，然后至 $\mat{I} - \mat{U}\mat{V}^\T$。先用秩为 $1$ 的矩阵，再用秩为 $k$ 的矩阵来改变。为了充分利用 Sherman--Morrison--Woodbury 方法，现在更进一步：从 $\mat{A}$ 开始，而不是从 $\mat{I}$ 开始。
+
+用秩为 $k$ 的矩阵 $\mat{U}\mat{V}^\T$ 来扰动任意一个可逆矩阵 $\mat{A}$，有 $\mat{M} = \mat{A} - \mat{U}\mat{V}^\T$。
+
+\begin{keybox}[title={\textbf{Sherman--Morrison--Woodbury 公式}}]
+\begin{equation}
+  \mat{M}^{-1} = (\mat{A} - \mat{U}\mat{V}^\T)^{-1} = \mat{A}^{-1} + \mat{A}^{-1}\mat{U}(\mat{I} - \mat{V}^\T\mat{A}^{-1}\mat{U})^{-1}\mat{V}^\T\mat{A}^{-1} \tag{9}
+\end{equation}
+\end{keybox}
+
+% @fix: 原译“现在 $\mat{A}$ 是 $\mat{I}_n$”→“此前 $\mat{A}$ 是 $\mat{I}_n$”（英文原文：“Up to now $A$ was $I_n$.”，时态与含义译反；本小节已将 $\mat{A}$ 推广为任意可逆矩阵）
+此前 $\mat{A}$ 是 $\mat{I}_n$。最后的式 (9) 仍然与扩展矩阵 $\mat{E}$ 有关。
+
+设 $\mat{A}$ 可逆：当 $\mat{M} = \mat{A} - \mat{U}\mat{V}^\T$ 可逆时，$\mat{E} = \begin{bmatrix} \mat{A} & \mat{U} \\ \mat{V}^\T & \mat{I} \end{bmatrix}$ 是可逆的。
+
+为了求 $\mat{E}$ 的逆，通过对行的操作来用零取代 $\mat{V}^\T$：
+
+用 $\mat{V}^\T\mat{A}^{-1}$ 乘以第 1 行，然后从第 2 行减去，得到 $\begin{bmatrix} \mat{A} & \mat{U} \\ \mathbf{0} & \mat{I} - \mat{V}^\T\mat{A}^{-1}\mat{U} \end{bmatrix}$。
+
+或者进行列操作，用零取代 $\mat{U}$：
+
+用 $\mat{A}^{-1}\mat{U}$ 乘以第 1 列，然后从第 2 列减去，得到 $\begin{bmatrix} \mat{A} & \mathbf{0} \\ \mat{V}^\T & \mat{I} - \mat{V}^\T\mat{A}^{-1}\mat{U} \end{bmatrix}$。
+
+% @fix: 原书及中译本式 (10) 左侧 $(2,1)$ 块漏印转置（印作 $-\mat{C}^{-1}\mat{V}\mat{A}^{-1}$），右侧 $(2,1)$ 块漏负号且误将 $\mat{M}$ 印作 $\mat{B}$（印作 $\mat{V}^\T\mat{B}^{-1}$）→ 分别改为 $-\mat{C}^{-1}\mat{V}^\T\mat{A}^{-1}$ 与 $-\mat{V}^\T\mat{M}^{-1}$（按 $\mat{E}\mat{E}^{-1} = \mat{I}$ 验证改正，并加译注）
+在式 (6) 中有两种方法求 $\mat{E}$ 的逆。$\mat{E}^{-1}$ 的这两种形式必须是一致的。同样，
+\begin{equation}
+  \begin{bmatrix}
+    \mat{A}^{-1} + \mat{A}^{-1}\mat{U}\mat{C}^{-1}\mat{V}^\T\mat{A}^{-1} & -\mat{A}^{-1}\mat{U}\mat{C}^{-1} \\
+    -\mat{C}^{-1}\mat{V}^\T\mat{A}^{-1} & \mat{C}^{-1}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \mat{M}^{-1} & -\mat{M}^{-1}\mat{U} \\
+    -\mat{V}^\T\mat{M}^{-1} & \mat{I}_k + \mat{V}^\T\mat{M}^{-1}\mat{U}
+  \end{bmatrix}
+  \tag{10}
+\end{equation}
+这里：$\mat{C} = \mat{I} - \mat{V}^\T\mat{A}^{-1}\mat{U}$，$\mat{M} = \mat{A} - \mat{U}\mat{V}^\T$。待求的矩阵是 $\mat{M}^{-1}$（$\mat{A}$ 被扰动后的逆矩阵）。比较式 (10)\yizhu{原书及中译本式 (10) 左侧 $(2,1)$ 块漏印转置，印作 $-\mat{C}^{-1}\mat{V}\mat{A}^{-1}$；右侧 $(2,1)$ 块漏负号且误将 $\mat{M}$ 印作 $\mat{B}$，印作 $\mat{V}^\T\mat{B}^{-1}$。按 $\mat{E}\mat{E}^{-1} = \mat{I}$ 验证改正。}中的两个 $(1, 1)$ 块得到式 (9)。
+
+\textbf{小结}：$\mat{M} = \mat{A} - \mat{U}\mat{V}^\T$ 的 $n \times n$ 逆源自 $\mat{A}$ 的 $n \times n$ 逆和 $\mat{C} = \mat{I} - \mat{V}^\T\mat{A}^{-1}\mat{U}$ 的 $k \times k$ 逆。作为一个快速的证明，用 $\mat{A} - \mat{U}\mat{V}^\T$ 乘以式 (9)。
+
+\begin{supderiv}[补充推导：式 (10) 分块求逆与 Sylvester 行列式恒等式（式 (8)）]
+对一般扩展矩阵 $\mat{E} = \begin{bmatrix} \mat{A} & \mat{U} \\ \mat{V}^\T & \mat{I}_k \end{bmatrix}$，记 Schur 补 $\mat{C} = \mat{I}_k - \mat{V}^\T\mat{A}^{-1}\mat{U}$ 与 $\mat{M} = \mat{A} - \mat{U}\mat{V}^\T$，施行两种分块行消元：
+\begin{align*}
+  \begin{bmatrix} \mat{I}_n & \mathbf{0} \\ -\mat{V}^\T\mat{A}^{-1} & \mat{I}_k \end{bmatrix} \mat{E}
+  &= \begin{bmatrix} \mat{A} & \mat{U} \\ \mathbf{0} & \mat{C} \end{bmatrix}
+    \tag*{\small （第 2 块行减 $\mat{V}^\T\mat{A}^{-1}$ 乘第 1 块行）}\\
+  \mat{E}^{-1}
+  &= \begin{bmatrix} \mat{A}^{-1} & -\mat{A}^{-1}\mat{U}\mat{C}^{-1} \\ \mathbf{0} & \mat{C}^{-1} \end{bmatrix}
+     \begin{bmatrix} \mat{I}_n & \mathbf{0} \\ -\mat{V}^\T\mat{A}^{-1} & \mat{I}_k \end{bmatrix}
+    \tag*{\small （分块上三角求逆，相乘即式 (10) 左侧）}\\
+  \begin{bmatrix} \mat{I}_n & -\mat{U} \\ \mathbf{0} & \mat{I}_k \end{bmatrix} \mat{E}
+  &= \begin{bmatrix} \mat{M} & \mathbf{0} \\ \mat{V}^\T & \mat{I}_k \end{bmatrix}
+    \tag*{\small （第 1 块行减 $\mat{U}$ 乘第 2 块行）}\\
+  \mat{E}^{-1}
+  &= \begin{bmatrix} \mat{M}^{-1} & \mathbf{0} \\ -\mat{V}^\T\mat{M}^{-1} & \mat{I}_k \end{bmatrix}
+     \begin{bmatrix} \mat{I}_n & -\mat{U} \\ \mathbf{0} & \mat{I}_k \end{bmatrix}.
+    \tag*{\small （分块下三角求逆，相乘即式 (10) 右侧）}
+\end{align*}
+正文前述列操作（第 2 列减第 1 列乘 $\mat{A}^{-1}\mat{U}$）对角块仍为 $\mat{A}$ 与 $\mat{C}$，求逆后仍得式 (10) 左侧；右侧须由上述第二种行消元得出。对两消元式取行列式得 $\det(\mat{E}) = \det(\mat{A})\det(\mat{C}) = \det(\mat{M})$；取 $\mat{A} = \mat{I}_n$ 即式 (8) 的 Sylvester 行列式恒等式 $\det(\mat{I}_n - \mat{U}\mat{V}^\T) = \det(\mat{I}_k - \mat{V}^\T\mat{U})$。
+\end{supderiv}
+
+这里收集了四个密切相关的矩阵恒等式。在每种情况下，左边的矩阵 $\mat{B}$ 或 $\mat{A}^\T$ 或 $\mat{U}$ 重新出现在右边，即使它不与 $\mat{A}$ 或 $\mat{V}$ 可交换。就像许多证明一样，结合律显而易见：$\mat{B}(\mat{A}\mat{B}) = (\mat{B}\mat{A})\mat{B}$。
+
+% @fix: 原书及中译本框内第 3 个恒等式印作 $\mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_n)^{-1} = (\mat{A}^\T\mat{A} + \lambda\mat{I}_m)^{-1}\mat{A}^\T$ → 改为 $\mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_m)^{-1} = (\mat{A}^\T\mat{A} + \lambda\mat{I}_n)^{-1}\mat{A}^\T$（因 $\mat{A}$ 为 $m \times n$ 矩阵，故 $\mat{A}\mat{A}^\T$ 为 $m \times m$、$\mat{A}^\T\mat{A}$ 为 $n \times n$，两单位阵下标印反，并加译注）
+\begin{keybox}
+\begin{align*}
+  \mat{B}(\mat{I}_m + \mat{A}\mat{B}) &= (\mat{I}_n + \mat{B}\mat{A})\mat{B} \\
+  \mat{B}(\mat{I}_m + \mat{A}\mat{B})^{-1} &= (\mat{I}_n + \mat{B}\mat{A})^{-1}\mat{B} \\
+  \mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_m)^{-1} &= (\mat{A}^\T\mat{A} + \lambda\mat{I}_n)^{-1}\mat{A}^\T \\
+  \mat{U}(\mat{I}_k - \mat{V}^\T\mat{U}) &= (\mat{I}_n - \mat{U}\mat{V}^\T)\mat{U}
+\end{align*}
+\end{keybox}
+
+% @fix: 原译“当 $\mat{I} + \mat{B}\mat{A}$ 可逆时，$\mat{I} + \mat{A}\mat{B}$ 是可逆的。换言之，当 $-1$ 不是 $\mat{B}\mat{A}$ 的特征值时，$-1$ 恰好也不是 $\mat{A}\mat{B}$ 的特征值。”→“当且仅当 $\mat{I} + \mat{B}\mat{A}$ 可逆时，$\mat{I} + \mat{A}\mat{B}$ 是可逆的。换言之，当且仅当 $-1$ 不是 $\mat{B}\mat{A}$ 的特征值时，$-1$ 也不是 $\mat{A}\mat{B}$ 的特征值。”（英文原文：“$I + AB$ is invertible exactly when $I + BA$ is invertible. In other words, $-1$ is not an eigenvalue of $AB$ exactly when $-1$ is not an eigenvalue of $BA$.”，原译漏掉充要条件“且仅当”）
+$\mat{A}$ 是 $m \times n$ 矩阵，$\mat{B}$ 是 $n \times m$ 矩阵\yizhu{原书及中译本上方框内第三个恒等式将两个单位矩阵的下标印反，作 $\mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_n)^{-1} = (\mat{A}^\T\mat{A} + \lambda\mat{I}_m)^{-1}\mat{A}^\T$；因 $\mat{A}\mat{A}^\T$ 为 $m \times m$、$\mat{A}^\T\mat{A}$ 为 $n \times n$，据矩阵维数改正。}。第二个等式包含这样一个结论，当且仅当 $\mat{I} + \mat{B}\mat{A}$ 可逆时，$\mat{I} + \mat{A}\mat{B}$ 是可逆的。换言之，当且仅当 $-1$ 不是 $\mat{B}\mat{A}$ 的特征值时，$-1$ 也不是 $\mat{A}\mat{B}$ 的特征值。$\mat{A}\mat{B}$ 和 $\mat{B}\mat{A}$ 有相同的非零特征值。
+
+就如 1.6 节所述，关键点是 $(\mat{I} + \mat{A}\mat{B})\vect{x} = \mathbf{0}$ 导致 $(\mat{I} + \mat{B}\mat{A})\mat{B}\vect{x} = \mathbf{0}$。
+
+\begin{supderiv}[补充推导：四个推过恒等式与 $\mat{A}\mat{B}$、$\mat{B}\mat{A}$ 的非零特征值]
+由框内第 1 式 $\mat{B}(\mat{I}_m + \mat{A}\mat{B}) = (\mat{I}_n + \mat{B}\mat{A})\mat{B}$ 导出第 2、3 式（设 $\lambda \neq 0$ 且括号内矩阵可逆）：
+\begin{align*}
+  \mat{B}(\mat{I}_m + \mat{A}\mat{B})^{-1}
+  &= (\mat{I}_n + \mat{B}\mat{A})^{-1}\mat{B}
+    \tag*{\small （第 1 式左乘 $(\mat{I}_n + \mat{B}\mat{A})^{-1}$、右乘 $(\mat{I}_m + \mat{A}\mat{B})^{-1}$）}\\
+  \lambda^{-1}\mat{A}^\T(\mat{I}_m + \lambda^{-1}\mat{A}\mat{A}^\T)^{-1}
+  &= (\mat{I}_n + \lambda^{-1}\mat{A}^\T\mat{A})^{-1}\lambda^{-1}\mat{A}^\T
+    \tag*{\small （在第 2 式中取 $\mat{B} = \lambda^{-1}\mat{A}^\T$）}\\
+  \mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_m)^{-1}
+  &= (\mat{A}^\T\mat{A} + \lambda\mat{I}_n)^{-1}\mat{A}^\T.
+    \tag*{\small （将因子 $\lambda^{-1}$ 吸收进逆括号内部）}
+\end{align*}
+在高维统计（$p \gg N$）中取 $\mat{A} = \mat{X}_{N \times p}$，第 3 式即岭回归对偶恒等式：$\widehat{\vect{\beta}}_\lambda = (\mat{X}^\T\mat{X} + \lambda\mat{I}_p)^{-1}\mat{X}^\T\vect{Y} = \mat{X}^\T(\mat{X}\mat{X}^\T + \lambda\mat{I}_N)^{-1}\vect{Y}$，把 $p \times p$ 求逆降维为 $N \times N$ 求逆。
+
+再证非零特征值相同：若 $\mat{A}\mat{B}\vect{x} = \mu\vect{x}$（$\mu \neq 0$、$\vect{x} \neq \mathbf{0}$），则必有 $\mat{B}\vect{x} \neq \mathbf{0}$（否则 $\mu\vect{x} = \mat{A}(\mat{B}\vect{x}) = \mathbf{0}$ 矛盾），左乘 $\mat{B}$ 得 $(\mat{B}\mat{A})(\mat{B}\vect{x}) = \mu(\mat{B}\vect{x})$，故 $\mu$ 亦为 $\mat{B}\mat{A}$ 的特征值；互换 $\mat{A}$ 与 $\mat{B}$ 同理。特别取 $\mu = -1$ 即知 $\mat{I}_m + \mat{A}\mat{B}$ 与 $\mat{I}_n + \mat{B}\mat{A}$ 同时可逆。
+\end{supderiv}
+
+\begin{supfig}{Woodbury 低秩更新与高维岭回归的对偶维数切换}
+\supgraphic[0.92]{S03-1.pdf}
+左图对比对 $n \times n$ 矩阵受秩 $k$ 扰动后直接重求逆 $O(n^3)$ 与 Woodbury 更新 $O(kn^2)$ 的浮点运算量，$n = 500$ 时秩一更新可节省约 143 倍运算量。右图固定队列样本量 $N = 100$，展示高维岭回归原始求逆（$p \times p$）与对偶求逆（$N \times N$）的运算量在 $p = N$ 处交叉，当 $p \gg N$ 时后者将复杂度由 $O(p^3)$ 降至关于 $p$ 线性。
+\end{supfig}
+
+\subsection*{$\mat{A}^{-1}$ 的导数}
+
+本节稍后将讨论逆矩阵公式的应用。首先讨论矩阵微积分。导数的要点是求函数 $f(x)$ 在 $x$ 微小移动时的变化，即由变化 $\Delta x$ 产生的变化 $\Delta f$，则 $\Delta f$ 对 $\Delta x$ 的比值趋近导数 $\mathrm{d}f/\mathrm{d}x$。
+
+% @fix: 原译“现在希望 $\mat{A}$ 发生秩的无穷小的变化”→“现在希望 $\mat{A}$ 发生任意秩的无穷小变化”（英文原文：“Now the desired change in $A$ will be infinitesimally small, of any rank.”，原译将并列修饰语误合且漏译 of any rank，而矩阵的秩为整数不可能无穷小变化）
+这里 $x$ 是矩阵 $\mat{A}$，函数则是 $f(\mat{A}) = \mat{A}^{-1}$。当 $\mat{A}$ 变化时，$\mat{A}^{-1}$ 怎样变化？至今为止，$\vect{u}\vect{v}^\T$ 或 $\mat{U}\mat{V}^\T$ 是在秩上发生小的变化。现在希望 $\mat{A}$ 发生任意秩的无穷小变化。
+
+我们以 $\mat{B} = \mat{A} + \Delta\mat{A}$ 开始，写出非常有用的矩阵公式：
+
+\begin{keybox}
+\begin{equation}
+  \mat{B}^{-1} - \mat{A}^{-1} = \mat{B}^{-1}(\mat{A} - \mat{B})\mat{A}^{-1} \tag{11}
+\end{equation}
+\end{keybox}
+
+这个公式右边的 $\mat{A}\mat{A}^{-1} = \mat{I}$，且 $\mat{B}^{-1}\mat{B} = \mat{I}$。实际上式 (11) 能够得到 $(\mat{A} - \mat{U}\mat{V}^\T)^{-1}$ 的那些早期公式。它表明，若 $\mat{A} - \mat{B}$ 的秩为 $1$（或 $k$），则 $\mat{B}^{-1} - \mat{A}^{-1}$ 的秩为 $1$（或 $k$）。假设矩阵 $\mat{A}$ 和 $\mat{B}$ 是可逆的，乘以 $\mat{B}^{-1}$ 或 $\mat{A}^{-1}$ 对秩没有影响。
+
+% @fix: 原译“用 $\Delta t$ 来除以变化 $\Delta\mat{A} = \mat{B} - \mat{A}$ 和 $\Delta\mat{A}^{-1} = \mat{B}^{-1} - \mat{A}^{-1}$”→“将变化 $\Delta\mat{A} = \mat{B} - \mat{A}$ 和 $\Delta\mat{A}^{-1} = \mat{B}^{-1} - \mat{A}^{-1}$ 除以 $\Delta t$”（英文原文：“So we divide those changes $\Delta A = B - A$ and $\Delta A^{-1} = B^{-1} - A^{-1}$ by $\Delta t$.”，“用 $\Delta t$ 除以 X”在汉语中意为 $\Delta t / X$，方向与式 (12) 相反）
+想象 $\mat{A} = \mat{A}(t)$ 是一个随时间 $t$ 变化的矩阵，其在时间点 $t$ 的导数是 $\mathrm{d}\mat{A}/\mathrm{d}t$。当然，$\mat{A}^{-1}$ 也随时间 $t$ 而变化。求它的导数 $\mathrm{d}\mat{A}^{-1}/\mathrm{d}t$，将变化 $\Delta\mat{A} = \mat{B} - \mat{A}$ 和 $\Delta\mat{A}^{-1} = \mat{B}^{-1} - \mat{A}^{-1}$ 除以 $\Delta t$。在式 (11) 中，用 $\mat{A} + \Delta\mat{A}$ 替代 $\mat{B}$，并且让 $\Delta t \to 0$。
+
+\begin{keybox}
+\begin{equation}
+  \frac{\Delta\mat{A}^{-1}}{\Delta t} = -(\mat{A} + \Delta\mat{A})^{-1}\frac{\Delta\mat{A}}{\Delta t}\mat{A}^{-1}
+  \;\text{趋近}\;
+  \frac{\mathrm{d}\mat{A}^{-1}}{\mathrm{d}t} = -\mat{A}^{-1}\frac{\mathrm{d}\mat{A}}{\mathrm{d}t}\mat{A}^{-1} \tag{12}
+\end{equation}
+\end{keybox}
+
+对于一个 $1 \times 1$ 矩阵 $\mat{A} = t$，$\mathrm{d}\mat{A}/\mathrm{d}t = 1$，恢复了 $1/t$ 的导数为 $-1/t^2$。
+
+习题 7 将指出 $\mat{A}^2$ 的导数不是 $2\mat{A}\,\mathrm{d}\mat{A}/\mathrm{d}t$。
+
+\begin{supderiv}[补充推导：用乘积法则求 $\mat{A}(t)^{-1}$ 与 $\mat{A}(t)^2$ 的导数]
+除式 (11)--(12) 的差商极限外，也可对矩阵恒等式直接求导（须严格保持矩阵乘法顺序）：
+\begin{align*}
+  \frac{\mathrm{d}\mat{A}}{\mathrm{d}t}\mat{A}^{-1} + \mat{A}\frac{\mathrm{d}\mat{A}^{-1}}{\mathrm{d}t}
+  &= \mathbf{0}
+    \tag*{\small （对 $\mat{A}(t)\mat{A}(t)^{-1} = \mat{I}$ 两端应用乘积求导法则）}\\
+  \frac{\mathrm{d}\mat{A}^{-1}}{\mathrm{d}t}
+  &= -\mat{A}^{-1}\frac{\mathrm{d}\mat{A}}{\mathrm{d}t}\mat{A}^{-1}.
+    \tag*{\small （移项后两端左乘 $\mat{A}^{-1}$，得式 (12)）}
+\end{align*}
+同理对 $\mat{A}(t)^2 = \mat{A}(t)\mat{A}(t)$ 求导得 $\dfrac{\mathrm{d}(\mat{A}^2)}{\mathrm{d}t} = \dfrac{\mathrm{d}\mat{A}}{\mathrm{d}t}\mat{A} + \mat{A}\dfrac{\mathrm{d}\mat{A}}{\mathrm{d}t}$；因 $\mat{A}$ 与 $\mathrm{d}\mat{A}/\mathrm{d}t$ 一般不可交换，两项不能合并为 $2\mat{A}\,\mathrm{d}\mat{A}/\mathrm{d}t$（亦见习题 8）。
+\end{supderiv}
+
+\subsection*{更新最小二乘}
+
+2.2 节讨论过最小二乘方程 $\mat{A}^\T\mat{A}\widehat{\vect{x}} = \mat{A}^\T\vect{b}$（最小化 $\|\vect{b} - \mat{A}\vect{x}\|^2$ 的“正规方程”）。假设有一个新的方程，则 $\mat{A}$ 增加了一个新（$1 \times n$）行 $\vect{r}$，并有一个新的测量结果 $b_{m+1}$，导致一个新的 $\widehat{\vect{x}}$：
+\begin{equation}
+  \begin{bmatrix} \mat{A}^\T & \vect{r}^\T \end{bmatrix} \begin{bmatrix} \mat{A} \\ \vect{r} \end{bmatrix} \widehat{\vect{x}}
+  = \begin{bmatrix} \mat{A}^\T & \vect{r}^\T \end{bmatrix} \begin{bmatrix} \vect{b} \\ b_{m+1} \end{bmatrix}
+  \;\text{是}\;
+  \bigl[\mat{A}^\T\mat{A} + \vect{r}^\T\vect{r}\bigr]\widehat{\vect{x}} = \mat{A}^\T\vect{b} + \vect{r}^\T b_{m+1} \tag{13}
+\end{equation}
+
+在这些新的正规方程中，矩阵是 $\mat{A}^\T\mat{A} + \vect{r}^\T\vect{r}$，这是对于原始的 $\mat{A}^\T\mat{A}$ 的一个秩为 $1$ 的修正。为了更新 $\widehat{\vect{x}}$，不建立全新的正规方程并求解，而是采用更新的公式：
+\begin{equation}
+  \begin{gathered}
+    \bigl[\mat{A}^\T\mat{A} + \vect{r}^\T\vect{r}\bigr]^{-1}
+    = (\mat{A}^\T\mat{A})^{-1} - c(\mat{A}^\T\mat{A})^{-1}\vect{r}^\T\vect{r}(\mat{A}^\T\mat{A})^{-1}, \\
+    \text{其中}\quad c = 1/\bigl(1 + \vect{r}(\mat{A}^\T\mat{A})^{-1}\vect{r}^\T\bigr)
+  \end{gathered}
+  \tag{14}
+\end{equation}
+为了快速求出 $c$，只需要求解旧的方程 $(\mat{A}^\T\mat{A})\vect{y} = \vect{r}^\T$。
+
+% @term: 原译递归最小二乘法→递推最小二乘
+习题 4 将产生最小二乘解 $\widehat{\vect{x}}_{\mathrm{new}}$ 作为 $\widehat{\vect{x}}$ 的更新。同样的方法也适用于 $\mat{A}$ 有 $M$ 个新行，而不是一个新行的情况，这就是\term{递推最小二乘}{recursive least squares}。
+
+\begin{supderiv}[补充推导：式 (14) 的秩一更新、系数递推与留一法衔接]
+记旧逆矩阵 $\mat{P} = (\mat{A}^\T\mat{A})^{-1}$、中间向量 $\vect{y} = \mat{P}\vect{r}^\T$ 及 $c = (1 + \vect{r}\vect{y})^{-1}$，在式 (9) 中取 $\mat{A} \leftarrow \mat{A}^\T\mat{A}$、$\mat{U} = -\vect{r}^\T$、$\mat{V}^\T = \vect{r}$：
+\begin{align*}
+  (\mat{A}^\T\mat{A} + \vect{r}^\T\vect{r})^{-1}
+  &= \mat{P} + \mat{P}(-\vect{r}^\T)\bigl(1 - \vect{r}\mat{P}(-\vect{r}^\T)\bigr)^{-1}\vect{r}\mat{P}
+    \tag*{\small （代入式 (9)，分母标量为 $1 + \vect{r}\vect{y}$）}\\
+  &= \mat{P} - c\,\vect{y}\vect{y}^\T
+    \tag*{\small （由 $\mat{P}$ 对称有 $\vect{r}\mat{P} = \vect{y}^\T$，即式 (14)）}\\
+  \widehat{\vect{x}}_{\mathrm{new}}
+  &= (\mat{P} - c\,\vect{y}\vect{y}^\T)(\mat{A}^\T\vect{b} + \vect{r}^\T b_{m+1})
+    \tag*{\small （将式 (14) 乘入式 (13) 右端）}\\
+  &= \widehat{\vect{x}} + (1 - c\,\vect{r}\vect{y})\vect{y}b_{m+1} - c\,\vect{y}(\vect{r}\widehat{\vect{x}})
+    \tag*{\small （代入 $\widehat{\vect{x}} = \mat{P}\mat{A}^\T\vect{b}$ 与 $\vect{y}^\T\mat{A}^\T\vect{b} = \vect{r}\widehat{\vect{x}}$）}\\
+  &= \widehat{\vect{x}} + c\,\vect{y}(b_{m+1} - \vect{r}\widehat{\vect{x}}).
+    \tag*{\small （利用 $1 - c\,\vect{r}\vect{y} = c$ 合并）}
+\end{align*}
+若改为从回归设计矩阵 $\mat{X}$ 中删去第 $i$ 行（$\mat{X}^\T\mat{X} - \vect{x}_i\vect{x}_i^\T$），则缩放分母变为 $1 - \vect{x}_i^\T(\mat{X}^\T\mat{X})^{-1}\vect{x}_i = 1 - h_{ii}$（$h_{ii}$ 为杠杆值），这正是下一单元 Ding 第 11 章留一公式的代数来源。
+\end{supderiv}
+
+\begin{supfig}{递推最小二乘逐例更新与更新／降级缩放因子对比}
+\supgraphic[0.92]{S03-2.pdf}
+左图基于模拟化验数据（$n = 200$，以收缩压为结局），从前 20 例出发按式 (14) 逐例更新标准化回归系数，曲线平稳收敛至全样本最小二乘估计（虚线）。右图对比新增观测时的更新因子 $1/(1 + h)$ 与删去观测时的降级／留一因子 $1/(1 - h)$：前者恒不超过 $1$，后者在杠杆量 $h \to 1$ 时发散（对应式 (1) 奇异点），底部绿线标出 $n = 40$ 模拟子样本的实际杠杆值分布。
+\end{supfig}

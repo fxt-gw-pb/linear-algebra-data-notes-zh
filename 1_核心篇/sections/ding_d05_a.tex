@@ -1,0 +1,447 @@
+\compstart{Ding 附录 B}{随机变量（B.2--B.4 节）}{Random Variables}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（Ding 附录 B.2--B.4，B.1 不收，接 Strang 5.5 节）：}依次建立条件期望与全期望/全方差/全协方差定律（B.2），以 $Y = \mu + AZ$ 导出多元正态密度、零协方差等价独立及条件分布的 Schur 补公式（B.3），最后给出二次型均值、方差与投影卡方分布（B.4）。记号对照：$\mu$、$\Sigma$、$Y \in \mathbb{R}^{n}$ 对应 Strang 5.5 节的 $\vect{m}$、$\mat{V}$、$\vect{x} \in \mathbb{R}^{M}$；$\Sigma$ 在此表协方差矩阵而非奇异值矩阵。
+
+\textbf{统计与机器学习应用：}《GLM / LMM 译注版》卷一 Dobson 1.4--1.5 节（PDF p.5--20）、6.2 节（p.91--139）用正态二次型，卷三 Fitzmaurice 3.2 节（p.45--75）、8.6--8.7 节（p.155--194）、10.1--10.3 节（p.213--230）用于纵向多元正态、LMM 条件预测与 Cholesky 白化；《ESL 译注版》卷一 4.3 节（p.147 起）、卷三 14.3 节（p.76 起）用于 LDA 与 Gaussian 混合；《因果推断译注版》卷二 13.1--13.3 节（p.30、32）用迭代期望作标准化；Bishop 19.2 节（印刷页 479--491）、Prince 17.5--17.7 节（印刷页 312--332）用 $Y = \mu + \Sigma^{1/2}Z$ 构造 VAE 重参数化。
+
+\textbf{对应课堂视频：}无对应 MIT 18.065（2018 年春）单讲视频（Strang 5.4--5.5 节亦无）；正定阵与二次型基础见第 5 讲（B 站 \texttt{BV1b4411j7V3} 第 5 集；精译 \texttt{BV1vosD6YExr} 已收第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+\compsub{Ding B.2}{多元分布}
+
+随机向量 $(X_{1}, \ldots, X_{n})^{\T}$ 是由 $n$ 个随机变量构成的向量。若所有分量均为连续型随机变量，则可定义其联合密度 $f_{X_{1}\cdots X_{n}}(x_{1}, \ldots, x_{n})$。
+
+对随机向量 $\binom{X}{Y}$（其中 $X$ 与 $Y$ 均可为向量），若其联合密度为 $f_{XY}(x, y)$，则可得 $X$ 的边际分布
+\[
+  f_{X}(x) = \int f_{XY}(x, y)\,\mathrm{d}y,
+\]
+并定义条件密度为
+\[
+  f_{Y|X}(y \mid x) = \frac{f_{XY}(x, y)}{f_{X}(x)} \qquad \text{若 } f_{X}(x) \neq 0.
+\]
+基于条件密度，可定义 $Y$ 的任意函数 $g(Y)$ 的条件期望为
+\[
+  \E\{g(Y) \mid X = x\} = \int g(y) f_{Y|X}(y \mid x)\,\mathrm{d}y,
+\]
+条件方差为
+\[
+  \Var\{g(Y) \mid X = x\} = \E\bigl[\{g(Y)\}^{2} \mid X = x\bigr] - \bigl[\E\{g(Y) \mid X = x\}\bigr]^{2}.
+\]
+在上述定义中，条件均值与条件方差均为 $x$ 的确定性函数。将 $x$ 替换为随机变量 $X$，即可定义 $\E\{g(Y) \mid X\}$ 与 $\Var\{g(Y) \mid X\}$；二者均为随机变量 $X$ 的函数，因而本身也是随机变量。
+
+下面是关于条件期望与条件方差的两条重要定律。
+
+\paragraph{定理 B.2（全期望定律）}
+有
+\[
+  \E(Y) = \E\{\E(Y \mid X)\}.
+\]
+
+\paragraph{定理 B.3（全方差定律或方差分析）}
+有
+\[
+  \Var(Y) = \E\{\Var(Y \mid X)\} + \Var\{\E(Y \mid X)\}.
+\]
+
+\begin{supderiv}[补充推导：全期望定律与全方差定律的证明]
+先区分两类对象：给定具体取值 $x$ 时，$m(x) = \E(Y \mid X = x)$ 是确定性函数；将随机变量 $X$ 代入后，$\E(Y \mid X) = m(X)$ 是依赖 $X$ 的随机变量。对连续型情形，定理 B.2 证法如下：
+\begin{align*}
+  \E\{\E(Y \mid X)\}
+  &= \int \left\{\int y\,f_{Y|X}(y \mid x)\,\mathrm{d}y\right\} f_{X}(x)\,\mathrm{d}x
+    \tag*{\small （条件期望定义与外层对 $X$ 积分）}\\
+  &= \iint y\,f_{XY}(x, y)\,\mathrm{d}y\,\mathrm{d}x = \E(Y).
+    \tag*{\small （由 $f_{Y|X}(y \mid x)f_{X}(x) = f_{XY}(x, y)$）}
+\end{align*}
+再记 $\mu = \E(Y)$，分解 $Y - \mu = \{Y - m(X)\} + \{m(X) - \mu\}$，对其平方取期望：
+\begin{align*}
+  \E\bigl[\{Y - m(X)\}\{m(X) - \mu\} \mid X\bigr]
+  &= \{m(X) - \mu\}\,\E\{Y - m(X) \mid X\} = 0,
+    \tag*{\small （给定 $X$ 后 $m(X) - \mu$ 为常数且 $\E(Y \mid X) = m(X)$）}\\
+  \E\bigl[\{Y - m(X)\}^{2}\bigr]
+  &= \E\bigl(\E\bigl[\{Y - m(X)\}^{2} \mid X\bigr]\bigr) = \E\{\Var(Y \mid X)\},
+    \tag*{\small （定理 B.2 与条件方差定义）}\\
+  \Var(Y)
+  &= \E\bigl[\{Y - m(X)\}^{2}\bigr] + \E\bigl[\{m(X) - \mu\}^{2}\bigr]
+    \tag*{\small （交叉项经全期望定律归零）}\\
+  &= \E\{\Var(Y \mid X)\} + \Var\{\E(Y \mid X)\}.
+    \tag*{\small （由 $\E\{m(X)\} = \mu$ 得第二项即 $\Var\{m(X)\}$）}
+\end{align*}
+\end{supderiv}
+
+\paragraph{独立性}
+若随机变量 $(X_{1}, \ldots, X_{n})$ 满足
+\[
+  f_{X_{1}\cdots X_{n}}(x_{1}, \ldots, x_{n}) = f_{X_{1}}(x_{1})\cdots f_{X_{n}}(x_{n}),
+\]
+则称它们相互独立。在独立性的定义中，$(X_{1}, \ldots, X_{n})$ 中的每一项都可以是向量。在独立条件下，有如下法则。
+
+\paragraph{命题 B.10}
+若 $X \indep Y$，则对任意函数 $h(\cdot)$ 与 $g(\cdot)$，有 $h(X) \indep g(Y)$。
+
+\paragraph{命题 B.11}
+若 $X \indep Y$，则
+\begin{align*}
+  f_{XY}(x, y) &= f_{X}(x) f_{Y}(y), \\
+  f_{Y|X}(y \mid x) &= f_{Y}(y), \\
+  \E\{g(Y) \mid X\} &= \E\{g(Y)\}, \\
+  \E\{g(Y) h(X)\} &= \E\{g(Y)\}\E\{h(X)\}.
+\end{align*}
+
+\paragraph{随机向量或随机矩阵的期望}
+对随机矩阵 $W = (w_{ij})$，定义 $\E(W) = (\E(w_{ij}))$。对常数矩阵 $A$ 与 $C$，可以验证
+\begin{align*}
+  \E(AW + C) &= A\E(W) + C, \\
+  \E(AWC) &= A\E(W)C.
+\end{align*}
+
+\paragraph{两个随机向量的协方差}
+若 $W \in \mathbb{R}^{r}$ 且 $Y \in \mathbb{R}^{s}$，则它们的协方差
+\[
+  \Cov(W, Y) = \E\bigl[\{W - \E(W)\}\{Y - \E(Y)\}^{\T}\bigr]
+\]
+是一个 $r \times s$ 矩阵。作为特例，
+\[
+  \Cov(Y) = \Cov(Y, Y)
+  = \E\bigl[\{Y - \E(Y)\}\{Y - \E(Y)\}^{\T}\bigr]
+  = \E(YY^{\T}) - \E(Y)\E(Y)^{\T}.
+\]
+对标量随机变量，有 $\Cov(Y) = \Var(Y)$。
+
+\paragraph{命题 B.12}
+对 $A \in \mathbb{R}^{r \times n}$、$Y \in \mathbb{R}^{n}$ 与 $C \in \mathbb{R}^{r}$，有
+\[
+  \Cov(AY + C) = A\Cov(Y)A^{\T}.
+\]
+
+利用命题 B.12 可以验证，对任意 $n$ 维随机向量 $Y$ 均有 $\Cov(Y) \succeq 0$，因为对任意 $x \in \mathbb{R}^{n}$，都有
+\[
+  x^{\T}\Cov(Y)x = \Cov(x^{\T}Y) = \Var(x^{\T}Y) \geq 0.
+\]
+
+\paragraph{命题 B.13}
+对两个随机向量 $W$ 与 $Y$，有
+\[
+  \Cov(AW + C, BY + D) = A\Cov(W, Y)B^{\T},
+\]
+以及
+\[
+  \Cov(AW + BY) = A\Cov(W)A^{\T} + B\Cov(Y)B^{\T} + A\Cov(W, Y)B^{\T} + B\Cov(Y, W)A^{\T}.
+\]
+
+与定理 B.3 类似，协方差也有如下分解。
+
+\paragraph{定理 B.4（全协方差定律）}
+有
+\[
+  \Cov(Y, W) = \E\{\Cov(Y, W \mid X)\} + \Cov\{\E(Y \mid X),\, \E(W \mid X)\}.
+\]
+
+\compsub{Ding B.3}{多元正态分布及其性质}
+
+本节采用多元正态随机向量的生成式定义。首先，若 $Z = (Z_{1}, \ldots, Z_{n})^{\T}$ 的各分量满足 $Z_{i} \stackrel{\mathrm{iid}}{\sim} \mathrm{N}(0, 1)$，则称 $Z$ 为标准正态随机向量。给定均值向量 $\mu$ 与半正定协方差矩阵 $\Sigma$，若随机向量 $Y$ 可表示为
+\begin{equation}
+  Y = \mu + AZ, \tag{Ding B.3}
+\end{equation}
+其中 $A$ 满足 $\Sigma = AA^{\T}$，则称 $Y$ 为均值为 $\mu$、协方差矩阵为 $\Sigma$ 的正态随机向量，记作 $Y \sim \mathrm{N}(\mu, \Sigma)$。可以验证 $\Cov(Y) = \Sigma$，因此 $\Sigma$ 确为其协方差矩阵。若 $\Sigma \succ 0$，则可验证 $Y$ 具有密度
+\begin{equation}
+  f_{Y}(y) = (2\pi)^{-n/2}\{\det(\Sigma)\}^{-1/2}\exp\bigl\{-(y - \mu)^{\T}\Sigma^{-1}(y - \mu)/2\bigr\}. \tag{Ding B.4}
+\end{equation}
+
+\begin{supderiv}[补充推导：由生成式定义导出多元正态密度式 (B.4)]
+当 $\Sigma \succ 0$ 时，取方阵 $A$（如对称平方根 $\Sigma^{1/2}$ 或 Cholesky 因子）满足 $\Sigma = AA^{\T}$，则 $\det(\Sigma) = \{\det(A)\}^{2} > 0$，故 $A$ 可逆。由 $Y = \mu + AZ$ 得逆映射 $z = A^{-1}(y - \mu)$，其 Jacobian 矩阵为 $\partial z / \partial y = A^{-1}$。标准正态向量 $Z$ 各分量独立，密度为 $f_{Z}(z) = (2\pi)^{-n/2}\exp(-z^{\T}z/2)$：
+\begin{align*}
+  |\det(A^{-1})|
+  &= |\det(A)|^{-1} = \{\det(\Sigma)\}^{-1/2},
+    \tag*{\small （由 $\det(\Sigma) = \det(AA^{\T}) = \{\det(A)\}^{2}$）}\\
+  z^{\T}z
+  &= (y - \mu)^{\T}(A^{-1})^{\T}A^{-1}(y - \mu) = (y - \mu)^{\T}\Sigma^{-1}(y - \mu),
+    \tag*{\small （$(A^{-1})^{\T}A^{-1} = (AA^{\T})^{-1} = \Sigma^{-1}$）}\\
+  f_{Y}(y)
+  &= f_{Z}\bigl(A^{-1}(y - \mu)\bigr)\,|\det(A^{-1})|
+    \tag*{\small （多元随机变量代换密度公式）}\\
+  &= (2\pi)^{-n/2}\{\det(\Sigma)\}^{-1/2}\exp\bigl\{-(y - \mu)^{\T}\Sigma^{-1}(y - \mu)/2\bigr\}.
+    \tag*{\small （代入 $f_{Z}$ 与上两式，即得式 (B.4)）}
+\end{align*}
+\end{supderiv}
+
+通过计算密度函数即可验证下面的结论。
+
+\paragraph{命题 B.14}
+若 $Z \sim \mathrm{N}(0, I_{n})$ 且 $\Gamma$ 为正交矩阵，则 $\Gamma Z \sim \mathrm{N}(0, I_{n})$。
+
+本书不以密度式 (B.4) 定义多元正态分布，因为该密度仅在 $\Sigma$ 正定时有定义；也不以特征函数定义，因为特征函数超出了本书的预备知识水平。定义式 (B.3) 不要求 $\Sigma$ 正定，且更为初等。不过，该定义存在一个微妙的唯一性问题：尽管分解 $\Sigma = AA^{\T}$ 并不唯一，由此定义的 $Y = \mu + AZ$ 的分布却是唯一的。这可借助 Ding 式 (A.8) 中的极分解加以验证：由于 $A = \Sigma^{1/2}\Gamma$（其中 $\Gamma$ 为正交矩阵），故有 $Y = \mu + \Sigma^{1/2}\Gamma Z = \mu + \Sigma^{1/2}\tilde{Z}$，而由命题 B.14 可知 $\tilde{Z} = \Gamma Z$ 仍是标准正态随机向量。重要的是，尽管定义式 (B.3) 可以写成一般形式，实际中最常用的仍是如下表示：
+\[
+  Y = \mu + \Sigma^{1/2}Z.
+\]
+
+\paragraph{定理 B.5}
+假定
+\[
+  \begin{pmatrix}
+    Y_{1} \\
+    Y_{2}
+  \end{pmatrix}
+  \sim \mathrm{N}\left(
+    \begin{pmatrix}
+      \mu_{1} \\
+      \mu_{2}
+    \end{pmatrix},
+    \begin{pmatrix}
+      \Sigma_{11} & \Sigma_{12} \\
+      \Sigma_{21} & \Sigma_{22}
+    \end{pmatrix}
+  \right).
+\]
+则 $Y_{1} \indep Y_{2}$ 当且仅当 $\Sigma_{12} = 0$。
+
+定理 B.5 的证明留作 Ding 原书习题 B.8。
+
+\paragraph{命题 B.15}
+若 $Y \sim \mathrm{N}(\mu, \Sigma)$，则 $BY + C \sim \mathrm{N}(B\mu + C, B\Sigma B^{\T})$，即正态随机向量的任意线性变换仍为正态随机向量。
+
+命题 B.15 的证明留作 Ding 原书习题 B.9。
+
+命题 B.15 的一个直接推论是：若 $X_{1} \sim \mathrm{N}(\mu_{1}, \sigma_{1}^{2})$ 与 $X_{2} \sim \mathrm{N}(\mu_{2}, \sigma_{2}^{2})$ 独立，则 $X_{1} + X_{2} \sim \mathrm{N}(\mu_{1} + \mu_{2}, \sigma_{1}^{2} + \sigma_{2}^{2})$。也就是说，两个独立正态随机变量之和仍服从正态分布。令人瞩目的是，该结论的逆命题同样成立。
+
+\paragraph{定理 B.6（Lévy--Cramér 定理）}
+若 $X_{1} \indep X_{2}$ 且 $X_{1} + X_{2}$ 服从正态分布，则 $X_{1}$ 与 $X_{2}$ 均必服从正态分布。
+
+定理 B.6 的陈述极为简洁，但其证明并不平凡，超出了本书的范围，具体证明参见 Benhamou 等（2018）。
+
+\paragraph{定理 B.7}
+假定
+\[
+  \begin{pmatrix}
+    Y_{1} \\
+    Y_{2}
+  \end{pmatrix}
+  \sim \mathrm{N}\left(
+    \begin{pmatrix}
+      \mu_{1} \\
+      \mu_{2}
+    \end{pmatrix},
+    \begin{pmatrix}
+      \Sigma_{11} & \Sigma_{12} \\
+      \Sigma_{21} & \Sigma_{22}
+    \end{pmatrix}
+  \right).
+\]
+\begin{enumerate}
+  \item 边际分布为正态分布：
+  \begin{align*}
+    Y_{1} &\sim \mathrm{N}(\mu_{1}, \Sigma_{11}), \\
+    Y_{2} &\sim \mathrm{N}(\mu_{2}, \Sigma_{22}).
+  \end{align*}
+  \item 若 $\Sigma_{22} \succ 0$，则条件分布为正态分布：
+  \[
+    Y_{1} \mid Y_{2} = y_{2} \sim \mathrm{N}\bigl(\mu_{1} + \Sigma_{12}\Sigma_{22}^{-1}(y_{2} - \mu_{2}),\, \Sigma_{11} - \Sigma_{12}\Sigma_{22}^{-1}\Sigma_{21}\bigr);
+  \]
+  且 $Y_{2}$ 与残差
+  \[
+    Y_{1} - \Sigma_{12}\Sigma_{22}^{-1}(Y_{2} - \mu_{2}) \sim \mathrm{N}\bigl(\mu_{1},\, \Sigma_{11} - \Sigma_{12}\Sigma_{22}^{-1}\Sigma_{21}\bigr)
+  \]
+  相互独立。
+\end{enumerate}
+
+\begin{supderiv}[补充推导：定理 B.7(2) 条件正态分布与 Schur 补的证明]
+记 $M = \Sigma_{12}\Sigma_{22}^{-1}$，构造残差 $U = Y_{1} - M(Y_{2} - \mu_{2})$。向量 $(U^{\T}, Y_{2}^{\T})^{\T}$ 是 $(Y_{1}^{\T}, Y_{2}^{\T})^{\T}$ 的线性变换加常数，由命题 B.15 仍联合正态，且 $\E(U) = \mu_{1}$：
+\begin{align*}
+  \Cov(U, Y_{2})
+  &= \Cov(Y_{1}, Y_{2}) - M\Cov(Y_{2}) = \Sigma_{12} - \Sigma_{12}\Sigma_{22}^{-1}\Sigma_{22} = 0,
+    \tag*{\small （命题 B.13；由定理 B.5 得 $U \indep Y_{2}$）}\\
+  \Cov(U)
+  &= \Sigma_{11} + M\Sigma_{22}M^{\T} - \Sigma_{12}M^{\T} - M\Sigma_{21}
+    \tag*{\small （命题 B.13 中线性组合协方差公式）}\\
+  &= \Sigma_{11} - \Sigma_{12}\Sigma_{22}^{-1}\Sigma_{21}.
+    \tag*{\small （$\Sigma_{21} = \Sigma_{12}^{\T}$、$\Sigma_{22}^{\T} = \Sigma_{22}$，即 Schur 补）}
+\end{align*}
+改写 $Y_{1} = U + M(Y_{2} - \mu_{2})$。给定 $Y_{2} = y_{2}$ 时第二项为常数，又 $U \indep Y_{2}$，故 $Y_{1} \mid (Y_{2} = y_{2})$ 与 $U + M(y_{2} - \mu_{2})$ 同分布，从而均值平移为 $\mu_{1} + \Sigma_{12}\Sigma_{22}^{-1}(y_{2} - \mu_{2})$、协方差保持为 $\Cov(U)$。
+\end{supderiv}
+
+下面回顾多元正态分布的其他一些结论。
+
+\paragraph{命题 B.16}
+假定 $Y \sim \mathrm{N}(\mu, \sigma^{2}I_{n})$。若 $AB^{\T} = 0$，则 $AY \indep BY$。
+
+\begin{supderiv}[补充推导：命题 B.16 的证明]
+将两向量堆叠为 $\binom{AY}{BY} = \binom{A}{B}Y$：
+\begin{align*}
+  \binom{AY}{BY} &\text{ 服从多元正态分布},
+    \tag*{\small （命题 B.15：正态向量线性变换仍联合正态）}\\
+  \Cov(AY, BY) &= A\Cov(Y)B^{\T} = \sigma^{2}AB^{\T} = 0,
+    \tag*{\small （命题 B.13 及条件 $AB^{\T} = 0$）}\\
+  AY &\indep BY.
+    \tag*{\small （定理 B.5：联合正态下零协方差等价于独立）}
+\end{align*}
+\end{supderiv}
+
+\paragraph{命题 B.17}
+假定
+\[
+  \begin{pmatrix}
+    Y_{1} \\
+    Y_{2}
+  \end{pmatrix}
+  \sim \mathrm{N}\left(
+    \begin{pmatrix}
+      \mu_{1} \\
+      \mu_{2}
+    \end{pmatrix},
+    \begin{pmatrix}
+      \sigma_{1}^{2} & \rho\sigma_{1}\sigma_{2} \\
+      \rho\sigma_{1}\sigma_{2} & \sigma_{2}^{2}
+    \end{pmatrix}
+  \right),
+\]
+其中 $\rho$ 为相关系数，定义为
+\[
+  \rho = \frac{\Cov(Y_{1}, Y_{2})}{\sqrt{\Var(Y_{1})\Var(Y_{2})}}.
+\]
+则条件分布为
+\[
+  Y_{1} \mid Y_{2} = y_{2} \sim \mathrm{N}\left(\mu_{1} + \rho\frac{\sigma_{1}}{\sigma_{2}}(y_{2} - \mu_{2}),\, \sigma_{1}^{2}(1 - \rho^{2})\right).
+\]
+
+\begin{supfig}{二元正态分布的条件分布切面与方差缩减（模拟化验数据）}
+\supgraphic[0.92]{D05-1.pdf}
+基于模拟化验数据的收缩压 $Y_{1}$ 与舒张压 $Y_{2}$（$\rho = 0.75$、$\sigma_{1} = 16.0\,\mathrm{mmHg}$）。左图展示 $68\%$ 与 $95\%$ 等密度椭圆、线性条件均值线 $\E(Y_{1} \mid Y_{2} = y_{2})$ 及 $y_{2} = 70, 95\,\mathrm{mmHg}$ 两处纵向切面；右图将两条条件密度曲线与边际密度叠加：两处条件分布的标准差均为 $\sigma_{1}\sqrt{1 - \rho^{2}} = 10.58\,\mathrm{mmHg}$（不随 $y_{2}$ 变化，对应残差 $U \indep Y_{2}$），均值则随 $y_{2}$ 从 $116\,\mathrm{mmHg}$ 线性平移至 $146\,\mathrm{mmHg}$。
+\end{supfig}
+
+\compsub{Ding B.4}{随机向量的二次型}
+
+给定随机向量 $Y$ 与对称矩阵 $A$，可定义二次型 $Y^{\T}AY$，这一随机变量在统计学中具有重要作用。第一条定理给出其均值。
+
+\paragraph{定理 B.8}
+若 $Y$ 的均值为 $\mu$、协方差矩阵为 $\Sigma$，则
+\[
+  \E(Y^{\T}AY) = \tr(A\Sigma) + \mu^{\T}A\mu.
+\]
+
+下面的证明用到以下三条基本事实：
+\begin{enumerate}[label=(F\arabic*)]
+  \item $\E(YY^{\T}) = \Cov(Y) + \E(Y)\E(Y^{\T}) = \Sigma + \mu\mu^{\T}$。
+  \item 对 $n \times n$ 对称随机矩阵 $W = (w_{ij})$，有 $\E\{\tr(W)\} = \tr\{\E(W)\}$，因为 $\E\bigl(\sum_{i=1}^{n} w_{ii}\bigr) = \sum_{i=1}^{n} \E(w_{ii})$。
+  \item 若 $BC$ 与 $CB$ 均有定义，则 $\tr(BC) = \tr(CB)$。
+\end{enumerate}
+
+\begin{proof}[定理 B.8 的证明]
+结论由如下推导得出：
+\begin{align*}
+  \E(Y^{\T}AY)
+  &= \E\{\tr(Y^{\T}AY)\} \quad (\text{因 } Y^{\T}AY \text{ 为标量}) \\
+  &= \E\{\tr(AYY^{\T})\} \quad (\text{由 (F3)}) \\
+  &= \tr\{\E(AYY^{\T})\} \quad (\text{由 (F2)}) \\
+  &= \tr\{A\E(YY^{\T})\} \\
+  &= \tr\{A(\Sigma + \mu\mu^{\T})\} \quad (\text{由 (F1)}) \\
+  &= \tr(A\Sigma) + \tr(A\mu\mu^{\T}) \\
+  &= \tr(A\Sigma) + \tr(\mu^{\T}A\mu) \quad (\text{由 (F3)}) \\
+  &= \tr(A\Sigma) + \mu^{\T}A\mu. \quad (\text{因 } \mu^{\T}A\mu \text{ 为标量}) \qedhere
+\end{align*}
+\end{proof}
+
+对一般的随机向量，二次型的方差要复杂得多。对多元正态随机向量，则有如下公式。
+
+\paragraph{定理 B.9}
+若 $Y \sim \mathrm{N}(\mu, \Sigma)$，则
+\[
+  \Var(Y^{\T}AY) = 2\tr(A\Sigma A\Sigma) + 4\mu^{\T}A\Sigma A\mu.
+\]
+
+该定理的证明留作 Ding 原书习题 B.15。
+
+由定义可知，$\chi_{n}^{2}$ 是 $n$ 个独立同分布标准正态随机变量的平方和。它与多元正态随机向量的二次型密切相关。
+
+\paragraph{定理 B.10}
+关于 $\chi^{2}$ 随机变量，有如下结论：
+\begin{enumerate}
+  \item 若 $Y \sim \mathrm{N}(\mu, \Sigma)$ 为 $n$ 维随机向量且 $\Sigma \succ 0$，则
+  \[
+    (Y - \mu)^{\T}\Sigma^{-1}(Y - \mu) \sim \chi_{n}^{2}.
+  \]
+  若 $\rank(\Sigma) = k \leq n$，则
+  \[
+    (Y - \mu)^{\T}\Sigma^{+}(Y - \mu) \sim \chi_{k}^{2}.
+  \]
+  \item 若 $Y \sim \mathrm{N}(0, I_{n})$ 且 $H$ 为秩为 $K$ 的投影矩阵，则
+  \[
+    Y^{\T}HY \sim \chi_{K}^{2}.
+  \]
+  \item 若 $Y \sim \mathrm{N}(0, H)$，其中 $H$ 为秩为 $K$ 的投影矩阵，则
+  \[
+    Y^{\T}Y \sim \chi_{K}^{2}.
+  \]
+\end{enumerate}
+
+\begin{proof}[定理 B.10 的证明]
+\begin{enumerate}
+  \item 此处仅证明 $\rank(\Sigma) = k \leq n$ 的一般情形。由定义，可写 $Y = \mu + \Sigma^{1/2}Z$，其中 $Z$ 为标准正态随机向量，从而
+  \begin{align*}
+    (Y - \mu)^{\T}\Sigma^{+}(Y - \mu)
+    &= Z^{\T}\Sigma^{1/2}\Sigma^{+}\Sigma^{1/2}Z \\
+    &= \sum_{i=1}^{k} Z_{i}^{2} \sim \chi_{k}^{2}.
+  \end{align*}
+  \item 利用投影矩阵的特征分解
+  \[
+    H = P\diag\{1, \ldots, 1, 0, \ldots, 0\}P^{\T},
+  \]
+  其中对角矩阵中含有 $K$ 个 $1$，可得
+  \begin{align*}
+    Y^{\T}HY
+    &= Y^{\T}P\diag\{1, \ldots, 1, 0, \ldots, 0\}P^{\T}Y \\
+    &= Z^{\T}\diag\{1, \ldots, 1, 0, \ldots, 0\}Z,
+  \end{align*}
+  其中 $Z = (Z_{1}, \ldots, Z_{n})^{\T} = P^{\T}Y \sim \mathrm{N}(0, P^{\T}P) = \mathrm{N}(0, I_{n})$ 为标准正态随机向量。因此，
+  \[
+    Y^{\T}HY = \sum_{i=1}^{K} Z_{i}^{2} \sim \chi_{K}^{2}.
+  \]
+  \item 记 $Y = H^{1/2}Z$，其中 $Z$ 为标准正态随机向量，利用第 2 条结论即得
+  \[
+    Y^{\T}Y = Z^{\T}H^{1/2}H^{1/2}Z = Z^{\T}HZ \sim \chi_{K}^{2}. \qedhere
+  \]
+\end{enumerate}
+\end{proof}
+
+\begin{supderiv}[补充推导：定理 B.10(1) 的谱分解与白化细节]
+设半正定对称阵 $\Sigma$ 秩为 $k$，谱分解为 $\Sigma = P\Lambda P^{\T}$，其中 $P$ 正交，$\Lambda = \diag(\lambda_{1}, \ldots, \lambda_{k}, 0, \ldots, 0)$ 且 $\lambda_{1}, \ldots, \lambda_{k} > 0$。则 $\Sigma^{1/2} = P\Lambda^{1/2}P^{\T}$，Moore--Penrose 伪逆 $\Sigma^{+} = P\Lambda^{+}P^{\T}$（$\Lambda^{+} = \diag(\lambda_{1}^{-1}, \ldots, \lambda_{k}^{-1}, 0, \ldots, 0)$）：
+\begin{align*}
+  \Sigma^{1/2}\Sigma^{+}\Sigma^{1/2}
+  &= P\Lambda^{1/2}\Lambda^{+}\Lambda^{1/2}P^{\T} = P\diag(1, \ldots, 1, 0, \ldots, 0)P^{\T},
+    \tag*{\small （$P^{\T}P = I_{n}$；对角含 $k$ 个 $1$，为秩 $k$ 投影阵）}\\
+  \tilde{Z} &= P^{\T}Z \sim \mathrm{N}(0, I_{n}),
+    \tag*{\small （命题 B.14：正交旋转保持标准正态分布）}\\
+  (Y - \mu)^{\T}\Sigma^{+}(Y - \mu)
+  &= \tilde{Z}^{\T}\diag(1, \ldots, 1, 0, \ldots, 0)\tilde{Z} = \sum_{i=1}^{k}\tilde{Z}_{i}^{2} \sim \chi_{k}^{2}.
+    \tag*{\small （$k$ 个独立标准正态分量平方和；原文沿用 $Z_{i}$）}
+\end{align*}
+\end{supderiv}
+
+\begin{supfig}{正态二次型的白化几何与投影秩决定的卡方分布（模拟化验数据）}
+\supgraphic[0.92]{D05-2.pdf}
+左图取标准化总胆固醇与 LDL-C（$\rho = 0.85$）：原坐标下 $95\%$ 等密度边界为狭长椭圆，经对称平方根白化 $\Sigma^{-1/2}Y$ 后化为半径 $\sqrt{\chi_{2, 0.95}^{2}} \approx 2.45$ 的标准圆，说明 $(Y - \mu)^{\T}\Sigma^{-1}(Y - \mu)$ 恒服从 $\chi_{2}^{2}$。右图在 $n = 30$ 的模拟化验设计矩阵列空间上构造秩 $K \in \{2, 5, 9\}$ 的投影矩阵 $H$：对标准正态向量 $Y$ 的二次型 $Y^{\T}HY$，经验直方图与理论 $\chi_{K}^{2}$ 密度吻合，曲线上圆点对应定理 B.8 的理论均值 $\tr(H) = K$。
+\end{supfig}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书附录 B]
+  \prob{B.12}\recmark{} \textbf{多元正态分布中协方差矩阵的逆与条件独立性。}假定 $X = (X_{1}, \ldots, X_{p})^{\T} \sim \mathrm{N}(\mu, \Sigma)$，记其协方差矩阵的逆为 $\Sigma^{-1} = (\sigma^{jk})_{1 \leq j, k \leq p}$。证明：对任意 $j \neq k$，有
+  \[
+    \sigma^{jk} = 0 \Longleftrightarrow X_{j} \indep X_{k} \mid X_{\backslash (j, k)},
+  \]
+  其中 $X_{\backslash (j, k)}$ 包含除 $X_{j}$ 与 $X_{k}$ 之外的全部变量。
+
+  注：多元正态分布的这一基本性质催生了 Gaussian 图模型，该模型用无向图表示随机变量 $X_{1}, \ldots, X_{p}$ 之间的条件独立关系（Dempster，1972）。特别地，$\sigma^{jk} = 0$ 当且仅当 $X_{j}$ 与 $X_{k}$ 之间没有连边。
+
+  \prob{B.13}\recmark{} \textbf{多元正态随机向量的线性函数与二次型的独立性。}假定 $Y \sim \mathrm{N}(\mu, \sigma^{2}I_{n})$。对 $n$ 维向量 $a$ 与两个 $n \times n$ 对称矩阵 $A$、$B$，证明：
+  \begin{enumerate}
+    \item 若 $Aa = 0$，则 $a^{\T}Y \indep Y^{\T}AY$；
+    \item 若 $AB = BA = 0$，则 $Y^{\T}AY \indep Y^{\T}BY$。
+  \end{enumerate}
+
+  注：事实上，有如下更强的结论。Ogasawara 与 Takahashi（1951）证明了下面的定理；亦参见 Styan（1970，定理 5）。
+  \par\smallskip\noindent\textbf{定理 B.11}\quad
+  假定 $Y \sim \mathrm{N}(\mu, \Sigma)$。对两个对称矩阵 $A$ 与 $B$，定义二次型 $Y^{\T}AY$ 与 $Y^{\T}BY$。则 $Y^{\T}AY$ 与 $Y^{\T}BY$ 独立当且仅当
+  \[
+    \Sigma A \Sigma B \Sigma = 0, \quad
+    \Sigma A \Sigma B \mu = \Sigma B \Sigma A \mu = 0, \quad
+    \mu^{\T} A \Sigma B \mu = 0.
+  \]
+\end{problemset}

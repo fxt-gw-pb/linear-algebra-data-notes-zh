@@ -1,0 +1,869 @@
+\compstart{Magnus（2024）}{矩阵微积分入门}{A gentle introduction to matrix calculus}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（配套 Magnus 2024 全译）：}本篇全译 Jan R.\ Magnus（2024，\emph{Journal of Econometrics} 244: 105862，CC BY 4.0），在卷一承接 Strang 1.9 节（并衔接卷二 Ding 附录 A.2 向量微积分）、开启 Strang 6.1 节优化专题（第 9--10、16 节初读可跳）。全文以六项工具（迹、线性与二次型、Kronecker 积、$\operatorname{vec}$ 算子、交换矩阵 $K_{mn}$、复制矩阵 $D_{n}$）与两大支柱（分子布局矩阵导数 $\partial\operatorname{vec} F/\partial(\operatorname{vec} X)^{\T}$ 与保持维数不变的微分 $\mathrm{d}F$）建立矩阵微积分体系，经第一、第二识别定理先算微分再识别 Jacobian 与 Hessian，并推导约束最小二乘、多元正态极大似然与 Fisher 信息矩阵、含参数设计矩阵似然及 Eckart--Young 定理。记号对照：第 6 节沿用 $A, x, b, e$（同 Strang 2.2 节，对应 Ding 的 $X, \beta, Y, \hat{\varepsilon}$）；第 13--14 节采用统计记号 $y, X, \beta$，以 $\Omega$ 记协方差矩阵、$\Lambda$ 记对数似然、$\mathcal{F}$ 记 Fisher 信息矩阵、$r(\cdot)$ 记矩阵的秩；标量函数导数 $\partial f/\partial x^{\T}$ 按分子布局写为行向量，与 Strang、Ding 的列向量梯度 $\nabla f$ 互为转置。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 4 章 4.3 节（PDF 第 59--72 页）以得分方程与信息矩阵推导 GLM 极大似然与 IRLS，卷三 Fitzmaurice 第 4 章 4.2、4.5 节（PDF 第 76--88 页）、第 7 章 7.4 节（PDF 第 136--154 页）与第 8 章 8.2--8.6 节（PDF 第 155--194 页）涉及纵向数据协方差结构 $\Sigma(\theta)$ 及线性混合效应模型的 ML / REML 估计；《生存分析译注》第 3 章 IV、IX 节（PDF 第 87、98 页）与第 7 章 X 节（PDF 第 225 页）涵盖 Cox 偏似然与参数模型似然求导；《统计学习要素（ESL）译注版》卷一 3.2、3.4 节（PDF 第 52、72 页起）与 4.4 节（PDF 第 159 页起）涉及最小二乘、岭回归及 logistic 回归的 Newton--Raphson 求解，卷三 14.5 节（PDF 第 102 页起）通过主成分分析体现 Eckart--Young 定理；《因果推断译注版》卷四 24.3、25.4 节（PDF 第 10、42 页起）在去偏机器学习中构造正交得分条件；Bishop《深度学习：基础与概念》第 7--8 章（印刷页 181--217 页）与附录 A.3 节（印刷页 519--521 页）及 Prince《理解深度学习》第 6--7 章（印刷页 74--113 页）涵盖矩阵导数速查、梯度下降与反向传播链式法则。
+
+\textbf{对应课堂视频：}本篇为配套全译，无对应 MIT 18.065 单讲视频；文中第 6 节最小二乘、第 15 节 Eckart--Young 定理及后续 Strang 6.1 节优化可分别对照第 9、7、21 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 全 35 集；人工精译版 \texttt{BV1vosD6YExr} 已收录第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+\paragraph{摘要}
+当我们需要优化涉及矩阵的函数或开展敏感性分析时，矩阵微积分是一项重要工具。本教程面向研究生与青年学者，力图让矩阵微积分更易于上手。文中包含足以应对大多数应用情形的理论、大量给出完整解答的习题与例题，并呈现了该领域中普遍存在的部分“默会知识”。
+
+\compsub{Magnus 第 1 节}{引言}
+
+本文的目的是让研究生与青年学者更容易掌握矩阵微积分。全文写作为一篇独立成篇的教程，尽量少引用底层基础结论，既可用于高年级本科生课程，也可供硕士生与博士生在课程学习或研究项目中参考。
+
+矩阵微积分广泛应用于经济学、统计学、数学、心理学、控制论、工程学等领域；凡是优化涉及矩阵的函数或进行敏感性分析，都离不开它。20 世纪 80 年代初，我与 Heinz Neudecker 开始合著专著 \emph{Matrix Differential Calculus with Applications in Statistics and Econometrics}，该书于 1988 年出版。此后历经数次修订与再版，我认为在 Heinz 去世后由我撰写的 2019 年第 3 版是该书的定本。
+
+并非所有人都愿意啃完一本 450 页的专著，本教程正是为这部分读者而写。它保留了矩阵微积分的精髓，略去了大多数应用中用不到的细枝末节，例如如何对特征值或 Moore–Penrose 伪逆求导。显然，本教程涵盖的信息量少于专著，但在两方面提供了更多内容。其一，专著包含大量习题，却没有配套解答册，因而无参考答案；本教程同样包含许多习题，但全部配有完整解答。其二，专著以理论为主，而本教程侧重实践，加入了捷径建议、常见陷阱警示以及实际做矩阵微积分计算时颇为实用的一些“技巧”。
+
+矩阵微积分建立在两大支柱之上，并需要六项工具。第 2 节介绍这六项工具，依次包括迹、线性函数与二次函数的基本结论，Kronecker 积与 vec 算子的较深入结论，以及交换矩阵与复制矩阵的进阶结论。几乎所有这些结果都只用初等数学即可证明。
+
+第 3 节与第 4 节讨论两大支柱。第一大支柱是矩阵导数的定义，将在第 3 节给出。设有矩阵函数，例如 $F(X) = X^{-1}$。导数 $DF(X)$ 仍是一个矩阵，但该矩阵中的元素应当如何排列？这个看似简单的问题直到 20 世纪 80 年代中期才得到彻底解决。我将表明，矩阵导数只有唯一正确的定义。
+
+第 4 节引入微分的概念，这是矩阵微积分所依托的第二大支柱。与更常见的导数相比，微分的关键优势如下。考虑 $m \times 1$ 向量函数 $f$，例如 $f(x) = Ax$，其中 $A$ 为 $m \times n$ 常数矩阵。此时导数 $Df(x)$ 是 $m \times n$ 矩阵（本例中即为矩阵 $A$），但微分 $\mathrm{d}f(x)$ 仍是 $m \times 1$ 向量。无论向量 $x$ 的维数如何，微分 $\mathrm{d}f(x)$ 始终与 $f$ 同维。对于矩阵函数，这一优势更为显著：无论矩阵 $X$ 的维数如何，矩阵函数 $F(X)$ 的微分 $\mathrm{d}F(X)$ 始终与 $F$ 同维。下文将通过大量例子展示使用微分计算的实际价值。
+
+第 5 节讨论最优化，由此引出第 6 节的第一个应用实例（最小二乘），涵盖无约束与有约束两种情形。第 7 节正式引入矩阵微积分，说明只要采用了正确的矩阵导数定义，前文关于向量微积分的结果便可直接推广到矩阵微积分。第 8 节为习题，第 9--11 节讨论二阶微分，相应习题见第 12 节。第 13--15 节给出另外三个较进阶的矩阵微积分应用实例。最后一节（第 16 节）结合我的个人经验给出若干提示，试图将隐性（未明言的）知识转化为显性（书面化的）知识。
+
+全文采用如下记号。小写字母（$a, x$）表示标量或向量，大写字母（$A, X$）表示矩阵。因此，$f$ 表示标量函数或向量函数，$F$ 表示矩阵函数。记 $A^{\T}$、$A^{-1}$、$\tr A$、$|A|$ 分别为矩阵 $A$ 的转置、逆、迹与行列式。\yizhu{原文以撇号 $A'$ 表示转置，本笔记统一写作 $A^{\T}$。}所有函数与变量均取实值。括号尽量从简：$\mathrm{d}X$、$\tr X$、$\operatorname{vec} X$ 不加括号，同时将 $\mathrm{d}(XY)$、$\tr(XY)$、$\operatorname{vec}(XY)$ 简记为 $\mathrm{d}XY$、$\tr XY$、$\operatorname{vec} XY$。不过，出于历史习惯，$\operatorname{vech}(X)$ 仍保留括号。
+
+\compsub{Magnus 第 2 节}{工具}
+
+本节介绍矩阵微积分中不可或缺的六项工具。
+
+\paragraph{2.1\quad 迹}
+方阵 $A = (a_{ij})$ 的一个重要函数是\term{迹}{trace}，定义为其主对角元素之和：$\tr A = \sum_{i} a_{ii}$。由于矩阵与其转置的主对角元素相同，故有
+\begin{equation}
+  \tr A^{\T} = \tr A. \tag{Magnus 1}
+\end{equation}
+略微不那么平凡的结论是：
+
+\paragraph{命题 1}
+对任意两个同型矩阵 $A$ 与 $B$，均有
+\[
+  \tr A^{\T}B = \tr BA^{\T}.
+\]
+
+\begin{proof}
+由定义直接计算可得
+\begin{align*}
+  \tr A^{\T}B &= \sum_{j} (A^{\T}B)_{jj} = \sum_{j}\sum_{i} a_{ij} b_{ij} \\
+          &= \sum_{i}\sum_{j} b_{ij} a_{ij} = \sum_{i} (BA^{\T})_{ii} = \tr BA^{\T}. \qedhere
+\end{align*}
+\end{proof}
+
+该命题推出 $\tr ABC = \tr CAB = \tr BCA$，因为命题 1 允许对矩阵作\emph{循环}置换。但它并不推出 $\tr ABC = \tr ACB$，因为后者不是循环置换。
+
+\paragraph{2.2\quad 线性形式与二次型}
+\term{线性形式}{linear form}是指形如 $Ax$ 的表达式。当 $Ax = 0$ 时，并不能推出 $A = 0$ 或 $x = 0$。例如，取
+\[
+  A = \begin{pmatrix}
+    1 & -1 \\
+    -2 & 2 \\
+    3 & -3
+  \end{pmatrix},
+  \qquad
+  x = \begin{pmatrix}
+    1 \\
+    1
+  \end{pmatrix},
+\]
+则有 $Ax = 0$，但 $A \neq 0$ 且 $x \neq 0$。然而，若 $Ax = 0$ \emph{对任意} $x$ 成立，则 $A$ 必为零矩阵。
+
+对于\term{二次型}{quadratic form}（即形如 $x^{\T}Ax$ 的表达式），情况则有所不同。当 $x^{\T}Ax = 0$ 时，不能推出 $A = 0$、$x = 0$ 或 $Ax = 0$。即便 $x^{\T}Ax = 0$ \emph{对任意} $x$ 成立，也仍不能推出 $A = 0$，例如
+\[
+  A = \begin{pmatrix}
+    0 & 1 \\
+    -1 & 0
+  \end{pmatrix}
+\]
+就是反例。该矩阵是反对称的，即满足 $A^{\T} = -A$。事实上，若 $x^{\T}Ax = 0$ \emph{对任意} $x$ 成立，则 $A$ \emph{必然}是反对称矩阵。
+
+\paragraph{命题 2}
+以下等价关系成立：
+\begin{enumerate}[label=(\roman*)]
+  \item $Ax = 0$ 对任意 $x$ 成立 $\Longleftrightarrow A = 0$，
+  \item $x^{\T}Ax = 0$ 对任意 $x$ 成立 $\Longleftrightarrow A$ 为反对称矩阵，
+  \item $x^{\T}Ax = 0$ 对任意 $x$ 成立且 $A = A^{\T}$ $\Longleftrightarrow A = 0$。
+\end{enumerate}
+
+\begin{proof}
+只证每一等价关系的一个方向（正向），另一方向是平凡的。记 $e_i$ 为第 $i$ 个初等向量，即第 $i$ 个分量为 $1$、其余分量为 $0$ 的向量。为证 (i)，令 $x = e_i$，则对任意 $i$ 有 $Ae_i = 0$，即 $A$ 的每一列均为零，从而 $A = 0$。为证 (ii)，令 $x = e_i + e_j$，得
+\[
+  a_{ii} + a_{ij} + a_{ji} + a_{jj} = 0.
+\]
+特别地，令 $i = j$ 可得 $a_{ii} = a_{jj} = 0$，从而 $a_{ij} + a_{ji} = 0$，即所求结论。为证 (iii)，注意到若 $A$ 既对称又反对称，则 $A = -A$，故 $A$ 必为零矩阵。
+\end{proof}
+
+命题 2(i) 具有重要的实用价值。假设需要证明 $A = B$，直接做法是验证对所有 $i, j$ 均有 $a_{ij} = b_{ij}$，但往往更容易证明对任意 $x$ 均有 $Ax = Bx$。也就是说，与其直接验证 $A = B$，不如证明 $A$ 与 $B$ 作用在任意向量 $x$ 上产生相同效果。
+
+命题 2(ii) 同样有重要推论。它表明：若 $x^{\T}Ax = x^{\T}Bx$ 对任意 $x$ 成立，则未必有 $A = B$，但必有 $A + A^{\T} = B + B^{\T}$。若进一步已知 $A$ 对称且 $x^{\T}Ax = x^{\T}Bx$ 对任意 $x$ 成立，仍不能推出 $A = B$，但可推出 $A = (B + B^{\T})/2$。这一结论在后文命题 13 与式 (42) 讨论第二识别定理时十分关键。
+
+\begin{supderiv}[补充推导：迹的循环置换与二次型对称化（第 2.1--2.2 节）]
+对第 2.1 节三矩阵循环置换，设 $A$ 为 $m \times n$、$B$ 为 $n \times p$、$C$ 为 $p \times m$（确保各乘积为方阵且维数相容）。在命题 1（$\tr U^{\T}V = \tr VU^{\T}$）中依次替换：
+\begin{align*}
+  \tr ABC &= \tr (A^{\T})^{\T}(BC) = \tr (BC)A = \tr BCA,
+    \tag*{\small （命题 1，取 $U = A^{\T},\, V = BC$）}\\
+  \tr BCA &= \tr (B^{\T})^{\T}(CA) = \tr (CA)B = \tr CAB.
+    \tag*{\small （再对 $B$ 与 $CA$ 用命题 1）}
+\end{align*}
+对命题 2(ii) 证明与推论，展开 $(e_i + e_j)^{\T}A(e_i + e_j) = 0$ 并令 $C = A - B$：
+\begin{align*}
+  0 &= (e_i + e_j)^{\T}A(e_i + e_j) = e_i^{\T}Ae_i + e_i^{\T}Ae_j + e_j^{\T}Ae_i + e_j^{\T}Ae_j
+    \tag*{\small （双线性展开）}\\
+    &= a_{ii} + a_{ij} + a_{ji} + a_{jj},
+    \tag*{\small （$e_i^{\T}Ae_j = a_{ij}$）}\\
+  4a_{ii} &= 0 \implies a_{ii} = 0 \implies a_{ij} + a_{ji} = 0,
+    \tag*{\small （取 $i = j$ 后代回上式）}\\
+  x^{\T}Ax = x^{\T}Bx\;\forall x &\iff x^{\T}(A - B)x = 0\;\forall x \iff (A - B)^{\T} = -(A - B)
+    \tag*{\small （命题 2(ii)）}\\
+  &\iff A + A^{\T} = B + B^{\T}.
+    \tag*{\small （移项整理）}
+\end{align*}
+若再知 $A = A^{\T}$，则 $2A = B + B^{\T}$，即 $A = (B + B^{\T})/2$。
+\end{supderiv}
+
+\paragraph{2.3\quad Kronecker 积}
+设 $A$ 为 $m \times n$ 矩阵，$B$ 为 $p \times q$ 矩阵。由下式定义的 $mp \times nq$ 矩阵
+\begin{equation}
+  \begin{pmatrix}
+    a_{11}B & \dots & a_{1n}B \\
+    \vdots  &       & \vdots  \\
+    a_{m1}B & \dots & a_{mn}B
+  \end{pmatrix}
+  \tag{Magnus 2}
+\end{equation}
+称为 $A$ 与 $B$ 的\term{Kronecker 积}{Kronecker product}，记作 $A \otimes B$。因此，$A \otimes B$ 对任意一对矩阵 $A$ 与 $B$ 均有定义；而普通矩阵乘积 $AB$ 仅当 $A$ 的列数等于 $B$ 的行数，或者 $A$、$B$ 之一为标量时才有定义。
+
+\paragraph{命题 3}
+以下三条性质表明 Kronecker 积确实是一种乘积运算：
+\begin{align*}
+  (A \otimes B) \otimes C &= A \otimes (B \otimes C), \\
+  (A + B) \otimes (C + D) &= A \otimes C + A \otimes D + B \otimes C + B \otimes D, \\
+  (A \otimes B)(C \otimes D) &= AC \otimes BD,
+\end{align*}
+其中第二式假定 $A + B$ 与 $C + D$ 均有定义，第三式假定 $AC$ 与 $BD$ 均有定义。
+
+\begin{proof}
+这些等式最直接的证法是套用定义逐块验证，但篇幅较长，此处从略。
+\end{proof}
+
+\paragraph{习题 1}
+对任意两个列向量 $a$ 与 $b$（维数不必相同），证明
+\[
+  a \otimes b^{\T} = ab^{\T} = b^{\T} \otimes a.
+\]
+
+\paragraph{解}
+其本质在于任意向量 $x$ 既可写作 $x \otimes 1$，也可写作 $1 \otimes x$。设 $a$ 与 $b$ 的维数分别为 $m$ 与 $n$，定义初等向量 $e_i$（$m \times 1$）与 $u_j$（$n \times 1$）。由命题 3，有
+\begin{align*}
+  e_i^{\T}(a \otimes b^{\T})u_j &= (e_i^{\T} \otimes 1)(a \otimes b^{\T})(1 \otimes u_j) = (e_i^{\T}a) \otimes (b^{\T}u_j) = a_i b_j = (ab^{\T})_{ij}, \\
+  e_i^{\T}(b^{\T} \otimes a)u_j &= (1 \otimes e_i^{\T})(b^{\T} \otimes a)(u_j \otimes 1) = (b^{\T}u_j) \otimes (e_i^{\T}a) = b_j a_i = (ab^{\T})_{ij}.
+\end{align*}
+
+下一个命题给出 Kronecker 积的转置、迹与逆。
+
+\paragraph{命题 4}
+以下等式成立：
+\begin{align*}
+  (A \otimes B)^{\T} &= A^{\T} \otimes B^{\T}, \\
+  \tr(A \otimes B) &= (\tr A)(\tr B), \\
+  (A \otimes B)^{-1} &= A^{-1} \otimes B^{-1},
+\end{align*}
+其中第二式假定 $A$ 与 $B$ 为方阵，第三式假定 $A$ 与 $B$ 非奇异。
+
+\begin{proof}
+前两式同样可由定义直接验证。对于第三式，设 $A$ 为 $m \times m$ 阵，$B$ 为 $n \times n$ 阵，利用命题 3 即得
+\[
+  (A \otimes B)(A^{-1} \otimes B^{-1}) = (AA^{-1}) \otimes (BB^{-1}) = I_m \otimes I_n = I_{mn}. \qedhere
+\]
+\end{proof}
+
+\paragraph{2.4\quad vec 算子}
+考虑 $m \times n$ 矩阵 $A$，记其 $n$ 个列向量为 $a_1, \dots, a_n$。将 $A$ 的各列自上而下依次堆叠，得到 $mn \times 1$ 向量 $\operatorname{vec} A$，从而将矩阵转化为向量：
+\begin{equation}
+  \operatorname{vec} A = \begin{pmatrix}
+    a_1 \\
+    a_2 \\
+    \vdots \\
+    a_n
+  \end{pmatrix}.
+  \tag{Magnus 3}
+\end{equation}
+vec 算子并非把矩阵转化为向量的唯一方式：也可以将 $A$ 的各行依次上下堆叠。不过，按列堆叠的 vec 变换如今最为通用。
+
+\paragraph{习题 2}
+设
+\[
+  A = \begin{pmatrix}
+    1 & 2 & 3 \\
+    4 & 5 & 6
+  \end{pmatrix},
+\]
+求 $\operatorname{vec} A$ 与 $\operatorname{vec} A^{\T}$。
+
+\paragraph{解}
+有 $\operatorname{vec} A = (1, 4, 2, 5, 3, 6)^{\T}$ 及 $\operatorname{vec} A^{\T} = (1, 2, 3, 4, 5, 6)^{\T}$。
+
+下面的结论建立了 vec 算子与迹之间的联系。
+
+\paragraph{命题 5}
+若 $A$ 与 $B$ 为同型矩阵，则
+\[
+  (\operatorname{vec} A)^{\T}(\operatorname{vec} B) = \tr A^{\T}B.
+\]
+
+\begin{proof}
+乘积 $(\operatorname{vec} A)^{\T}(\operatorname{vec} B)$ 将 $A$ 与 $B$ 的对应元素相乘再求和，即 $(\operatorname{vec} A)^{\T}(\operatorname{vec} B) = \sum_{ij} a_{ij} b_{ij}$。由命题 1 的证明，这恰好就是 $\tr A^{\T}B$ 的表达式。
+\end{proof}
+
+\paragraph{习题 3}
+设 $a$ 与 $b$ 为任意维数的列向量，证明
+\[
+  \operatorname{vec} ab^{\T} = b \otimes a.
+\]
+
+\paragraph{解}
+矩阵 $ab^{\T}$ 的第 $j$ 列恰好是 $b_j a$。
+
+上述习题将 Kronecker 积与 vec 算子联系了起来，其推广是一项极为常用且重要的工具。
+
+\paragraph{命题 6}
+对任意使得乘积 $ABC$ 有定义的矩阵 $A$、$B$、$C$，均有
+\[
+  \operatorname{vec} ABC = (C^{\T} \otimes A)\operatorname{vec} B.
+\]
+
+\begin{proof}
+对任意向量 $b$ 与 $e$，利用习题 3 可得
+\begin{align*}
+  \operatorname{vec}(Abe^{\T}C) &= \operatorname{vec}\bigl((Ab)(C^{\T}e)^{\T}\bigr) = (C^{\T}e) \otimes (Ab) \\
+  &= (C^{\T} \otimes A)(e \otimes b) = (C^{\T} \otimes A)\operatorname{vec}(be^{\T}).
+\end{align*}
+随后将 $B$ 写成 $B = \sum_{j} b_j e_j^{\T}$（其中 $b_j$ 与 $e_j$ 分别为 $B$ 与单位矩阵 $I$ 的第 $j$ 列），命题随即得证。
+\end{proof}
+
+\begin{supderiv}[补充推导：秩一外积向量化与命题 6 的线性延拓]
+对习题 3，设 $a \in \mathbb{R}^{m}$、$b = (b_1, \dots, b_n)^{\T} \in \mathbb{R}^{n}$。矩阵 $ab^{\T} = (b_1 a, \dots, b_n a)$ 按列依次堆叠即得
+\[
+  \operatorname{vec}(ab^{\T}) = \begin{pmatrix} b_1 a \\ \vdots \\ b_n a \end{pmatrix} = b \otimes a.
+\]
+对命题 6，由单位矩阵外积展开 $I = \sum_{j} e_j e_j^{\T}$ 得 $B = BI = \sum_{j} (Be_j)e_j^{\T} = \sum_{j} b_j e_j^{\T}$。利用 $\operatorname{vec}$ 的线性性与秩一情形结论：
+\begin{align*}
+  \operatorname{vec}(ABC)
+  &= \operatorname{vec}\!\left(\sum_{j} Ab_j e_j^{\T} C\right)
+   = \sum_{j} \operatorname{vec}(Ab_j e_j^{\T} C)
+    \tag*{\small （矩阵乘法与 $\operatorname{vec}$ 线性性）}\\
+  &= \sum_{j} (C^{\T} \otimes A)\operatorname{vec}(b_j e_j^{\T})
+    \tag*{\small （代入秩一情形结果）}\\
+  &= (C^{\T} \otimes A)\operatorname{vec}\!\left(\sum_{j} b_j e_j^{\T}\right)
+   = (C^{\T} \otimes A)\operatorname{vec} B.
+    \tag*{\small （提出左因子并合并求和）}
+\end{align*}
+\end{supderiv}
+
+\paragraph{2.5\quad 交换矩阵}
+设 $A$ 为 $m \times n$ 矩阵。向量 $\operatorname{vec} A$ 与 $\operatorname{vec} A^{\T}$ 包含相同的 $mn$ 个元素，只是排列顺序不同。因此，存在唯一的 $mn \times mn$ 矩阵将 $\operatorname{vec} A$ 变换为 $\operatorname{vec} A^{\T}$。该矩阵含有 $mn$ 个 $1$ 和 $mn(mn - 1)$ 个 $0$，称为\term{交换矩阵}{commutation matrix}，记作 $K_{mn}$。于是，
+\begin{equation}
+  K_{mn}\operatorname{vec} A = \operatorname{vec} A^{\T}. \tag{Magnus 4}
+\end{equation}
+当 $m = n$ 时，将 $K_{nn}$ 简记为 $K_n$。交换矩阵是一个每行每列恰好有一个 $1$、其余元素均为 $0$ 的方阵（这类矩阵称为置换矩阵）。
+
+\paragraph{习题 4}
+证明 $\tr K_n = n$。
+
+\paragraph{解}
+若 $A$ 为 $n \times n$ 方阵，则其第 $i$ 个主对角元素在 $\operatorname{vec} A$ 与 $\operatorname{vec} A^{\T}$ 中所处的位置相同。因此，$K_n$ 的第 $i$ 个对角块在第 $(i, i)$ 位置为 $1$，其余元素均为 $0$。对 $K_n$ 的主对角元素求和时，每个对角块贡献 $1$，合计为 $n$。
+
+\paragraph{命题 7}
+交换矩阵满足
+\[
+  K_{mn}^{\T} = K_{mn}^{-1} = K_{nm}.
+\]
+
+\begin{proof}
+所有置换矩阵都是正交矩阵，故 $K_{mn}^{\T} = K_{mn}^{-1}$。此外，用 $K_{nm}$ 左乘式 (4) 得 $K_{nm}K_{mn}\operatorname{vec} A = \operatorname{vec} A$，从而 $K_{nm}K_{mn} = I_{mn}$。
+\end{proof}
+
+交换矩阵的核心性质在于，它允许交换 Kronecker 积中两个矩阵的先后次序。
+
+\paragraph{命题 8}
+对任意 $m \times n$ 矩阵 $A$ 与 $p \times q$ 矩阵 $B$，有
+\[
+  K_{pm}(A \otimes B) = (B \otimes A)K_{qn}.
+\]
+
+\begin{proof}
+秉承命题 2(i) 的思路，最简便的证法不是直接核对矩阵恒等式，而是证明等式两侧矩阵对任意向量的\emph{作用效果}相同。任取 $q \times n$ 矩阵 $X$，反复应用式 (4) 与命题 6，可得
+\begin{align*}
+  K_{pm}(A \otimes B)\operatorname{vec} X &= K_{pm}\operatorname{vec} BXA^{\T} = \operatorname{vec} AX^{\T}B^{\T} \\
+  &= (B \otimes A)\operatorname{vec} X^{\T} = (B \otimes A)K_{qn}\operatorname{vec} X.
+\end{align*}
+因 $X$ 任意，结论成立。
+\end{proof}
+
+\paragraph{习题 5}
+令 $N_n = (I_{n^2} + K_n)/2$。证明 $N_n$ 是对称幂等矩阵，且对任意 $n \times n$ 矩阵 $A$ 均有 $N_n(A \otimes A) = (A \otimes A)N_n$。
+
+\paragraph{解}
+由命题 7，$K_n$ 对称且正交，故 $K_n^2 = I_{n^2}$，从而 $N_n = N_n^{\T} = N_n^2$。再由命题 8 得 $K_n(A \otimes A) = (A \otimes A)K_n$，因而 $N_n(A \otimes A) = (A \otimes A)N_n$。
+
+\paragraph{2.6\quad 复制矩阵}
+统计学与计量经济学中的许多矩阵是对称的。对对称矩阵求导时，必须把对称性考虑在内，这就需要用到复制矩阵。
+
+设 $A$ 为 $n \times n$ 方阵。记 $\operatorname{vech}(A)$（即“半向量化”算子）为从 $\operatorname{vec} A$ 中删去 $A$ 主对角线上方全部元素后所得的 $\frac{1}{2}n(n + 1) \times 1$ 向量。例如，当 $n = 3$ 时，划去主对角线上方的元素：
+\[
+  \begin{pmatrix}
+    a_{11} & \tikz[baseline=(n.base)]{\node[inner sep=0pt](n){$a_{12}$};\draw[line width=0.45pt](n.south west)--(n.north east);} & \tikz[baseline=(n.base)]{\node[inner sep=0pt](n){$a_{13}$};\draw[line width=0.45pt](n.south west)--(n.north east);} \\
+    a_{21} & a_{22} & \tikz[baseline=(n.base)]{\node[inner sep=0pt](n){$a_{23}$};\draw[line width=0.45pt](n.south west)--(n.north east);} \\
+    a_{31} & a_{32} & a_{33}
+  \end{pmatrix},
+\]
+再将剩余元素按列向量化，即得
+\[
+  \operatorname{vech}(A) = (a_{11}, a_{21}, a_{31}, a_{22}, a_{32}, a_{33})^{\T}.
+\]
+
+这样一来，当 $A$ 对称时，$\operatorname{vech}(A)$ 仅保留 $A$ 中一般意义下互异的元素。由于 $\operatorname{vec} A$ 的元素只是把 $\operatorname{vech}(A)$ 中的部分元素加以重复，故存在唯一的 $n^2 \times \frac{1}{2}n(n + 1)$ 矩阵，对任意对称矩阵 $A$ 将 $\operatorname{vech}(A)$ 变换为 $\operatorname{vec} A$。该矩阵称为\term{复制矩阵}{duplication matrix}，记作 $D_n$。因此，
+\begin{equation}
+  D_n\operatorname{vech}(A) = \operatorname{vec} A \qquad (A = A^{\T}). \tag{Magnus 5}
+\end{equation}
+矩阵 $D_n$ 具有列满秩 $\frac{1}{2}n(n + 1)$，因此 $D_n^{\T}D_n$ 非奇异。这说明可从式 (5) 唯一解出 $\operatorname{vech}(A)$：
+\begin{equation}
+  \operatorname{vech}(A) = (D_n^{\T}D_n)^{-1}D_n^{\T}\operatorname{vec} A \qquad (A = A^{\T}). \tag{Magnus 6}
+\end{equation}
+
+\paragraph{命题 9}
+复制矩阵与交换矩阵通过如下关系相连：
+\[
+  K_n D_n = D_n, \qquad D_n(D_n^{\T}D_n)^{-1}D_n^{\T} = \frac{1}{2}(I_{n^2} + K_n).
+\]
+
+% @fix: 原印 $\Delta_n = M_n - N_n$→$\Delta_n = N_n - M_n$（由 $M_n N_n = N_n M_n = M_n$ 得 $(N_n - M_n)^2 = N_n - M_n$，方为对称幂等矩阵）
+\begin{proof}
+设 $X$ 为对称 $n \times n$ 矩阵，则
+\[
+  K_n D_n\operatorname{vech}(X) = K_n\operatorname{vec} X = \operatorname{vec} X = D_n\operatorname{vech}(X).
+\]
+$X$ 的对称性不对 $\operatorname{vech}(X)$ 施加任何限制，故 $\operatorname{vech}(X)$ 是任意向量，第一式由此得证。为证第二式，令
+\[
+  M_n = D_n(D_n^{\T}D_n)^{-1}D_n^{\T}, \qquad N_n = \frac{1}{2}(I_{n^2} + K_n), \qquad \Delta_n = N_n - M_n.
+\]
+$M_n$ 与 $N_n$ 均为对称幂等矩阵（后者由习题 5 保证）。因 $K_n D_n = D_n$，有 $M_n N_n = N_n M_n = M_n$，从而 $\Delta_n$ 也是对称幂等矩阵。\yizhu{原书此处印作 $\Delta_n = M_n - N_n$，但由 $M_n N_n = N_n M_n = M_n$ 有 $(M_n - N_n)^2 = N_n - M_n$，须取 $\Delta_n = N_n - M_n$ 方为对称幂等矩阵，按上下文改。}又由习题 4 知 $\tr K_n = n$，于是
+\[
+  \tr M_n = \tr I_{n(n+1)/2} = n(n + 1)/2 = (n^2 + n)/2 = \tr N_n.
+\]
+这就给出 $r(\Delta_n) = \tr \Delta_n = 0$，故 $\Delta_n = 0$。
+\end{proof}
+
+人们对复制矩阵的兴趣，很大程度上源于矩阵 $D_n^{\T}(A \otimes A)D_n$ 的重要性：对对称矩阵 $X$ 而言，标量表达式 $\tr AXA^{\T}X$ 在统计学与计量经济学中频繁出现（参见习题 28 与第 13 节）。
+
+\paragraph{命题 10}
+设 $A$ 为 $n \times n$ 矩阵（不必对称）。矩阵 $D_n^{\T}(A \otimes A)D_n$ 满足如下性质：
+\begin{align*}
+  D_n(D_n^{\T}D_n)^{-1}D_n^{\T}(A \otimes A)D_n &= (A \otimes A)D_n, \\
+  \bigl(D_n^{\T}(A \otimes A)D_n\bigr)^{-1} &= (D_n^{\T}D_n)^{-1}D_n^{\T}(A^{-1} \otimes A^{-1})D_n(D_n^{\T}D_n)^{-1}, \\
+  \bigl|D_n^{\T}(A \otimes A)D_n\bigr| &= 2^{\frac{1}{2}n(n-1)} |A|^{n+1},
+\end{align*}
+其中第二式假定 $A$ 非奇异。
+
+\begin{proof}
+第一式直接由习题 5 与 $N_n D_n = D_n$ 推出。为证第二式，计算
+\begin{align*}
+  &D_n^{\T}(A \otimes A)D_n(D_n^{\T}D_n)^{-1}D_n^{\T}(A^{-1} \otimes A^{-1})D_n(D_n^{\T}D_n)^{-1} \\
+  &\quad = D_n^{\T}(A \otimes A)(A^{-1} \otimes A^{-1})D_n(D_n^{\T}D_n)^{-1} \\
+  &\quad = D_n^{\T}D_n(D_n^{\T}D_n)^{-1} = I_{n(n+1)/2}.
+\end{align*}
+第三式证明较难，它可由
+\[
+  \bigl|D_n^{\T}(A \otimes A)D_n\bigr| = |D_n^{\T}D_n|\,\bigl|(D_n^{\T}D_n)^{-1}D_n^{\T}(A \otimes A)D_n\bigr|
+\]
+以及以下两个事实推出：$|D_n^{\T}D_n| = 2^{\frac{1}{2}n(n-1)}$，且矩阵 $(D_n^{\T}D_n)^{-1}D_n^{\T}(A \otimes A)D_n$ 的特征值为 $\lambda_i \lambda_j$（$1 \le j \le i \le n$），其中 $\{\lambda_i\}$ 为 $A$ 的特征值；参见 Magnus（1988，定理 4.4 与 4.10）。
+\end{proof}
+
+\begin{supderiv}[补充推导（选读）：交换矩阵正交性与复制矩阵恒等式（命题 7、9、10）]
+对命题 7，$K_{mn}$ 是 $mn \times mn$ 置换矩阵，其各列为标准正交基的重新排列，故 $K_{mn}^{\T}K_{mn} = I_{mn}$，即 $K_{mn}^{\T} = K_{mn}^{-1}$；又 $K_{nm}K_{mn}\operatorname{vec} A = K_{nm}\operatorname{vec} A^{\T} = \operatorname{vec} A$ 对任意 $A$（即任意 $mn \times 1$ 向量）成立，由命题 2(i) 得 $K_{nm}K_{mn} = I_{mn}$，从而 $K_{mn}^{-1} = K_{nm}$。
+
+对命题 9，由 $K_n D_n = D_n$ 先算 $N_n D_n$，再证 $M_n N_n = N_n M_n = M_n$ 及 $\Delta_n = N_n - M_n$ 的幂等性：
+\begin{align*}
+  N_n D_n &= \frac{1}{2}(I_{n^2} + K_n)D_n = \frac{1}{2}(D_n + D_n) = D_n,
+    \tag*{\small （由 $K_n D_n = D_n$）}\\
+  N_n M_n &= N_n D_n(D_n^{\T}D_n)^{-1}D_n^{\T} = D_n(D_n^{\T}D_n)^{-1}D_n^{\T} = M_n,
+    \tag*{\small （代入 $N_n D_n = D_n$）}\\
+  M_n N_n &= (N_n M_n)^{\T} = M_n^{\T} = M_n,
+    \tag*{\small （$M_n, N_n$ 均对称）}\\
+  \Delta_n^2 &= (N_n - M_n)^2 = N_n^2 - N_n M_n - M_n N_n + M_n^2
+    \tag*{\small （展开平方）}\\
+  &= N_n - M_n - M_n + M_n = N_n - M_n = \Delta_n.
+    \tag*{\small （$N_n^2 = N_n,\, M_n^2 = M_n$）}
+\end{align*}
+文中 $r(\Delta_n)$ 表示矩阵的秩。对称幂等矩阵的特征值仅取 $0$ 或 $1$，其秩等于非零特征值个数即等于迹，故 $r(\Delta_n) = \tr\Delta_n = \tr N_n - \tr M_n = 0$，推出 $\Delta_n = 0$。
+
+对命题 10，第一式与第二式的首个等号分别由命题 9、习题 5 与 $N_n D_n = D_n$ 得出：
+\begin{align*}
+  D_n(D_n^{\T}D_n)^{-1}D_n^{\T}(A \otimes A)D_n
+  &= N_n(A \otimes A)D_n = (A \otimes A)N_n D_n = (A \otimes A)D_n,
+    \tag*{\small （命题 9 与习题 5）}\\
+  D_n(D_n^{\T}D_n)^{-1}D_n^{\T}(A^{-1} \otimes A^{-1})D_n
+  &= (A^{-1} \otimes A^{-1})D_n.
+    \tag*{\small （上式用于 $A^{-1}$）}
+\end{align*}
+将第二式代入命题 10 证明首行，即消去中间因子 $D_n(D_n^{\T}D_n)^{-1}D_n^{\T}$。
+\end{supderiv}
+
+\begin{supfig}{交换矩阵 $K_{2}$ 与复制矩阵 $D_{3}$ 的非零元素结构}
+\supgraphic[0.92]{M01-1.pdf}
+图 (a) 给出 $n = 2$ 时 $4 \times 4$ 交换矩阵 $K_2$ 按 $2 \times 2$ 分块的结构：两个主对角块分别仅在 $(1,1)$ 与 $(2,2)$ 处为 $1$（蓝色，对应 $a_{11}$ 与 $a_{22}$ 位置不变），故 $\tr K_2 = 2$（习题 4）；非对角块的两个 $1$（橙色）将 $a_{21}$ 与 $a_{12}$ 互换。图 (b) 展示 $9 \times 6$ 复制矩阵 $D_3$：每行恰有一个 $1$，故各列两两正交；对应主对角元的 $3$ 列（蓝色）各含 $1$ 个 $1$，对应非对角元的 $3$ 列（红色）各含 $2$ 个 $1$，因此 $D_3^{\T}D_3 = \operatorname{diag}(1, 2, 2, 1, 2, 1)$，行列式 $|D_3^{\T}D_3| = 2^3$（命题 10）。
+\end{supfig}
+
+\compsub{Magnus 第 3 节}{矩阵导数的定义}
+
+矩阵微积分使用六项工具（已在上一节介绍），并依托两大支柱：矩阵导数的正确定义与微分概念。本节讨论如何定义矩阵导数，下一节引入微分。
+
+设 $x$（$n \times 1$）与 $y$（$m \times 1$）为两个向量，且 $y$ 是 $x$ 的函数，记作 $y = f(x)$。$y$ 关于 $x$ 的导数是什么？先考虑线性方程 $y = f(x) = Ax$，其中 $A$ 为 $m \times n$ 常数矩阵。其导数为 $A$，写作
+\begin{equation}
+  \frac{\partial f(x)}{\partial x^{\T}} = A. \tag{Magnus 7}
+\end{equation}
+记号 $\partial f(x)/\partial x^{\T}$ 只是一种记法，并无其他含义。有时也把导数写作 $Df(x)$ 或 $f'(x)$，但后者仅在不致与转置混淆时使用。采用 $\partial f(x)/\partial x^{\T}$ 意在强调：将 $m \times 1$ 列向量 $f$ 对 $1 \times n$ 行向量 $x^{\T}$ 求导，得到 $m \times n$ 导数矩阵。
+
+更一般地，$f(x)$ 的导数是一个包含全部偏导数 $\partial f_i(x)/\partial x_j$ 的 $m \times n$ 矩阵，且按特定次序排列：
+\begin{equation}
+  \frac{\partial f(x)}{\partial x^{\T}} = \begin{pmatrix}
+    \partial f_1(x)/\partial x_1 & \partial f_1(x)/\partial x_2 & \dots & \partial f_1(x)/\partial x_n \\
+    \partial f_2(x)/\partial x_1 & \partial f_2(x)/\partial x_2 & \dots & \partial f_2(x)/\partial x_n \\
+    \vdots                       & \vdots                       &       & \vdots                       \\
+    \partial f_m(x)/\partial x_1 & \partial f_m(x)/\partial x_2 & \dots & \partial f_m(x)/\partial x_n
+  \end{pmatrix}.
+  \tag{Magnus 8}
+\end{equation}
+向量导数只有这一种定义。当然，人们也可以把这 $mn$ 个偏导数按其他方式排布，但那些其他组合并非导数，毫无实用价值，应当避免。
+
+注意到式 (8) 中导数矩阵的每一行包含 $f$ 的\emph{单个}分量关于 $x$ 的\emph{全部}分量的偏导数，每一列则包含 $f$ 的\emph{全部}分量关于 $x$ 的\emph{单个}分量的偏导数。这是导数的本质特征。由此推知，标量函数（例如 $y = a^{\T}x$，其中 $a$ 为常数向量）的导数是一个行向量；在该例中为 $a^{\T}$。因此，$a^{\T}x$ 的导数是 $a^{\T}$，而非 $a$。
+
+从向量函数 $f(x)$ 推广到矩阵函数 $F(X)$ 时，必须保留导数概念的这一本质。尽管保持矩阵 $X$ 与 $F$ 原有结构不变的做法很有诱惑力——这也是 20 世纪 60 年代末最初构造矩阵导数时的思路——但直到 20 世纪 80 年代初，人们才意识到那是一种错误的推广，因为它没有维系导数的本质概念；关于矩阵导数概念的进一步讨论见 Magnus（2010），历史演变的简述见 Magnus（2024）。
+
+如今我们已经明白：面对一组函数与一组变量（无论它们排成矩阵 $F$ 与 $X$ 还是其他形式），真正需要的是对函数和变量分别作\emph{一维}排序。我们选用 $\operatorname{vec} F$ 与 $\operatorname{vec} X$，因为它们是目前最通用的向量化方式。事实上，选用哪种向量化方式本身并不重要，甚至可以对 $F$ 和 $X$ 采用不同的向量化方式（尽管这样容易引起混淆，不推荐这样做）。
+
+然而，一旦选定了向量化方式，就必须始终恪守，使得导数
+\begin{equation}
+  \frac{\partial \operatorname{vec} F(X)}{\partial (\operatorname{vec} X)^{\T}} \tag{Magnus 9}
+\end{equation}
+具备如下本质性质：每一行包含 $F$ 的\emph{单个}元素关于 $X$ 的\emph{全部}元素的偏导数，每一列包含 $F$ 的\emph{全部}元素关于 $X$ 的\emph{单个}元素的偏导数。这是矩阵导数唯一正确的定义。
+
+\begin{supnote}[补充理解：分子布局、分母布局与全套讲义的记号衔接]
+Magnus 式 (8) 采用矩阵微积分中的\term{分子布局}{numerator layout}：导数 $\partial f(x)/\partial x^{\T}$ 的行数与分子 $f$ 同维、列数与分母 $x$ 同维（$m \times n$），从而标量函数 $f(x)$ 的导数 $\partial f/\partial x^{\T}$ 是 $1 \times n$ 行向量。与之相对，Strang 主线与 Ding 附录 A.2 习惯采用\term{分母布局}{denominator layout}，将标量函数梯度 $\nabla f(x) = \partial f/\partial x$ 记为 $n \times 1$ 列向量，二者互为转置。此外，Bishop《深度学习：基础与概念》附录 A.3 对标量关于矩阵求导保留矩阵形状（例如 $\partial\tr A/\partial A = I$），而 Magnus 式 (9) 一律先向量化再排列为 $(\operatorname{vec} I)^{\T}$。采用分子布局加 $\operatorname{vec}$ 的核心好处在于链式法则（式 (18)）按从左到右的自然顺序相乘、无需反复转置，且从标量、向量到矩阵形式完全统一。
+\end{supnote}
+
+\compsub{Magnus 第 4 节}{微分}
+
+\paragraph{4.1\quad 定义、记号与法则}
+设 $f$ 为一元标量函数，例如 $f(x) = x^2$。在导数 $f'(x)$ 存在的点 $x$ 处，定义微分 $\mathrm{d}f(x)$ 为关于 $u$ 的线性函数
+\begin{equation}
+  \mathrm{d}f(x)(u) = f'(x)u, \tag{Magnus 10}
+\end{equation}
+其中 $u$ 为 $\mathbb{R}$ 中任意一点。微分与导数密切相关，但二者并非同一概念：微分是几何概念，而导数是代数概念，是用某个数值（斜率或 Jacobian）来表示微分。
+
+\paragraph{习题 6}
+证明：
+\begin{align*}
+  f(x) = x &\Longrightarrow \mathrm{d}f(x)(u) = u, \\
+  f(x) = x^2 &\Longrightarrow \mathrm{d}f(x)(u) = 2xu, \\
+  f(x) = \sin(x) &\Longrightarrow \mathrm{d}f(x)(u) = \cos(x)u, \\
+  f(x) = \sin^2(x) &\Longrightarrow \mathrm{d}f(x)(u) = 2\sin(x)\cos(x)u.
+\end{align*}
+
+\paragraph{解}
+上述结果均直接由定义式 (10) 得出，其中最后一式需用到链式法则：
+\[
+  \frac{\mathrm{d}\sin^2(x)}{\mathrm{d}x} = \frac{\mathrm{d}\sin^2(x)}{\mathrm{d}\sin(x)}\frac{\mathrm{d}\sin(x)}{\mathrm{d}x} = 2\sin(x)\cos(x).
+\]
+
+习题 6 表明，恒等函数 $f(x) = x$ 对应的微分为 $\mathrm{d}x(u) = u$。因此，$\mathrm{d}f(x)(u) = f'(x)\,\mathrm{d}x(u)$，或简记为
+\begin{equation}
+  \mathrm{d}f(x) = f'(x)\,\mathrm{d}x, \tag{Magnus 11}
+\end{equation}
+下文均采用这一记法。
+
+\paragraph{习题 7}
+证明：
+\begin{align*}
+  \mathrm{d}x^2 &= 2x\,\mathrm{d}x, \\
+  \mathrm{d}\sin(x) &= \cos(x)\,\mathrm{d}x, \\
+  \mathrm{d}\sin^2(x) &= 2\sin(x)\cos(x)\,\mathrm{d}x.
+\end{align*}
+
+\paragraph{解}
+只需在上一题中将 $u$ 替换为 $\mathrm{d}x$，即刻得证。
+
+微分是一个算子，确切地说是线性算子，它服从如下简明法则：
+\begin{align}
+  \mathrm{d}a &= 0 \qquad (a \text{ 为常数}), \notag \\
+  \mathrm{d}(ax) &= a\,\mathrm{d}x \qquad (a \text{ 为常数}), \notag \\
+  \mathrm{d}(f(x) + g(x)) &= \mathrm{d}f(x) + \mathrm{d}g(x), \notag \\
+  \mathrm{d}(f(x)g(x)) &= (\mathrm{d}f(x))\,g(x) + f(x)\,\mathrm{d}g(x). \tag{Magnus 12}
+\end{align}
+
+\paragraph{4.2\quad Cauchy 不变性法则}
+关于导数所熟知的链式法则同样适用于微分，此时称为\term{Cauchy 不变性法则}{Cauchy's rule of invariance}。Cauchy 法则表明，对函数取微分保持函数的复合结构。形式地说，若 $z = h(x) = f(g(x))$ 是函数 $y = g(x)$ 与 $z = f(y)$ 的复合，则 $\mathrm{d}y = g'(x)\,\mathrm{d}x$ 且 $\mathrm{d}z = f'(y)\,\mathrm{d}y$，于是
+\begin{equation}
+  \mathrm{d}z = f'(y)\,\mathrm{d}y = f'(y)g'(x)\,\mathrm{d}x = f'(g(x))\,g'(x)\,\mathrm{d}x. \tag{Magnus 13}
+\end{equation}
+
+\paragraph{习题 8}
+利用 Cauchy 不变性法则求函数 $\sin^2(x)$、$e^{x^2}$ 与 $e^{\sin(x^2)}$ 的微分。
+
+\paragraph{解}
+计算如下：
+\begin{align*}
+  \mathrm{d}\sin^2(x) &= 2\sin(x)\,\mathrm{d}\sin(x) = 2\sin(x)\cos(x)\,\mathrm{d}x, \\
+  \mathrm{d}e^{x^2} &= e^{x^2}\mathrm{d}x^2 = 2e^{x^2}x\,\mathrm{d}x, \\
+  \mathrm{d}e^{\sin(x^2)} &= e^{\sin(x^2)}\,\mathrm{d}\sin(x^2) = e^{\sin(x^2)}\cos(x^2)\,\mathrm{d}x^2 \\
+  &= 2x\,e^{\sin(x^2)}\cos(x^2)\,\mathrm{d}x.
+\end{align*}
+注意到此处推导 $\mathrm{d}\sin^2(x)$ 与习题 6、7 相比有一处细微差别：习题 6 用的是链式法则，而此处用的是 Cauchy 不变性法则，后者更为简洁。
+
+与链式法则一样，Cauchy 法则是微分学中的核心工具。假定我们后来意识到函数 $\sin^2(x)$ 中的 $x$ 依赖于 $t$，例如 $x = t^2$，此时不必从头重新计算 $\sin^2(t^2)$ 的微分，只需直接写出
+\[
+  \mathrm{d}\sin^2(t^2) = 2\sin(t^2)\cos(t^2)\,\mathrm{d}t^2 = 4t\sin(t^2)\cos(t^2)\,\mathrm{d}t.
+\]
+因此，Cauchy 法则允许我们依次递进地套用微积分法则。
+
+若已知导数，便可算出微分；但就本文目的而言，我们需要反向而行——从微分求出导数。之所以能做到这一点，是因为
+\begin{equation}
+  \mathrm{d}f(x) = \alpha(x)\,\mathrm{d}x \Longleftrightarrow f'(x) = \alpha(x), \tag{Magnus 14}
+\end{equation}
+其中 $\alpha$ 可依赖于 $x$，但不依赖于 $\mathrm{d}x$。式 (14) 是\term{第一识别定理}{first identification theorem}（命题 11）的特例。它说明我们可以从微分\emph{识别}出导数（反之亦然），从而微分概念与人们熟知的导数概念是等价的。
+
+\paragraph{4.3\quad 向量函数}
+迄今为止，我们只涉及一元标量函数，读者或许会疑惑为何要多此一举引入微分：相较于更熟悉的导数，微分似乎并未显现多大优势。对一元标量函数而言确实如此，但对多元向量函数则不然，下面即转入这一情形。
+
+设 $f$ 为 $n \times 1$ 向量 $x$ 的 $m \times 1$ 向量函数。导数 $Df(x)$ 是 $m \times n$ 矩阵，而微分 $\mathrm{d}f(x)$ 与 $f$ 具有相同维数，仍为 $m \times 1$。可见，使用微分的实际优势在于它保持了函数的维数（阶）。这一简单事实在实践中意义重大，推广到矩阵情形时尤为突出。
+
+向量函数 $f$ 的微分定义为
+\begin{equation}
+  \mathrm{d}f(x)(u) = (Df(x))\,u, \tag{Magnus 15}
+\end{equation}
+这是式 (10) 的推广。与一维情形相同，恒等函数 $f(x) = x$ 给出 $\mathrm{d}x(u) = u$，由此可写作
+\begin{equation}
+  \mathrm{d}f(x) = (Df(x))\,\mathrm{d}x, \tag{Magnus 16}
+\end{equation}
+这是式 (11) 的推广。
+
+\paragraph{习题 9}
+求函数 $f(x) = x_1^2 x_2$ 的微分。
+
+\paragraph{解}
+有
+\[
+  \mathrm{d}f(x) = \frac{\partial f(x)}{\partial x_1}\,\mathrm{d}x_1 + \frac{\partial f(x)}{\partial x_2}\,\mathrm{d}x_2 = 2x_1 x_2\,\mathrm{d}x_1 + x_1^2\,\mathrm{d}x_2,
+\]
+其中 $f(x)$ 与 $\mathrm{d}f(x)$ 均为标量。
+
+一元标量函数的运算法则 (12) 可直接推广至多元向量函数：
+\begin{align}
+  \mathrm{d}a &= 0, \qquad \mathrm{d}(x^{\T}) = (\mathrm{d}x)^{\T}, \qquad \mathrm{d}(a^{\T}x) = a^{\T}\,\mathrm{d}x, \notag \\
+  \mathrm{d}(x + y) &= \mathrm{d}x + \mathrm{d}y, \qquad \mathrm{d}(x^{\T}y) = (\mathrm{d}x)^{\T}y + x^{\T}\,\mathrm{d}y, \tag{Magnus 17}
+\end{align}
+其中 $x$、$y$ 为向量，$a$ 为实常数向量，且三者同维。
+
+在习题 9 中，我们先算导数再得微分；但我们的目标是先算微分再求导数，做法如下。
+
+\paragraph{习题 10}
+不先计算偏导数，重新求函数 $f(x) = x_1^2 x_2$ 的微分。
+
+\paragraph{解}
+直接利用运算法则，写出
+\begin{align*}
+  \mathrm{d}f(x) &= \mathrm{d}\bigl(x_1^2 x_2\bigr) = (\mathrm{d}x_1^2)x_2 + x_1^2(\mathrm{d}x_2) = 2x_1 x_2\,\mathrm{d}x_1 + x_1^2\,\mathrm{d}x_2 \\
+  &= (2x_1 x_2,\, x_1^2) \begin{pmatrix}
+    \mathrm{d}x_1 \\
+    \mathrm{d}x_2
+  \end{pmatrix},
+\end{align*}
+由此直接识别出导数 $Df(x) = (2x_1 x_2,\, x_1^2)$。
+
+\paragraph{4.4\quad 第一识别定理}
+通过从微分识别导数，我们已把一元标量函数的识别结论 (14) 推广到了多元向量函数。这一一对应关系正式陈述如下。
+
+\paragraph{命题 11（第一识别定理）}
+\[
+  \mathrm{d}f(x) = A(x)\,\mathrm{d}x \Longleftrightarrow Df(x) = A(x).
+\]
+
+\begin{supderiv}[补充推导：第一识别定理的证明]
+由向量函数微分定义式 (16) 有 $\mathrm{d}f(x) = (Df(x))\,\mathrm{d}x$，固定 $x$ 后两式作差：
+\begin{align*}
+  \mathrm{d}f(x) = A(x)\,\mathrm{d}x \quad\text{对任意 }\mathrm{d}x\text{ 成立}
+  &\iff \bigl(Df(x) - A(x)\bigr)\,\mathrm{d}x = 0 \quad\text{对任意 }\mathrm{d}x\text{ 成立}
+    \tag*{\small （代入式 (16) 并移项）}\\
+  &\iff Df(x) - A(x) = 0 \iff Df(x) = A(x).
+    \tag*{\small （命题 2(i)）}
+\end{align*}
+\end{supderiv}
+
+下面将命题 11 应用于线性函数与二次函数，它们是统计学与计量经济学中最常用的函数。
+
+\paragraph{习题 11}
+求线性函数 $a^{\T}x$（$a$ 为常数向量）与二次函数 $x^{\T}Ax$（$A$ 为常数方阵）的导数。
+
+\paragraph{解}
+将所有步骤完整写出（实际计算中通常不必如此详尽）：
+\begin{align*}
+  \mathrm{d}(a^{\T}x) &= (\mathrm{d}a)^{\T}x + a^{\T}(\mathrm{d}x) = a^{\T}\,\mathrm{d}x, \\
+  \mathrm{d}(x^{\T}Ax) &= (\mathrm{d}x)^{\T}Ax + x^{\T}(\mathrm{d}A)x + x^{\T}A(\mathrm{d}x) \\
+  &= x^{\T}A^{\T}\,\mathrm{d}x + x^{\T}A\,\mathrm{d}x = x^{\T}(A + A^{\T})\,\mathrm{d}x,
+\end{align*}
+其中利用了常数的微分为 $0$ 以及标量的转置等于其本身，故 $(\mathrm{d}x)^{\T}Ax = x^{\T}A^{\T}\,\mathrm{d}x$。由此得导数为
+\[
+  \frac{\partial a^{\T}x}{\partial x^{\T}} = a^{\T}, \qquad \frac{\partial x^{\T}Ax}{\partial x^{\T}} = x^{\T}(A + A^{\T}).
+\]
+特别地，当 $A$ 对称时，$x^{\T}Ax$ 的导数为 $2x^{\T}A$。无论哪种情形，导数均为\emph{行}向量而非列向量。
+
+\paragraph{4.5\quad 向量函数的 Cauchy 不变性}
+现设 $z = f(y)$ 且 $y = g(x)$，从而 $z = f(g(x))$。于是有
+\begin{equation}
+  \frac{\partial z}{\partial x^{\T}} = \frac{\partial z}{\partial y^{\T}}\frac{\partial y}{\partial x^{\T}}. \tag{Magnus 18}
+\end{equation}
+这就是向量函数的链式法则。微分对应的结论如下。
+
+\paragraph{命题 12（Cauchy 不变性）}
+设 $z = f(y)$ 且 $y = g(x)$，从而 $z = f(g(x))$，则
+\[
+  \mathrm{d}z = A(y)B(x)\,\mathrm{d}x,
+\]
+其中 $A(y)$ 与 $B(x)$ 由下式定义：
+\[
+  \mathrm{d}z = A(y)\,\mathrm{d}y, \qquad \mathrm{d}y = B(x)\,\mathrm{d}x.
+\]
+
+实践中，我们通常避免再引入新变量 $z$ 或新函数 $h(x) = f(g(x))$：将 $z$ 视为 $y$ 的函数时记作 $f(y)$，视为 $x$ 的函数时记作 $f(x)$。在这一记号约定下，命题 12 可改写为
+\begin{equation}
+  \mathrm{d}f(x) = A(y)B(x)\,\mathrm{d}x, \tag{Magnus 19}
+\end{equation}
+其中 $\mathrm{d}f(y) = A(y)\,\mathrm{d}y$ 且 $\mathrm{d}y = \mathrm{d}g(x) = B(x)\,\mathrm{d}x$。在需要权衡字面严密性与可读性时，这类记号变通在数学中十分常见。事实上，链式法则 (18) 通常就写作 $\partial f(x)/\partial x^{\T} = (\partial f(y)/\partial y^{\T})(\partial y/\partial x^{\T})$，并不会引起异议。
+
+\paragraph{习题 12}
+求以下函数的导数：
+\[
+  f(x) = \begin{pmatrix}
+    x_1^2 - x_2^2 \\
+    x_1 x_2 x_3
+  \end{pmatrix},
+  \qquad
+  x = (x_1, x_2, x_3)^{\T}.
+\]
+
+\paragraph{解}
+其微分为
+\begin{align*}
+  \mathrm{d}f(x) &= \begin{pmatrix}
+    \mathrm{d}(x_1^2) - \mathrm{d}(x_2^2) \\
+    \mathrm{d}(x_1 x_2 x_3)
+  \end{pmatrix}
+  = \begin{pmatrix}
+    2x_1\,\mathrm{d}x_1 - 2x_2\,\mathrm{d}x_2 \\
+    (\mathrm{d}x_1)x_2 x_3 + x_1(\mathrm{d}x_2)x_3 + x_1 x_2\,\mathrm{d}x_3
+  \end{pmatrix} \\
+  &= \begin{pmatrix}
+    2x_1 & -2x_2 & 0 \\
+    x_2 x_3 & x_1 x_3 & x_1 x_2
+  \end{pmatrix}
+  \begin{pmatrix}
+    \mathrm{d}x_1 \\
+    \mathrm{d}x_2 \\
+    \mathrm{d}x_3
+  \end{pmatrix},
+\end{align*}
+由此识别出导数为
+\[
+  \frac{\partial f(x)}{\partial x^{\T}} = \begin{pmatrix}
+    2x_1 & -2x_2 & 0 \\
+    x_2 x_3 & x_1 x_3 & x_1 x_2
+  \end{pmatrix}.
+\]
+
+\paragraph{习题 13}
+设
+\[
+  f(y) = e^{y_1}\sin(y_2), \qquad y_1 = x_1 x_2^2, \qquad y_2 = x_1^2 x_2.
+\]
+求 $f$ 关于 $x = (x_1, x_2)^{\T}$ 的导数。
+
+\paragraph{解}
+采用记号约定 (19)，写出
+\begin{align*}
+  \mathrm{d}f(y) &= (\mathrm{d}e^{y_1})\sin(y_2) + e^{y_1}\,\mathrm{d}\sin(y_2) \\
+  &= e^{y_1}\sin(y_2)\,\mathrm{d}y_1 + e^{y_1}\cos(y_2)\,\mathrm{d}y_2 = a(y)^{\T}\mathrm{d}y,
+\end{align*}
+其中
+\[
+  a(y) = e^{y_1}\begin{pmatrix}
+    \sin(y_2) \\
+    \cos(y_2)
+  \end{pmatrix},
+  \qquad
+  \mathrm{d}y = \begin{pmatrix}
+    \mathrm{d}y_1 \\
+    \mathrm{d}y_2
+  \end{pmatrix}.
+\]
+此外，
+\[
+  \mathrm{d}y = \begin{pmatrix}
+    x_2^2 & 2x_1 x_2 \\
+    2x_1 x_2 & x_1^2
+  \end{pmatrix}
+  \begin{pmatrix}
+    \mathrm{d}x_1 \\
+    \mathrm{d}x_2
+  \end{pmatrix}
+  = B(x)\,\mathrm{d}x.
+\]
+因此，
+\[
+  \mathrm{d}f(x) = a(y)^{\T}\mathrm{d}y = a(y)^{\T}B(x)\,\mathrm{d}x = c_1\,\mathrm{d}x_1 + c_2\,\mathrm{d}x_2,
+\]
+其中
+\begin{align*}
+  c_1 &= x_2 e^{y_1}\bigl(x_2\sin(y_2) + 2x_1\cos(y_2)\bigr), \\
+  c_2 &= x_1 e^{y_1}\bigl(x_1\cos(y_2) + 2x_2\sin(y_2)\bigr),
+\end{align*}
+从而导数为 $\partial f(x)/\partial x^{\T} = (c_1, c_2)$。
+
+\compsub{Magnus 第 5 节}{最优化}
+
+设 $f(x)$ 为标量函数，希望关于 $n \times 1$ 向量 $x$ 对其进行优化。为此，先计算微分 $\mathrm{d}f(x) = a(x)^{\T}\mathrm{d}x$，再令 $a(x) = 0$。
+
+\paragraph{习题 14}
+极小化函数
+\[
+  f(x) = \frac{1}{2}x^{\T}Ax - b^{\T}x,
+\]
+其中矩阵 $A$ 正定。
+
+\paragraph{解}
+其微分为
+\[
+  \mathrm{d}f(x) = x^{\T}A\,\mathrm{d}x - b^{\T}\,\mathrm{d}x = (Ax - b)^{\T}\mathrm{d}x,
+\]
+因为正定矩阵按定义必对称。\footnote{（半）定矩阵\emph{必须}是对称的。例如，$A = \begin{pmatrix} 1 & 3 \\ -6 & 9 \end{pmatrix}$ 对所有非零 $x$ 均满足 $x^{\T}Ax > 0$，但其特征值甚至不是实数，更谈不上为正。该矩阵\emph{不是}正定矩阵。}解 $\hat{x}$ 须满足 $A\hat{x} - b = 0$，从而 $\hat{x} = A^{-1}b$。函数 $f$ 在 $\hat{x}$ 处取得绝对最小值，令 $y = x - \hat{x}$ 即可验证：
+\[
+  y^{\T}Ay = (x - A^{-1}b)^{\T}A(x - A^{-1}b) = 2f(x) + b^{\T}A^{-1}b.
+\]
+由于 $A$ 正定，$y^{\T}Ay$ 在 $y = 0$ 处取最小值，因而 $f(x)$ 在 $x = \hat{x}$ 处取最小值。另一种证法是注意到 $f(x)$ 严格凸，并利用任意（严格）凸函数必取得（严格）绝对最小值这一事实。
+
+接下来考虑带约束的情形，设约束条件为 $g(x) = 0$。此时需要在该约束下优化目标函数，因而需借助 Lagrange 理论，步骤如下。首先定义 Lagrange 函数：
+\begin{equation}
+  \mathcal{L}(x) = f(x) - \lambda g(x), \tag{Magnus 20}
+\end{equation}
+其中 $\lambda$ 为 Lagrange 乘子。随后求 $\mathcal{L}(x)$ 关于 $x$ 的微分：
+\begin{equation}
+  \mathrm{d}\mathcal{L}(x) = \mathrm{d}f(x) - \lambda\,\mathrm{d}g(x), \tag{Magnus 21}
+\end{equation}
+并令其为零。方程组
+\begin{equation}
+  \frac{\partial f(x)}{\partial x^{\T}} = \lambda\frac{\partial g(x)}{\partial x^{\T}}, \qquad g(x) = 0 \tag{Magnus 22}
+\end{equation}
+称为\term{一阶条件}{first-order conditions}。从这 $n + 1$ 个方程中可解出 $n + 1$ 个未知量（$x$ 与 $\lambda$）。
+
+\paragraph{习题 15}
+设 $A$ 正定，在约束 $c^{\T}x = 0$ 下极小化函数
+\[
+  f(x) = \frac{1}{2}x^{\T}Ax - b^{\T}x.
+\]
+
+\paragraph{解}
+写出 Lagrange 函数：
+\[
+  \mathcal{L}(x) = \frac{1}{2}x^{\T}Ax - b^{\T}x - \lambda c^{\T}x.
+\]
+$\mathcal{L}(x)$ 的微分为
+\[
+  \mathrm{d}\mathcal{L}(x) = (Ax - b)^{\T}\mathrm{d}x - \lambda c^{\T}\,\mathrm{d}x = (Ax - b - \lambda c)^{\T}\mathrm{d}x,
+\]
+由此得一阶条件 $Ax - b - \lambda c = 0$ 与 $c^{\T}x = 0$。第一式给出 $x = A^{-1}(b + \lambda c)$，代入约束得 $0 = c^{\T}x = c^{\T}A^{-1}(b + \lambda c)$。解得 $\tilde{\lambda} = -c^{\T}A^{-1}b/c^{\T}A^{-1}c$，从而约束最优解在如下点处取得：
+\[
+  \tilde{x} = A^{-1}(b + \tilde{\lambda}c) = A^{-1}b - \frac{c^{\T}A^{-1}b}{c^{\T}A^{-1}c}A^{-1}c.
+\]
+
+另一种做法是将一阶条件写成
+\[
+  \begin{pmatrix}
+    A & c \\
+    c^{\T} & 0
+  \end{pmatrix}
+  \begin{pmatrix}
+    x \\
+    -\lambda
+  \end{pmatrix}
+  = \begin{pmatrix}
+    b \\
+    0
+  \end{pmatrix},
+\]
+通过对左端矩阵求逆解出 $x$ 与 $-\lambda$。注意到将未知量取为 $x$ 与 $-\lambda$（而非 $x$ 与 $\lambda$），可使左端矩阵保持对称。无论在理论上还是计算上，对称矩阵都比非对称矩阵更易于处理，因此只要可能，就应尽量使用对称矩阵。
+
+无论采用哪种解法，由于 $f(x)$ 是线性-二次函数（因而严格凸）且约束为线性的，故 $f(x)$ 在约束下于 $\tilde{x}$ 处取得绝对最小值。
+
+若约束 $g$ 是向量而非标量，则存在不止一个而是多个（设为 $m$ 个）约束条件。此时需要 $m$ 个乘子，做法如下。首先定义 Lagrange 函数
+\begin{equation}
+  \mathcal{L}(x) = f(x) - l^{\T}g(x), \tag{Magnus 23}
+\end{equation}
+其中 $l = (\lambda_1, \lambda_2, \dots, \lambda_m)^{\T}$ 为 Lagrange 乘子向量。再求 $\mathcal{L}(x)$ 关于 $x$ 的微分：
+\begin{equation}
+  \mathrm{d}\mathcal{L}(x) = \mathrm{d}f(x) - l^{\T}\mathrm{d}g(x), \tag{Magnus 24}
+\end{equation}
+并令其为零。方程组
+\begin{equation}
+  \frac{\partial f(x)}{\partial x^{\T}} = l^{\T}\frac{\partial g(x)}{\partial x^{\T}}, \qquad g(x) = 0 \tag{Magnus 25}
+\end{equation}
+构成 $n + m$ 个方程（一阶条件）。若能求解该方程组，即可得到解 $\hat{x}$ 与 $\hat{l}$。
+
+\paragraph{习题 16}
+证明：带约束优化一个函数并不等价于优化其 Lagrange 函数。
+
+\paragraph{解}
+一个简单的反例是优化问题：在约束 $x + y = 2$ 下求 $\max(xy)$。该问题的解为 $x = y = 1$，但 Lagrange 函数 $\mathcal{L}(x, y) = xy - \lambda(x + y - 2)$ 在 $(1, 1)$ 处有鞍点。
+
+Lagrange 方法给出的是某给定点 $\hat{x}$ 成为局部约束极值点的必要条件。但如何判定该点究竟是极大值点还是极小值点？充分条件虽然存在，但往往不易验证。不过，在常见情形下，当 $\mathcal{L}(x)$ 为（严格）凸函数时（如习题 14 与 15），$f(x)$ 便在约束 $g(x) = 0$ 下于解 $\hat{x}$ 处取得（严格）绝对最小值。注意到习题 16 中的 Lagrange 函数 $\mathcal{L}(x, y)$ 并非凸函数，因为 $\partial\mathcal{L}(x, y)/\partial x = y - \lambda$ 且 $\partial\mathcal{L}(x, y)/\partial y = x - \lambda$，其 Hessian 矩阵为
+\[
+  H(x, y) = \begin{pmatrix}
+    0 & 1 \\
+    1 & 0
+  \end{pmatrix},
+\]
+并非半正定矩阵。
+
+\begin{supderiv}[补充推导：二次函数配方、KKT 分块矩阵与鞍点判别（习题 14--16）]
+对习题 14，利用 $A = A^{\T}$ 与标量转置不变性展开配方：
+\begin{align*}
+  (x - A^{-1}b)^{\T}A(x - A^{-1}b)
+  &= x^{\T}Ax - x^{\T}AA^{-1}b - b^{\T}A^{-1}Ax + b^{\T}A^{-1}AA^{-1}b
+    \tag*{\small （展开二次型，$(A^{-1})^{\T} = A^{-1}$）}\\
+  &= x^{\T}Ax - 2b^{\T}x + b^{\T}A^{-1}b
+    \tag*{\small （$x^{\T}b = b^{\T}x$）}\\
+  &= 2f(x) + b^{\T}A^{-1}b.
+    \tag*{\small （代入 $f(x) = \frac{1}{2}x^{\T}Ax - b^{\T}x$）}
+\end{align*}
+因常数项 $b^{\T}A^{-1}b$ 与 $x$ 无关，极小化 $f(x)$ 等价于令非负二次型 $(x - A^{-1}b)^{\T}A(x - A^{-1}b)$ 取 $0$，唯一极小点为 $\hat{x} = A^{-1}b$。
+
+对习题 15，隐含前提 $c \neq 0$；由 $A$ 正定知 $A^{-1}$ 亦正定，故 $c^{\T}A^{-1}c > 0$，可作分母。文中的分块对称方程组
+\[
+  \begin{pmatrix} A & c \\ c^{\T} & 0 \end{pmatrix}
+  \begin{pmatrix} x \\ -\lambda \end{pmatrix}
+  = \begin{pmatrix} b \\ 0 \end{pmatrix}
+\]
+正是等式约束二次规划的 KKT 矩阵形式（见中译本 6.2 节，第 278 页起）。
+
+对习题 16，计算 $H(x, y)$ 的特征方程：
+\begin{align*}
+  |H(x, y) - \mu I_2|
+  &= \begin{vmatrix} -\mu & 1 \\ 1 & -\mu \end{vmatrix} = \mu^2 - 1 = 0,
+    \tag*{\small （$2 \times 2$ 特征多项式）}\\
+  \mu_1 &= 1 > 0, \qquad \mu_2 = -1 < 0.
+    \tag*{\small （一正一负，不定矩阵）}
+\end{align*}
+因此 $H(x, y)$ 既非半正定也非半负定，Lagrange 函数 $\mathcal{L}(x, y)$ 在 $(1, 1)$ 处为鞍点（沿约束线 $x + y = 2$ 取极大，沿法向 $x = y$ 取极小）。
+\end{supderiv}

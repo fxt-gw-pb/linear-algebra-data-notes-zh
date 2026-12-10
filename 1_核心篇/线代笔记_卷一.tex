@@ -1,0 +1,28 @@
+% !TeX program = xelatex
+% 《线性代数与数据学习》学习笔记 · 卷一：核心篇
+% 编译推荐用 python3 common/scripts/board.py build 1（见 ../规划.md）；正文顺序由 board.py 生成 sections/_body.tex。
+\AddToHook{package/projlib-language/before}{\RequirePackage{fvextra}}
+\documentclass[11pt,a4paper,plain,CN,colored-proof=false,
+  load-custom-latin-font-file=pku-font-latin.tex,
+  load-custom-math-font-file=pku-font-math.tex,
+  load-custom-cjk-font-file=pku-font-cjk.tex]{einfart}
+\input{settings}
+\renewcommand{\PKUDocumentType}{notes}
+\renewcommand{\PKUShortTitle}{《线性代数与数据学习》学习笔记 · 卷一}
+\renewcommand{\PKUSubtitle}{主线：Gilbert Strang《线性代数与数据学习》（中译本精选）；配套：Peng Ding, \emph{Linear Model and Extensions}；Jan R. Magnus, \emph{A Gentle Introduction to Matrix Calculus}}
+\usepackage{pku-notes}
+\input{../common/preamble}
+
+\title{《线性代数与数据学习》学习笔记\\[0.3em]\large 卷一：核心篇}
+\author{}
+\date{\number\year 年 \number\month 月}
+
+\begin{document}
+\MakeNotesTitle
+\IfFileExists{sections/guide.tex}{\input{sections/guide}\clearpage}{}
+\tableofcontents
+\clearpage
+\input{sections/_body}
+\IfFileExists{sections/glossary.tex}{\clearpage\input{sections/glossary}}{}
+\IfFileExists{sections/diff.tex}{\clearpage\input{sections/diff}}{}
+\end{document}

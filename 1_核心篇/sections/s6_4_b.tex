@@ -1,0 +1,451 @@
+当 $b$ 较小时，这个碗就变成狭窄的“峪”，而我们只是在无意义地穿越山谷，而不是沿着山谷向下到达底部。
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[c]{0.34\linewidth}
+    \centering
+    \origfig[0.95]{fig6_9}   % crop: en-p365 0.125 0.380 0.355 0.655
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.62\linewidth}
+    \small
+    第一步的下降步骤是垂直于水平集的。当它穿过较低的水平集时，函数 $f(x, y)$ 减小。最终它的路径与水平集 $L$ 相切。下降停止了。再继续前进会增加 $f$。第一步进结束。下一步垂直于 $L$。因此之字形路径转了 $90^\circ$。
+  \end{minipage}
+  \caption*{图 6.9\quad 之字形路径至 $f = x^2 + by^2$ 的最小值的缓慢收敛}
+\end{figure}
+
+% @fix: 原译“距离都减少了常数因子 $(1 - b)/(1 + b)$”→“距离都按常数因子 $(1 - b)/(1 + b)$ 缩小”（英文原文：“the distance ... is reduced by the constant factor $(1 - b)/(1 + b)$”，原译将“by the constant factor”直译为“减少了常数因子”，易误解为减去该值或降幅达该值，实指每步距离乘以该常数因子）
+对接近于 $1$ 的 $b$，这种梯度下降法是比较快的。一阶收敛意味着每一步到 $(x^*, y^*) = (0, 0)$ 的距离都按常数因子 $(1 - b)/(1 + b)$ 缩小。下面的分析将表明线性收敛速度扩展到所有强凸函数 $f$：首先每个线搜索是精确的；然后（更实际地说）每一步的搜索是接近于精确的。
+
+% @fix: 原译“无法达到”→“并不常达到”（英文原文：“don't often reach”）
+机器学习经常用随机梯度下降法。下一节将描述这个变化（特别是当 $n$ 很大，且 $\vect{x}$ 有很多分量时尤其有用）。我们回顾一下 Newton 法应用二阶导数来产生二次收敛——递减因子 $(1 - b)/(1 + b)$ 跌至零，同时误差在每一步被平方（最小化一个二次函数 $\frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$ 的模型问题在一步内解决）。这是一个近似算法在实践中并不常达到的“黄金标准”。
+
+% @term: 原译最陡下降→最速下降
+\subsection*{最速下降的收敛性分析}
+
+这里采用 Boyd、Vandenberghe 在 \emph{Convex Optimization}（《凸优化》）（Cambridge University Press）中的表述。从 $f(x, y) = \frac{1}{2}(x^2 + by^2)$ 这个特殊的选择，扩展到 $n$ 维强凸函数 $f(\vect{x})$。用二阶导数的对称矩阵 $\mat{H} = \nabla^2 f$（Hessian 矩阵）的正定性来测试凸性。在 1 维情况下，这就是一个数 $\mathrm{d}^2 f / \mathrm{d}x^2$：
+\[
+  \begin{array}{c}
+    \text{\textbf{强凸}} \\
+    m > 0
+  \end{array}
+  \qquad
+  H_{ij} = \frac{\partial^2 f}{\partial x_i \partial x_j}
+  \quad \text{有特征值 } m \le \lambda \le M\text{，对所有的 } \vect{x}
+\]
+
+% @term: 原译最陡下降→最速下降
+二次函数 $f = \frac{1}{2}(x^2 + by^2)$ 有二阶导数 $1$ 和 $b$。混合导数 $\partial^2 f / \partial x \partial y = 0$。因此，Hessian 矩阵是对角的，其两个特征值是 $m = b$，$M = 1$。比值 $m/M$ 控制了最速下降的速度。
+
+梯度下降法的一步是 $\vect{x}_{k+1} = \vect{x}_k - s\nabla f_k$。我们通过 Taylor 级数来估计 $f$：
+\begin{align}
+  f(\vect{x}_{k+1}) &\le f(\vect{x}_k) + \nabla f^\T (\vect{x}_{k+1} - \vect{x}_k) + \frac{M}{2}\|\vect{x}_{k+1} - \vect{x}_k\|^2 \tag{5} \\
+  &= f(\vect{x}_k) - s\|\nabla f\|^2 + \frac{Ms^2}{2}\|\nabla f\|^2 \tag{6}
+\end{align}
+最佳的 $s$ 最小化左边的项（精确线搜索）。右边的最小值在 $s = 1/M$ 处取得。将 $s$ 代入，那么在点 $\vect{x}_{k+1}$ 有
+\begin{equation}
+  f(\vect{x}_{k+1}) \le f(\vect{x}_k) - \frac{1}{2M}\|\nabla f(\vect{x}_k)\|^2
+  \tag{7}
+\end{equation}
+
+一个平行的处理方法采用 $m$ 而不是 $M$ 来逆转式 (5) 中的不等式符号。
+\begin{equation}
+  f(\vect{x}^*) \ge f(\vect{x}_k) - \frac{1}{2m}\|\nabla f(\vect{x}_k)\|^2
+  \tag{8}
+\end{equation}
+
+用 $M$ 乘以式 (7)，$m$ 乘以式 (8)，然后相减以消去 $\|\nabla f(\vect{x}_k)\|^2$。将结果重写为
+\begin{keybox}
+\begin{equation}
+  \text{\textbf{$f$ 的稳定下降}}\qquad
+  f(\vect{x}_{k+1}) - f(\vect{x}^*) \le \left(1 - \frac{m}{M}\right)\bigl(f(\vect{x}_k) - f(\vect{x}^*)\bigr)
+  \tag{9}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：强凸函数精确线搜索的线性收敛界式 (5)--式 (9)]
+设 Hessian 特征值处处满足 $m\mat{I} \preceq \mat{H}(\vect{\xi}) \preceq M\mat{I}$。由二阶 Taylor 展开，存在中间点 $\vect{\xi}$ 使 $f(\vect{y}) = f(\vect{x}_k) + \nabla f_k^\T(\vect{y} - \vect{x}_k) + \frac{1}{2}(\vect{y} - \vect{x}_k)^\T \mat{H}(\vect{\xi})(\vect{y} - \vect{x}_k)$。
+
+（1）由 $\lambda_{\max}(\mat{H}) \le M$ 并令 $\vect{y} = \vect{x}_k - s\nabla f_k$ 得式 (5)--式 (6)。右端二次函数 $-s + \frac{M}{2}s^2$ 在 $s = 1/M$ 处取极小值 $-\frac{1}{2M}$，精确线搜索所选 $\vect{x}_{k+1}$ 不劣于该点，故得式 (7)（固定步长 $s = 1/M$ 同样满足）。
+
+（2）由 $\lambda_{\min}(\mat{H}) \ge m$，取 $\vect{y} = \vect{x}^*$ 并对右端关于任意 $\vect{y}$ 求极小：
+\begin{align*}
+  f(\vect{x}^*)
+  &\ge \min_{\vect{y}}\left[f(\vect{x}_k) + \nabla f_k^\T(\vect{y} - \vect{x}_k) + \frac{m}{2}\|\vect{y} - \vect{x}_k\|^2\right] \tag*{\small （右端关于 $\vect{y}$ 强凸）}\\
+  &= f(\vect{x}_k) - \frac{1}{2m}\|\nabla f_k\|^2. \tag*{\small （极小点 $\vect{y} = \vect{x}_k - \frac{1}{m}\nabla f_k$，即式 (8)）}
+\end{align*}
+（3）式 (7) 乘 $M$、式 (8) 乘 $-m$（不等号反转为 $\le$）相加消去 $\|\nabla f_k\|^2$：
+\begin{align*}
+  Mf(\vect{x}_{k+1}) - mf(\vect{x}^*) &\le (M - m)f(\vect{x}_k) \tag*{\small （$M \times \text{式 (7)} - m \times \text{式 (8)}$）}\\
+  M\bigl(f(\vect{x}_{k+1}) - f(\vect{x}^*)\bigr) &\le (M - m)\bigl(f(\vect{x}_k) - f(\vect{x}^*)\bigr) \tag*{\small （两端同减 $(M - m)f(\vect{x}^*)$）}\\
+  f(\vect{x}_{k+1}) - f(\vect{x}^*) &\le \left(1 - \frac{m}{M}\right)\bigl(f(\vect{x}_k) - f(\vect{x}^*)\bigr). \tag*{\small （同除以 $M > 0$，即式 (9)）}
+\end{align*}
+\end{supderiv}
+
+% @fix: 原译“每一步至少减小了谷底以上高度 $c = 1 - \frac{m}{M}$”→“每一步都将谷底以上的高度缩小到不超过原来的 $c = 1 - \frac{m}{M}$”（英文原文：“every step reduces the height above the bottom of the valley by at least $c = 1 - \frac{m}{M}$”，原译省略乘法缩小因子含义，易误解为减法或减幅达 $1 - m/M$）
+也就是说，每一步都将谷底以上的高度缩小到不超过原来的 $c = 1 - \frac{m}{M}$。这是线性收敛：当 $b = m/M$ 很小时速度非常慢。
+
+% @fix: [非官方勘误/中译本印刷错误] 原印“至少减小为 $\frac{1}{1-b}$”→“缩小到不超过原来的 $1 - b$”（英文原文：“is reduced by at least $1 - b$”，中译本误将 $1 - b$ 印作其倒数 $\frac{1}{1-b}$）
+之字形例子中有 $m = b$，$M = 1$。估计式 (9) 保证了 $f(\vect{x}_k)$ 在 $f(\vect{x}^*) = 0$ 之上的高度缩小到不超过原来的 $1 - b$。\yizhu{中译本此处误印为 $\frac{1}{1-b}$，英文原书为 $1 - b$，已据原文改正。}在这个完全可以计算的问题中，精确公式产生的缩小因子为 $(1 - b)^2 / (1 + b)^2$。当 $b$ 很小时，这个因子约为 $1 - 4b$。因此，实际的改进仅比式 (9) 中的粗略估计 $1 - b$ 好 4 倍。这使我们相信式 (9) 是可行的。
+
+\subsection*{非精确线搜索与回溯法}
+
+比值 $m/M$ 在近似理论与数值线性代数中到处可见。找到 $m/M$ 这样的数是数学分析的要点，它能控制至最小值 $f(\vect{x}^*)$ 的下降速度。
+
+% @term: 原译最陡下降→最速下降
+% @fix: 原译“快速敏感”→“快速合理”（英文原文：“a fast sensible way”，误将 sensible 译作 sensitive“敏感”）
+迄今为止所有的线搜索是精确的：$\vect{x}_{k+1}$ 沿直线 $\vect{x} = \vect{x}_k - s\nabla f_k$ 精确地最小化 $f(\vect{x})$。选择 $s$ 是一个一维最小化问题。直线从 $\vect{x}_k$ 出发，沿着最速下降的方向延伸。但是，不能指望一个精确公式来最小化一般的函数 $f(\vect{x})$，即使只是沿直线。因此，我们需要一种快速合理的方法来发现近似的最小值（并且这个分析需要对此额外误差的约束）。
+
+一种有效的方法是回溯法。从 $s = 1$ 得到 $\vect{X} = \vect{x}_k - \nabla f_k$。
+\begin{itemize}[label={},leftmargin=2em,itemsep=3pt,topsep=4pt]
+  \item \textbf{测试}\quad 若 $f(\vect{X}) \le f(\vect{x}_k) - \dfrac{s}{3}\|\nabla f_k\|^2$，其中 $s = 1$，停止并接受 $\vect{X} = \vect{x}_{k+1}$
+  \item 否则进行回溯：$s$ 减少到 $\dfrac{1}{2}$，并且尝试在 $\vect{X} = \vect{x}_k - \dfrac{1}{2}\nabla f_k$ 上进行测试
+\end{itemize}
+如果这个测试再次失败，尝试步长 $s = \frac{1}{4}$。由于 $-\nabla f$ 是一个下降方向，这个测试最终会通过。因子 $\frac{1}{3}$ 与 $\frac{1}{2}$ 可以是任何 $\alpha < \frac{1}{2}$ 与 $\beta < 1$ 的数。
+
+% @term: 原译最陡下降→最速下降
+% @fix: [非官方勘误/方向笔误] 原印“不是那么大”→“不是那么小”（英文原文亦作“not so large”，因 $\alpha < \frac{1}{2}$、$\beta < 1$，有 $\min(2m\alpha, 2m\alpha\beta/M) < m/M$，故新收敛因子 $1 - \min(2m\alpha, 2m\alpha\beta/M)$ 大于 $1 - (m/M)$ 而更接近 $1$，紧接下句“但新的因子……仍然小于 $1$”亦确证该因子变大而非变小）
+Boyd 和 Vandenberghe 证明了对精确线搜索的收敛分析也能扩展到这个回溯搜索，当然对朝向最小值的每一步而言，缩小因子 $1 - (m/M)$ 现在不是那么小\yizhu{原书及中译本此处均作“不是那么大”（not so large），系将每步缩小幅度变小与收敛因子变大相混。因 $\alpha < \frac{1}{2}$、$\beta < 1$，有 $\min(2m\alpha, 2m\alpha\beta/M) < m/M$，故新因子 $1 - \min(2m\alpha, 2m\alpha\beta/M)$ 大于 $1 - (m/M)$ 而更接近 $1$，即不再那么小，已改正。}。但新的因子 $1 - \min(2m\alpha, 2m\alpha\beta/M)$ 仍然小于 $1$。带有回溯的最速下降搜索依然保持着线性收敛速率（在每一步有一个不变（或更好）的因子）。
+
+\begin{supnote}[补充理解：回溯线搜索（Armijo 条件）的几何含义与收敛因子]
+一维切片 $\phi(s) = f(\vect{x}_k - s\nabla f_k)$ 在 $s = 0$ 处的切线斜率为 $-\|\nabla f_k\|^2$。回溯测试 $f(\vect{x}_k - s\nabla f_k) \le f(\vect{x}_k) - \alpha s\|\nabla f_k\|^2$（Armijo 充分下降条件，$\alpha \in (0, \frac{1}{2})$）要求试探点落于更平缓直线下方，以防步长过大导致超调。由式 (6)，只要 $0 < s \le 1/M$，便有 $1 - \frac{Ms}{2} \ge \frac{1}{2} > \alpha$，测试必通过。因此接受的步长分两种情形：（1）初值 $s = 1$ 一次通过，下降量至少 $\alpha\|\nabla f_k\|^2$，结合式 (8) 得因子 $1 - 2m\alpha$；（2）至少回溯一次，说明前一次被拒步长满足 $s/\beta > 1/M$ 即 $s > \beta/M$，下降量至少 $(\alpha\beta/M)\|\nabla f_k\|^2$，结合式 (8) 得因子 $1 - 2m\alpha\beta/M$。取较保守者即得 $1 - \min(2m\alpha, 2m\alpha\beta/M)$。
+\end{supnote}
+
+\begin{supfig}{回溯线搜索（Armijo 条件）与步长选择}
+\supgraphic[0.92]{S09-1.pdf}
+左图展示一维切片 $\phi(s) = f(\vect{x}_k - s\nabla f_k)$ 上的 Armijo 回溯测试：试探步长 $s = 1$ 与 $s = 1/2$ 均位于 Armijo 线上方而被拒绝，折半至 $s = 1/4$ 时落入可接受区并被采纳。右图在条件数 $\kappa = 10$ 的二次碗上对比四种步长策略：固定步长超过稳定上界 $2/M$ 会发散，而回溯线搜索无需精确求一维极小，仍保持稳定的线性收敛。
+\end{supfig}
+
+\subsection*{重球的动量与路径}
+
+% @term: 原译最陡下降→最速下降
+最速下降的缓慢之字形路径是一个真正的问题，我们必须要改进。我们的模型示例 $f = \frac{1}{2}(x^2 + by^2)$ 只有两个变量 $x$ 和 $y$，并且其二阶导数矩阵 $\mat{H}$ 是对角的，有常数分量 $f_{xx} = 1$，$f_{yy} = b$。但是，当 $b = \lambda_{\min}/\lambda_{\max} = m/M$ 很小时，它非常清楚地显示出之字形问题。
+
+关键的想法：一个重球滚下山不会发生之字形现象。它的动量使其滚下窄的峡谷，在峡谷的两侧来回弹跳，但总的趋势是向下前进。因此，在梯度上加入带有系数 $\beta$ 的动量（Polyak 的重要思想）。这是深度学习中最便利、最强大的思想之一。
+
+新一步的方向 $\vect{z}_k$ 记住了前面的方向 $\vect{z}_{k-1}$。
+\begin{keybox}
+\begin{equation}
+  \text{\textbf{带有动量的下降}}\qquad
+  \vect{x}_{k+1} = \vect{x}_k - s\vect{z}_k, \qquad \text{其中 } \vect{z}_k = \nabla f(\vect{x}_k) + \beta\vect{z}_{k-1}
+  \tag{10}
+\end{equation}
+\end{keybox}
+
+现在我们需要选择步长 $s$ 以及 $\beta$ 这两个系数。最重要的是，式 (10) 中 $\vect{x}_{k+1}$ 的步骤涉及 $\vect{z}_{k-1}$。动量将一步法（梯度下降法）变成两步法。为了回到一步法，我们需要将式 (10) 重写为在 $k + 1$ 时刻的两个互相耦合的方程（即一个向量方程）：
+\begin{keybox}
+\begin{equation}
+  \text{\textbf{带有动量的下降}}\qquad
+  \begin{aligned}
+    \vect{x}_{k+1} &= \vect{x}_k - s\vect{z}_k \\
+    \vect{z}_{k+1} - \nabla f(\vect{x}_{k+1}) &= \beta\vect{z}_k
+  \end{aligned}
+  \tag{11}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：重球法的两步等价形式与一阶耦合系统]
+由式 (10) 第一式得 $-s\vect{z}_k = \vect{x}_{k+1} - \vect{x}_k$，对上一步同理有 $-s\vect{z}_{k-1} = \vect{x}_k - \vect{x}_{k-1}$。消去辅助变量 $\vect{z}_k$：
+\begin{align*}
+  \vect{x}_{k+1}
+  &= \vect{x}_k - s\bigl(\nabla f(\vect{x}_k) + \beta\vect{z}_{k-1}\bigr) \tag*{\small （代入式 (10) 第二式）}\\
+  &= \vect{x}_k - s\nabla f(\vect{x}_k) + \beta(-s\vect{z}_{k-1}) \tag*{\small （提取系数 $\beta$）}\\
+  &= \vect{x}_k + \beta(\vect{x}_k - \vect{x}_{k-1}) - s\nabla f(\vect{x}_k). \tag*{\small （代入 $-s\vect{z}_{k-1} = \vect{x}_k - \vect{x}_{k-1}$）}
+\end{align*}
+此即下文式 (18) 取 $\gamma = 0$ 的重球两步形式。若将式 (10) 第二式下标 $k$ 后移一步写作 $\vect{z}_{k+1} = \nabla f(\vect{x}_{k+1}) + \beta\vect{z}_k$ 并移项，即得式 (11)，从而将两步递推化为仅依赖 $(\vect{x}_k, \vect{z}_k)$ 的一阶耦合系统。
+\end{supderiv}
+
+有了这两个方程，就可回到一步法。这恰如将单一的二阶微分方程约简为两个一阶方程的系统。当 $\mathrm{d}y/\mathrm{d}t$ 变成了第二个未知量时，与 $y$ 一起，这个二阶问题就约简为一阶。
+\[
+  \begin{array}{c}
+    \text{\textbf{二阶方程}} \\
+    \text{\textbf{一阶系统}}
+  \end{array}
+  \qquad
+  \frac{\mathrm{d}^2 y}{\mathrm{d}t^2} + b\frac{\mathrm{d}y}{\mathrm{d}t} + ky = 0
+  \quad \text{成为} \quad
+  \frac{\mathrm{d}}{\mathrm{d}t}
+  \begin{bmatrix}
+    y \\
+    \mathrm{d}y/\mathrm{d}t
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    0 & 1 \\
+    -k & -b
+  \end{bmatrix}
+  \begin{bmatrix}
+    y \\
+    \mathrm{d}y/\mathrm{d}t
+  \end{bmatrix}
+\]
+有趣的是，这个 $b$ 是在抑制运动，而 $\beta$ 通过增加动量来鼓励运动。
+
+\subsection*{二次模型}
+
+当 $f(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$ 是二次函数时，梯度 $\nabla f = \mat{S}\vect{x}$ 是线性的。这是一个用来帮助理解的模型问题：$\mat{S}$ 是对称正定的，式 (11) 中的 $\nabla f(\vect{x}_{k+1})$ 变为 $\mat{S}\vect{x}_{k+1}$。当矩阵 $\mat{S}$ 是对角的，其分量为 $1$ 和 $b$ 时，就包括了 $2 \times 2$ 简化模型。对更大的矩阵 $\mat{S}$，其最大与最小特征值决定了 $\beta$ 和步长 $s$ 的最佳选择，因此这个 $2 \times 2$ 的简化模型实际上包含了整个问题的本质。
+
+为了跟踪加速下降的步骤，我们跟踪 $\mat{S}$ 的每个特征向量。假设 $\mat{S}\vect{q} = \lambda\vect{q}$，$\vect{x}_k = c_k\vect{q}$，$\vect{z}_k = d_k\vect{q}$，$\nabla f_k = \mat{S}\vect{x}_k = \lambda c_k\vect{q}$。式 (11) 将在 $k$ 步的 $c_k$ 和 $d_k$ 与 $k + 1$ 步的 $c_{k+1}$ 和 $d_{k+1}$ 联系起来。
+\begin{equation}
+  \begin{array}{c}
+    \text{\textbf{跟随}} \\
+    \text{\textbf{特征向量} }\vect{q}
+  \end{array}
+  \quad
+  \begin{aligned}
+    c_{k+1} &= c_k - s d_k \\
+    -\lambda c_{k+1} + d_{k+1} &= \beta d_k
+  \end{aligned}
+  \qquad
+  \begin{bmatrix}
+    1 & 0 \\
+    -\lambda & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    c_{k+1} \\
+    d_{k+1}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & -s \\
+    0 & \beta
+  \end{bmatrix}
+  \begin{bmatrix}
+    c_k \\
+    d_k
+  \end{bmatrix}
+  \tag{12}
+\end{equation}
+
+最后将第一个矩阵求逆（则 $-\lambda$ 变为 $+\lambda$），可清楚地看下降的每一步：
+\begin{keybox}
+\begin{equation}
+  \begin{array}{c}
+    \text{\textbf{下降步}} \\
+    \text{\textbf{乘以} }\mat{R}
+  \end{array}
+  \quad
+  \begin{bmatrix}
+    c_{k+1} \\
+    d_{k+1}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & 0 \\
+    \lambda & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & -s \\
+    0 & \beta
+  \end{bmatrix}
+  \begin{bmatrix}
+    c_k \\
+    d_k
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & -s \\
+    \lambda & \beta - \lambda s
+  \end{bmatrix}
+  \begin{bmatrix}
+    c_k \\
+    d_k
+  \end{bmatrix}
+  = \mat{R}
+  \begin{bmatrix}
+    c_k \\
+    d_k
+  \end{bmatrix}
+  \tag{13}
+\end{equation}
+\end{keybox}
+
+$k$ 步之后，这个开始的向量乘以 $\mat{R}^k$。对快速的收敛到零（这是 $f = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$ 的最小值），我们希望 $\mat{R}$ 的两个特征值 $e_1$ 和 $e_2$ 应尽可能小。显然，$\mat{R}$ 的特征值依赖于 $\mat{S}$ 的特征值 $\lambda$。该特征值 $\lambda$ 可以在 $\lambda_{\min}(\mat{S})$ 和 $\lambda_{\max}(\mat{S})$ 之间的任意位置。我们的问题是：
+\begin{equation}
+  \text{\textbf{选择 $s$ 和 $\beta$ 来最小化}}\quad
+  \max\bigl[\,|e_1(\lambda)|, |e_2(\lambda)|\,\bigr],
+  \qquad \lambda_{\min}(\mat{S}) \le \lambda \le \lambda_{\max}(\mat{S})
+  \tag{14}
+\end{equation}
+
+这个问题有一个漂亮的解，这似乎是个奇迹。最优的 $s$ 和 $\beta$ 是
+\begin{keybox}
+\begin{equation}
+  s = \left(\frac{2}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}}\right)^2,
+  \qquad
+  \beta = \left(\frac{\sqrt{\lambda_{\max}} - \sqrt{\lambda_{\min}}}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}}\right)^2
+  \tag{15}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导（选读）：重球法最优参数式 (15) 与加速因子式 (17)]
+式 (13) 中矩阵 $\mat{R}$ 满足 $\tr(\mat{R}) = 1 + \beta - s\lambda$、$\det(\mat{R}) = \beta$，特征多项式与判别式为
+\[
+  e^2 - (1 + \beta - s\lambda)e + \beta = 0, \qquad \Delta(\lambda) = (1 + \beta - s\lambda)^2 - 4\beta.
+\]
+当 $\Delta(\lambda) \le 0$（即 $|1 + \beta - s\lambda| \le 2\sqrt{\beta}$）时两根为共轭复根或重实根，由 $e_1 e_2 = \beta$ 知谱半径恒为 $\sqrt{\beta}$；若 $\Delta(\lambda) > 0$，两实根中模长较大者严格大于 $\sqrt{\beta}$。为使所有 $\lambda \in [\lambda_{\min}, \lambda_{\max}]$ 落在复共轭区间内并最小化 $\sqrt{\beta}$，令 $1 + \beta - s\lambda$ 在两端点取 $\pm 2\sqrt{\beta}$：
+\begin{align*}
+  1 + \beta - s\lambda_{\min} &= 2\sqrt{\beta} \implies 1 - \sqrt{\beta} = \sqrt{s\lambda_{\min}} \tag*{\small （$(1 - \sqrt{\beta})^2 = s\lambda_{\min}$ 开方）}\\
+  1 + \beta - s\lambda_{\max} &= -2\sqrt{\beta} \implies 1 + \sqrt{\beta} = \sqrt{s\lambda_{\max}} \tag*{\small （$(1 + \sqrt{\beta})^2 = s\lambda_{\max}$ 开方）}\\
+  \sqrt{s} &= \frac{2}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}} \implies s = \left(\frac{2}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}}\right)^2 \tag*{\small （两式相加解出 $s$）}\\
+  \sqrt{\beta} &= \frac{\sqrt{\lambda_{\max}} - \sqrt{\lambda_{\min}}}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}} \implies \beta = \left(\frac{\sqrt{\lambda_{\max}} - \sqrt{\lambda_{\min}}}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}}\right)^2. \tag*{\small （两式相减消去 $\sqrt{s}$ 解出 $\beta$）}
+\end{align*}
+此时向量误差渐近按 $\sqrt{\beta}$ 缩小，二次函数值 $f(\vect{x}_k) = \frac{1}{2}\vect{x}_k^\T \mat{S}\vect{x}_k$ 与误差平方同阶，故渐近缩小因子为 $(\sqrt{\beta})^2 = \beta$，即式 (17)。
+\end{supderiv}
+
+考虑 $2 \times 2$ 的简化模型，当 $\mat{S}$ 有特征值 $\lambda_{\max} = 1$，$\lambda_{\min} = b$ 时，有
+\begin{equation}
+  s = \left(\frac{2}{1 + \sqrt{b}}\right)^2,
+  \qquad
+  \beta = \left(\frac{1 - \sqrt{b}}{1 + \sqrt{b}}\right)^2
+  \tag{16}
+\end{equation}
+
+% @term: 原译最陡下降→最速下降
+这些步长和动量的选择给出了一个收敛速度，就像在式 (4) 中对普通最速下降（无动量）的收敛速度。但是有一个关键性的差别，即 $b$ 被 $\sqrt{b}$ 所取代。
+\begin{keybox}
+\begin{equation}
+  \begin{array}{c}
+    \text{普通} \\
+    \text{下降因子}
+  \end{array}
+  \quad \left(\frac{1 - b}{1 + b}\right)^2,
+  \qquad
+  \begin{array}{c}
+    \text{加速} \\
+    \text{下降因子}
+  \end{array}
+  \quad \left(\frac{1 - \sqrt{b}}{1 + \sqrt{b}}\right)^2
+  \tag{17}
+\end{equation}
+\end{keybox}
+
+它们是如此相似，但又如此不同。当 $b$ 非常小时，将面临真正的考验。此时普通下降因子本质上是 $1 - 4b$，非常接近 $1$。而加速下降因子本质上是 $1 - 4\sqrt{b}$，离 $1$ 远得多。
+
+为了强调动量带来的改进，假设 $b = 1/100$，那么 $\sqrt{b} = 1/10$（比 $b$ 大 10 倍）。式 (17) 中的收敛因子为
+% @term: 原译最陡下降→最速下降
+\[
+  \text{最速下降因子}\quad \left(\frac{0.99}{1.01}\right)^2 = 0.96,
+  \qquad
+  \text{加速下降因子}\quad \left(\frac{0.9}{1.1}\right)^2 = 0.67
+\]
+
+10 步普通下降将起始误差乘以 $0.67$，而带动量的一步下降就可以与之相匹配。10 步带动量项将初始误差乘以 $0.018$。
+
+% @fix: 原译漏译一句→补入“它控制着一切。”（英文原文：“This controls everything.”）
+注意：$\lambda_{\max}/\lambda_{\min} = 1/b = \kappa$ 是 $\mat{S}$ 的条件数。它控制着一切。对下面要研究的非二次问题，条件数仍然关键。就如下面将要看到的，这个数 $\kappa$ 变成了 $L/\mu$。
+
+\begin{supnote}[补充理解：条件数记号从 $M/m$ 到 $L/\mu$ 的衔接]
+前文沿用 Boyd 与 Vandenberghe 的记号，用 $m$、$M$ 记 Hessian 特征值的下界与上界，条件数为 $M/m$；后文讨论一般非二次凸函数时改用凸优化通行记号 $\mu$（强凸参数，对应下界 $m$）与 $L$（梯度 Lipschitz 常数，对应上界 $M$，见下文式 (22)），条件数相应写作 $\kappa = L/\mu$。
+\end{supnote}
+
+\par\medskip
+\begin{center}
+  \rule{0.75\linewidth}{0.8pt}
+\end{center}
+\medskip
+
+\textbf{简短的评论}（这不是正统教科书的一部分）。它关系到梯度下降法的收敛速度。一步法（从 $\vect{x}_k$ 计算 $\vect{x}_{k+1}$）能够将误差乘以 $1 - O(1/\kappa)$。在动量项中采用 $\vect{x}_{k-1}$ 的二步法可以取得 $1 - O(\sqrt{1/\kappa})$。凸二次方模型 $f = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$ 的条件数是 $\kappa = \lambda_{\max}/\lambda_{\min}$。我们的例子有 $1/\kappa = b$。
+
+% @term: 原译预测与矫正→预测-校正
+很自然，我们希望通过使用 $n$ 个已知值 $\vect{x}_k, \vect{x}_{k-1}, \dots, \vect{x}_{k-n+1}$ 来达到 $1 - c\kappa^{-1/n}$。这或许是不可能的，即使它与 $\mathrm{d}\vect{x}/\mathrm{d}t = f(\vect{x})$ 的有限差分方程完全平行。那里的稳定性要求对 $\Delta t$ 有一个步长限制。下降过程的稳定性要求对步长 $s$ 有一个限制。MATLAB 的低阶代码 ODE15S 经常用来解刚性方程，而 ODE45 是得到更光滑解的主要代码。这些都是预测-校正的结合，对最优化问题至今并不是一种主要的方法。
+
+% @term: 原译最陡下降→最速下降
+由动量方法得到的加速就像 20 世纪 50 年代的“超松弛法”。David Young 的论文为应用于线性方程 $\mat{A}\vect{x} = \vect{b}$ 的一类迭代方法做了同样的改进。在数值分析的早期，$\mat{A}$ 被分解成 $\mat{S} - \mat{T}$，迭代是 $\mat{S}\vect{x}_{k+1} = \mat{T}\vect{x}_k + \vect{b}$。它们花费极长的时间求解。现在超松弛法几乎被遗忘了，取而代之的是更快的方法（多重网格法）。那么加速最速下降法是否会被最小化 $f(\vect{x})$ 的全新方法取代？
+
+这是有可能的，但很难想象。
+
+\subsection*{Nesterov 加速法}
+
+另一种将 $\vect{x}_{k-1}$ 引入到 $\vect{x}_{k+1}$ 公式的方法是 Yuri Nesterov 提出的。他不是直接在 $\vect{x}_k$ 处求梯度 $\nabla f$，而是将求值点移至 $\vect{x}_k + \gamma_k(\vect{x}_k - \vect{x}_{k-1})$，并且选择 $\gamma = \beta$（动量系数）把两种方法结合起来。
+
+\begin{keybox}
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+  \textbf{梯度下降法} & 步长 $s$ & $\beta = 0$ & $\gamma = 0$ \\[2pt]
+  \textbf{重球法} & 步长 $s$ & 动量 $\beta$ & $\gamma = 0$ \\[2pt]
+  \textbf{Nesterov 加速法} & 步长 $s$ & 动量 $\beta$ & 将 $\nabla f$ 移位 $\gamma\Delta\vect{x}$
+\end{tabular}
+\end{center}
+\noindent 加速下降法包括三个参数 $s$、$\beta$、$\gamma$：
+\begin{equation}
+  \vect{x}_{k+1} = \vect{x}_k + \beta(\vect{x}_k - \vect{x}_{k-1}) - s\nabla f\bigl(\vect{x}_k + \gamma(\vect{x}_k - \vect{x}_{k-1})\bigr)
+  \tag{18}
+\end{equation}
+\end{keybox}
+
+为了分析 Nesterov 方法在 $\gamma = \beta$ 时的收敛速度，我们将式 (18) 简化为一阶方程：
+\begin{equation}
+  \text{\textbf{Nesterov 法}}\qquad
+  \vect{x}_{k+1} = \vect{y}_k - s\nabla f(\vect{y}_k),
+  \qquad
+  \vect{y}_{k+1} = \vect{x}_{k+1} + \beta(\vect{x}_{k+1} - \vect{x}_k)
+  \tag{19}
+\end{equation}
+
+% @fix: 原译“跟踪式 (19) 中的这个特征向量集合”→“为了跟踪这个特征向量，在式 (19) 中令”（英文原文：“To track this eigenvector set $x_k = c_k q$ and $y_k = d_k q$ and $\nabla f(y_k) = \lambda d_k q$ in (19):”，原译误将动词 set“令”与 eigenvector 连读为“特征向量集合”）
+就如之前所做的，$f(\vect{x}) = \frac{1}{2}\vect{x}^\T \mat{S}\vect{x}$，$\nabla f = \mat{S}\vect{x}$，$\mat{S}\vect{q} = \lambda\vect{q}$。为了跟踪这个特征向量，在式 (19) 中令 $\vect{x}_k = c_k\vect{q}$，$\vect{y}_k = d_k\vect{q}$，$\nabla f(\vect{y}_k) = \lambda d_k\vect{q}$：
+\[
+  c_{k+1} = (1 - s\lambda)d_k,
+  \quad
+  d_{k+1} = (1 + \beta)c_{k+1} - \beta c_k = (1 + \beta)(1 - s\lambda)d_k - \beta c_k
+  \quad \text{变成}
+\]
+\begin{equation}
+  \begin{bmatrix}
+    c_{k+1} \\
+    d_{k+1}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    0 & 1 - s\lambda \\
+    -\beta & (1 + \beta)(1 - s\lambda)
+  \end{bmatrix}
+  \begin{bmatrix}
+    c_k \\
+    d_k
+  \end{bmatrix}
+  = \mat{R}
+  \begin{bmatrix}
+    c_k \\
+    d_k
+  \end{bmatrix}
+  \tag{20}
+\end{equation}
+
+Nesterov 的每一步是乘以 $\mat{R}$。假设 $\mat{R}$ 有特征值 $e_1$ 和 $e_2$，它们依赖于 $s$、$\beta$、$\lambda$。我们希望对于在 $\lambda_{\min}(\mat{S})$ 和 $\lambda_{\max}(\mat{S})$ 之间的所有 $\lambda$，$|e_1|$ 和 $|e_2|$ 中的较大者尽可能小。对 $s$ 和 $\beta$ 的选择给出较小的 $e$：
+\begin{keybox}
+\begin{equation}
+  s = \frac{1}{\lambda_{\max}},
+  \quad
+  \beta = \frac{\sqrt{\lambda_{\max}} - \sqrt{\lambda_{\min}}}{\sqrt{\lambda_{\max}} + \sqrt{\lambda_{\min}}}
+  \quad \text{给出} \quad
+  \max(|e_1|, |e_2|) = \frac{\sqrt{\lambda_{\max}} - \sqrt{\lambda_{\min}}}{\sqrt{\lambda_{\max}}}
+  \tag{21}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导（选读）：Nesterov 加速矩阵 $\mat{R}$ 的谱半径验证]
+记 $q = \lambda_{\min}/\lambda_{\max}$、$t = \lambda/\lambda_{\max} \in [q, 1]$。将式 (21) 中的 $s = 1/\lambda_{\max}$ 与 $\beta = \frac{1 - \sqrt{q}}{1 + \sqrt{q}}$ 代入式 (20)，有 $1 - s\lambda = 1 - t$ 与 $1 + \beta = \frac{2}{1 + \sqrt{q}}$。矩阵 $\mat{R}$ 的迹为 $(1 + \beta)(1 - t)$、行列式为 $\beta(1 - t)$，特征多项式为 $e^2 - (1 + \beta)(1 - t)e + \beta(1 - t) = 0$。计算判别式：
+\begin{align*}
+  (1 + \beta)^2(1 - q) &= \frac{4}{(1 + \sqrt{q})^2}(1 - \sqrt{q})(1 + \sqrt{q}) = 4\beta \tag*{\small （平方差分解恒等式）}\\
+  \Delta(t) &= (1 - t)\bigl[(1 + \beta)^2(1 - t) - 4\beta\bigr] \tag*{\small （提取公因式 $1 - t$）}\\
+  &= (1 + \beta)^2(1 - t)(q - t) \le 0. \tag*{\small （代入 $4\beta$ 且 $q \le t \le 1$）}
+\end{align*}
+在 $t = q$（$\lambda = \lambda_{\min}$）处 $\Delta(q) = 0$，得二重实根 $e_1 = e_2 = \frac{1}{2}(1 + \beta)(1 - q) = 1 - \sqrt{q}$；在 $t \in (q, 1)$ 处为共轭复根，模长 $\sqrt{\beta(1 - t)} < \sqrt{\beta(1 - q)} = 1 - \sqrt{q}$；在 $t = 1$（$\lambda = \lambda_{\max}$）处为二重根 $0$。故区间内最大谱半径为 $1 - \sqrt{\lambda_{\min}/\lambda_{\max}}$。
+\end{supderiv}
+
+当 $\mat{S}$ 是特征值为 $\lambda_{\max} = 1$ 和 $\lambda_{\min} = b$ 的 $2 \times 2$ 矩阵时，收敛因子（$\mat{R}$ 的最大特征值）是 $1 - \sqrt{b}$。
+
+% @fix: 原译“这表明，与动量（重球）公式具有相同的重要改进（从 $b$ 到 $\sqrt{b}$）同样非常重要。”→“这表明，它与动量（重球）公式具有同样至关重要的改进（从 $b$ 到 $\sqrt{b}$）。”（英文原文：“This shows the same highly important improvement (from $b$ to $\sqrt{b}$) as the momentum (heavy ball) formula.”，原译主谓残缺且重复译出 important）
+% @fix: 原译“Candè”→“Candès”（英文原文：“Candès”，中译本漏印字母 s）
+% @fix: [非官方勘误/符号笔误] 原印“$\nabla f(t)$”→“$\nabla f(y)$”（英文原书亦印作 $\nabla f(t)$，Su--Boyd--Candès 连续时间模型中梯度应在状态 $y(t)$ 处求值）
+这表明，它与动量（重球）公式具有同样至关重要的改进（从 $b$ 到 $\sqrt{b}$）。Lessard、Recht 和 Packard 的完整分析发现了 Nesterov 对 $s$ 和 $\beta$ 的选择还可以进一步稍作改进。Su、Boyd 和 Candès 建立了一个特定的 Nesterov 优化与下面这个方程之间的更深层次的联系\yizhu{原书及中译本下方方程末项均印作 $\nabla f(t)$，实为状态变量 $y$（即 $y(t)$）处的梯度 $\nabla f(y)$（参见 Su、Boyd 与 Candès 的连续时间模型），已改正。}：
+\[
+  \text{\textbf{下降模型}}\qquad
+  \frac{\mathrm{d}^2 y}{\mathrm{d}t^2} + \frac{3}{t}\frac{\mathrm{d}y}{\mathrm{d}t} + \nabla f(y) = 0
+\]
+
+\begin{supfig}{共线性回归中的梯度下降、重球动量与 Nesterov 加速}
+\supgraphic[0.92]{S09-2.pdf}
+基于模拟化验数据（$n = 200$）以高度相关的标准化总胆固醇与 LDL-C（$r = 0.84$）回归预测收缩压，正规方程 Hessian 条件数 $\kappa = 11.5$。左图显示最速下降在狭长等高线谷壁间呈之字形缓慢推进，重球动量虽在谷壁弹跳但整体加速下移，Nesterov 加速则平滑直趋最小二乘解 $\hat{\vect{\beta}}_{\mathrm{OLS}}$；右图对数曲线表明动量与加速方法显著改善了收敛斜率（由 $1 - O(1/\kappa)$ 改进至 $1 - O(1/\sqrt{\kappa})$）。
+\end{supfig}

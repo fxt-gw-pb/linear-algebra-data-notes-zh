@@ -1,0 +1,187 @@
+% @term: 原译卡尔曼滤波器→Kalman 滤波
+\subsection*{Kalman 滤波}
+
+Kalman 注意到这种更新的方法也适用于动态最小二乘。“动态”意味着即使没有新数据，状态向量 $\vect{x}$ 也随时间变化。若 $\vect{x}$ 给出 GPS 卫星的位置，该位置将移动大约 $\Delta\vect{x} = \vect{v}\Delta t$（$\vect{v} =$ 速度）。这个近似或者其他更好的近似会是 $\vect{x}_{n+1}$ 在新时刻的状态方程。然后在 $t + \Delta t$ 时刻的新测量 $b_{m+1}$ 会进一步更新该近似位置为 $\widehat{\vect{x}}_{\mathrm{new}}$。在原来的系统 $\mat{A}\vect{x} \approx \vect{b}$ 中加入了两个新的方程（状态方程与测量方程）：
+% @fix: 原书及中译本式 (15) 左侧均印作 $\mat{A}_{\mathrm{new}} = [\cdots][\vect{x}_{\mathrm{old}};\,\vect{x}_{\mathrm{new}}] = [\cdots]$（将系数矩阵 $\mat{A}_{\mathrm{new}}$ 误与右侧向量取等）→改为将 $\mat{A}_{\mathrm{new}}$ 标于分块系数矩阵下方（据矩阵维数与上下文确证为原书错印，并加译注）
+\begin{equation}
+  \begin{array}{@{}l@{}}
+    \text{原始的} \\[2pt]
+    \text{状态更新} \\[2pt]
+    \text{测量更新}
+  \end{array}
+  \qquad
+  \underbrace{\begin{bmatrix}
+    \mat{A} & 0 \\
+    -\mat{I} & \mat{I} \\
+    0 & \vect{r}
+  \end{bmatrix}}_{\mat{A}_{\mathrm{new}}}
+  \begin{bmatrix}
+    \vect{x}_{\mathrm{old}} \\
+    \vect{x}_{\mathrm{new}}
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    \vect{b} \\
+    \vect{v}\Delta t \\
+    b_{m+1}
+  \end{bmatrix}
+  \tag{15}
+\end{equation}
+
+我们想求式 (15)\yizhu{原书及中译本式 (15) 左侧均印作 $\mat{A}_{\mathrm{new}} = [\cdots][\vect{x}_{\mathrm{old}};\,\vect{x}_{\mathrm{new}}] = [\cdots]$，将系数矩阵 $\mat{A}_{\mathrm{new}}$ 误与右侧向量取等；此处将 $\mat{A}_{\mathrm{new}}$ 改标于分块系数矩阵下方。}的最小二乘解。这里还有一个小窍门使得 Kalman 滤波公式真正令人印象深刻（或真正复杂）。状态方程和测量方程有各自的协方差矩阵，这些方程是不精确的（理应如此）。方差或协方差 $\mat{V}$ 测量它们不同的可靠性。正规方程 $\mat{A}^\T \mat{A} \widehat{\vect{x}} = \mat{A}^\T \vect{b}$ 应该恰当地用 $\mat{V}^{-1}$ 加权，变成 $\mat{A}^\T \mat{V}^{-1} \mat{A} \widehat{\vect{x}} = \mat{A}^\T \mat{V}^{-1} \vect{b}$。事实上，$\mat{V}$ 本身在每一步都需要更新。
+
+通过所有这些，Kalman 寻求应用更新公式的目标，并不通过解完整的正规方程来得到 $\widehat{\vect{x}}_{\mathrm{new}}$，而是分两步来更新 $\widehat{\vect{x}}_{\mathrm{old}}$。
+
+% @fix: 原书及中译本式 (16) 前句末均多印“零修正。”（英文原文：“: zero correction.”）→删去“零修正。”保留冒号引出式 (16)（据下文“零修正”语境与式 (16) 确证为原书排版残留，并加译注）
+预测的 $\widehat{\vect{x}}_{\mathrm{state}}$ 来自状态方程。然后采用新的测量值 $b_{m+1}$，得到 $\widehat{\vect{x}}_{\mathrm{new}}$ 的修正\yizhu{原书英 p.164 与中译本 p.140 此处冒号后均多印“零修正。”（英文作“: zero correction.”），系下文特殊情形“零修正”的排版残留，与式 (16) 的一般修正公式不符，此处删去。}：
+\begin{equation}
+  \mat{K} = \text{Kalman 增益矩阵}\qquad
+  \widehat{\vect{x}}_{\mathrm{new}} = \widehat{\vect{x}}_{\mathrm{state}} + \mat{K}(b_{m+1} - \vect{r}\widehat{\vect{x}}_{\mathrm{state}})
+  \tag{16}
+\end{equation}
+增益矩阵 $\mat{K}$ 是由 $\mat{A}$、$\vect{r}$、协方差矩阵 $\mat{V}_{\mathrm{state}}$、$\mat{V}_{\vect{b}}$ 建立起来的。若新的 $b_{m+1}$ 完全符合预测 $\widehat{\vect{x}}_{\mathrm{state}}$，则在式 (16) 中有一个从 $\widehat{\vect{x}}_{\mathrm{state}}$ 到 $\widehat{\vect{x}}_{\mathrm{new}}$ 的零修正。
+
+\begin{supderiv}[补充推导（选读）：由分块加权正规方程导出 Kalman 增益与协方差更新]
+设式 (15) 三块误差互不相关，协方差分别为 $\mat{V}_0$、$\mat{V}_{\mathrm{state}}$ 与标量 $v_{m+1}$，记旧估计协方差 $\mat{P}_{\mathrm{old}} = (\mat{A}^\T\mat{V}_0^{-1}\mat{A})^{-1}$ 且 $\mat{P}_{\mathrm{old}}^{-1}\widehat{\vect{x}}_{\mathrm{old}} = \mat{A}^\T\mat{V}_0^{-1}\vect{b}$。写出加权正规方程，记预测状态 $\widehat{\vect{x}}_{\mathrm{state}} = \widehat{\vect{x}}_{\mathrm{old}} + \vect{v}\Delta t$ 与预测协方差 $\mat{P}_{\mathrm{state}} = \mat{P}_{\mathrm{old}} + \mat{V}_{\mathrm{state}}$：
+\begin{align*}
+  \begin{bmatrix}
+    \mat{P}_{\mathrm{old}}^{-1} + \mat{V}_{\mathrm{state}}^{-1} & -\mat{V}_{\mathrm{state}}^{-1} \\
+    -\mat{V}_{\mathrm{state}}^{-1} & \mat{V}_{\mathrm{state}}^{-1} + \vect{r}^\T v_{m+1}^{-1}\vect{r}
+  \end{bmatrix}
+  \begin{bmatrix} \widetilde{\vect{x}}_{\mathrm{old}} \\ \widehat{\vect{x}}_{\mathrm{new}} \end{bmatrix}
+  &= \begin{bmatrix}
+       \mat{P}_{\mathrm{old}}^{-1}\widehat{\vect{x}}_{\mathrm{old}} - \mat{V}_{\mathrm{state}}^{-1}\vect{v}\Delta t \\
+       \mat{V}_{\mathrm{state}}^{-1}\vect{v}\Delta t + \vect{r}^\T v_{m+1}^{-1}b_{m+1}
+     \end{bmatrix}
+    \tag*{\small （展开式 (15) 的分块加权正规方程）}\\
+  (\mat{P}_{\mathrm{state}}^{-1} + \vect{r}^\T v_{m+1}^{-1}\vect{r})\widehat{\vect{x}}_{\mathrm{new}}
+  &= \mat{P}_{\mathrm{state}}^{-1}\widehat{\vect{x}}_{\mathrm{state}} + \vect{r}^\T v_{m+1}^{-1}b_{m+1}
+    \tag*{\small （分块消去 $\widetilde{\vect{x}}_{\mathrm{old}}$，由 Woodbury 知 Schur 补为 $\mat{P}_{\mathrm{state}}^{-1}$）}\\
+  \mat{P}_{\mathrm{new}}
+  &= \mat{P}_{\mathrm{state}} - \frac{\mat{P}_{\mathrm{state}}\vect{r}^\T\vect{r}\mat{P}_{\mathrm{state}}}{v_{m+1} + \vect{r}\mat{P}_{\mathrm{state}}\vect{r}^\T}
+    \tag*{\small （对精度矩阵用式 (9)）}\\
+  &= (\mat{I} - \mat{K}\vect{r})\mat{P}_{\mathrm{state}}
+    \tag*{\small （记 $\mat{K} = \mat{P}_{\mathrm{state}}\vect{r}^\T(v_{m+1} + \vect{r}\mat{P}_{\mathrm{state}}\vect{r}^\T)^{-1}$）}\\
+  \widehat{\vect{x}}_{\mathrm{new}}
+  &= \mat{P}_{\mathrm{new}}\mat{P}_{\mathrm{state}}^{-1}\widehat{\vect{x}}_{\mathrm{state}} + \mat{P}_{\mathrm{new}}\vect{r}^\T v_{m+1}^{-1}b_{m+1}
+    \tag*{\small （由上面第一式）}\\
+  &= \widehat{\vect{x}}_{\mathrm{state}} + \mat{K}(b_{m+1} - \vect{r}\widehat{\vect{x}}_{\mathrm{state}}).
+    \tag*{\small （利用 $\mat{P}_{\mathrm{new}}\vect{r}^\T v_{m+1}^{-1} = \mat{K}$，即式 (16)）}
+\end{align*}
+其中 $\mat{P}_{\mathrm{new}}$ 即更新后的状态协方差矩阵；多维测量时将 $v_{m+1}$ 换为 $\mat{V}_{\vect{b}}$、$\vect{r}$ 换为测量矩阵，形式完全相同。
+\end{supderiv}
+
+同时也需要更新整个系统的协方差，衡量 $\widehat{\vect{x}}_{\mathrm{new}}$ 的可靠性。实际上，这个 $\mat{V}$ 通常是最重要的输出，它衡量产生 $\widehat{\vect{x}}_{\mathrm{final}}$ 的整个传感器系统的精确性。
+
+% @fix: 原译“结构板块”→“构造板块”（英文原文：“tectonic plates”，大地测量与地球科学专名误译）
+对 GPS 应用，我们与 Kai Borre 编写的 \emph{Algorithms for Global Positioning}（Wellesley-Cambridge Press）介绍了更详细的内容。其目标是估计 GPS 测量的精度：对构造板块的测量精度很高，对卫星的测量精度就较低，而定位汽车位置的测量精度低得多。
+
+\subsection*{拟 Newton 更新法}
+
+求解 $\vect{f}(\vect{x}) = \mathbf{0}$ 的拟 Newton 法中出现了完全不同的更新，这是对 $n$ 个未知数 $x_1, x_2, \dots, x_n$ 的 $n$ 个方程。经典的 Newton 法使用包含 $\vect{f}$ 关于各分量的一阶导数的 Jacobian 矩阵 $\mat{J}(\vect{x})$，
+\begin{equation}
+  \text{Newton 法}\qquad
+  J_{ik} = \frac{\partial f_i}{\partial x_k},\qquad
+  \vect{x}_{\mathrm{new}} = \vect{x}_{\mathrm{old}} - \mat{J}(\vect{x}_{\mathrm{old}})^{-1}\vect{f}(\vect{x}_{\mathrm{old}})
+  \tag{17}
+\end{equation}
+这是基于微积分的基本近似 $\mat{J}\Delta\vect{x} = \Delta\vect{f}$。这里 $\Delta\vect{f} = \vect{f}(\vect{x}_{\mathrm{new}}) - \vect{f}(\vect{x}_{\mathrm{old}}) = -\vect{f}(\vect{x}_{\mathrm{old}})$，因为目标是实现 $\vect{f}(\vect{x}_{\mathrm{new}}) \approx \mathbf{0}$。
+
+% @term: 原译自动求导→自动微分
+这里的困难是求 Jacobian 矩阵 $\mat{J}$。对大的 $n$，即使是自动微分（第 7 章中反向传播的关键）也会很慢。并非在每步迭代环节重新计算 $\mat{J}$，拟 Newton 法采用一个更新的公式 $\mat{J}(\vect{x}_{\mathrm{new}}) = \mat{J}(\vect{x}_{\mathrm{old}}) + \Delta\mat{J}$。
+
+原则上讲，$\Delta\mat{J}$ 涉及 $\mat{J}$ 的导数，因此也就涉及了 $\vect{f}$ 的二阶导数。这样做的好处是 Newton 法取得的二阶精度及快速收敛速度。但是当 $n$ 很大时（如深度学习），计算所有二阶导数的代价可能很高。
+
+% @fix: 原译“考虑对 $\mat{J}_{\mathrm{new}}^{-1}$ 的秩为 1 的变化”→“考虑 $\mat{J}^{-1}$ 变为 $\mat{J}_{\mathrm{new}}^{-1}$ 的秩为 1 的变化”（英文原文：“accounts for its rank one change to $J_{\mathrm{new}}^{-1}$”，原译方向误作对 $\mat{J}_{\mathrm{new}}^{-1}$ 施加变化）
+拟 Newton 法对 $\mat{J}(\vect{x}_{\mathrm{old}})$ 创建了一个低秩更新，而不是在 $\vect{x}_{\mathrm{new}}$ 处计算一个全新的 Jacobian 矩阵。这个更新反映了在式 (17) 中计算 $\vect{x}_{\mathrm{new}}$ 的新信息。因为在 Newton 法中出现的是 $\mat{J}^{-1}$，更新公式考虑 $\mat{J}^{-1}$ 变为 $\mat{J}_{\mathrm{new}}^{-1}$ 的秩为 1 的变化，不需要重新计算 $\mat{J}^{-1}$。这里是一个关键点，并且不需要 $f_1, f_2, \dots, f_n$ 的导数：
+\begin{equation}
+  \text{拟 Newton 条件}\qquad
+  \mat{J}_{\mathrm{new}}(\vect{x}_{\mathrm{new}} - \vect{x}_{\mathrm{old}}) = \vect{f}_{\mathrm{new}} - \vect{f}_{\mathrm{old}}
+  \tag{18}
+\end{equation}
+这是沿移动方向的信息 $\mat{J}\Delta\vect{x} = \Delta\vect{f}$。因为式 (17) 用了 $\mat{J}^{-1}$ 而不是 $\mat{J}$，更新 $\mat{J}^{-1}$ 使其满足式 (18)。Sherman--Morrison 公式可以做这一点。“BFGS 修正”是由 4 个作者同时发现的秩 2 矩阵。另一种方法是更新 $\mat{J}_{\mathrm{old}}$ 的 $\mat{L}\mat{U}$ 或 $\mat{L}\mat{D}\mat{L}^\T$ 因子。
+
+\begin{supderiv}[补充推导（选读）：Broyden 秩一更新与 BFGS 秩二更新]
+记 $\vect{s} = \vect{x}_{\mathrm{new}} - \vect{x}_{\mathrm{old}}$、$\vect{y} = \vect{f}_{\mathrm{new}} - \vect{f}_{\mathrm{old}}$，拟 Newton 条件式 (18) 写为 $\mat{J}_{\mathrm{new}}\vect{s} = \vect{y}$。Broyden 法在与 $\vect{s}$ 正交方向保持 $\mat{J}$ 不变，作秩一修正并用式 (9) 直接更新逆矩阵：
+\begin{align*}
+  \mat{J}_{\mathrm{new}}
+  &= \mat{J} + \frac{(\vect{y} - \mat{J}\vect{s})\vect{s}^\T}{\vect{s}^\T\vect{s}}
+    \tag*{\small （Broyden 秩一更新，直接验证 $\mat{J}_{\mathrm{new}}\vect{s} = \vect{y}$）}\\
+  \mat{J}_{\mathrm{new}}^{-1}
+  &= \mat{J}^{-1} + \frac{(\vect{s} - \mat{J}^{-1}\vect{y})\vect{s}^\T\mat{J}^{-1}}{\vect{s}^\T\mat{J}^{-1}\vect{y}}.
+    \tag*{\small （对上式套用式 (9)，直接更新 $\mat{J}^{-1}$）}
+\end{align*}
+对极小化问题，为保持 Hessian 近似 $\mat{H}$ 及其逆 $\mat{B} = \mat{H}^{-1}$ 的对称正定性（需曲率条件 $\vect{s}^\T\vect{y} > 0$，记 $\rho = (\vect{s}^\T\vect{y})^{-1}$），BFGS 采用秩二更新并经 Woodbury 公式得到逆更新：
+\begin{align*}
+  \mat{H}_{\mathrm{new}}
+  &= \mat{H} - \frac{\mat{H}\vect{s}\vect{s}^\T\mat{H}}{\vect{s}^\T\mat{H}\vect{s}} + \rho\,\vect{y}\vect{y}^\T
+    \tag*{\small （对称秩二更新，满足 $\mat{H}_{\mathrm{new}}\vect{s} = \vect{y}$）}\\
+  \mat{B}_{\mathrm{new}}
+  &= (\mat{I} - \rho\,\vect{s}\vect{y}^\T)\mat{B}(\mat{I} - \rho\,\vect{y}\vect{s}^\T) + \rho\,\vect{s}\vect{s}^\T.
+    \tag*{\small （对 $\mat{H}_{\mathrm{new}}$ 求逆得 $\mat{B}_{\mathrm{new}}\vect{y} = \vect{s}$ 且对称正定）}
+\end{align*}
+\end{supderiv}
+
+通常原始的 $n$ 个方程 $\vect{f}(\vect{x}) = \mathbf{0}$ 来自最小化函数 $F(x_1, \dots, x_n)$。$\vect{f} = (\partial F / \partial x_1, \dots, \partial F / \partial x_n)$ 是函数 $F$ 的梯度，在最小值点，$\vect{f} = \mathbf{0}$。现在 Jacobian 矩阵 $\mat{J}$（$\vect{f}$ 的一阶导数）变成了 Hessian 矩阵 $\mat{H}$（$F$ 的二阶导数），其元素是 $H_{jk} = \partial^2 F / \partial x_j\,\partial x_k$。
+
+若一切进行得正常，Newton 法很快就找到了点 $\vect{x}^*$，在这个点上 $F$ 是最小的，它的导数是 $\vect{f}(\vect{x}^*) = \mathbf{0}$。对较大的 $n$，近似更新 $\mat{J}$ 而不是重新计算 $\mat{J}$ 的拟 Newton 法的可操作性好得多。但是，对非常大的 $n$（如在机器学习的许多问题中出现的），计算成本可能仍然是过高的。
+
+\begin{supnote}[补充理解：从拟 Newton 法到极大似然估计与 L-BFGS]
+在极大似然估计中，令 $F(\vect{\theta}) = -\ell(\vect{\theta})$，则梯度 $\vect{f} = -\nabla\ell(\vect{\theta})$ 为负得分向量，Hessian $\mat{H} = -\nabla^2\ell(\vect{\theta})$ 为观测信息矩阵，式 (17) 即求解得分方程的 Newton--Raphson 迭代（广义线性模型改用期望信息矩阵即 Fisher 得分法与 IRLS）。参数维数较高或二阶导复杂时（如混合效应与惩罚似然模型），R 的 \texttt{optim(..., method = "BFGS")} 与 Python 的 \texttt{scipy.optimize.minimize} 常用 BFGS；维数达数千以上难以存储 $n \times n$ 逆矩阵时，限制内存 BFGS（L-BFGS）仅保留最近若干对 $(\vect{s}_k, \vect{y}_k)$，隐式计算 $\mat{B}_k\vect{f}_k$。
+\end{supnote}
+
+\begin{supfig}{模拟 logistic 负对数似然下 Newton、BFGS 与梯度下降的迭代对比}
+\supgraphic[0.92]{S03-3.pdf}
+基于模拟化验数据（$n = 200$），以收缩压 $\ge 140\;\mathrm{mmHg}$ 为模拟高血压结局、共线血脂指标（总胆固醇与 LDL-C，$r = 0.84$）为协变量构造二维负对数似然曲面。左图显示固定步长梯度下降在狭长椭圆谷底反复折返，BFGS 仅靠秩二更新学出曲率后即迅速转向极小点 $\hat{\beta}$，精确 Newton 法直达最优解；右图在对数尺度上对比三者的线性、超线性与二次收敛速率。
+\end{supfig}
+
+\begin{problemset}{习题 3.1}[其余习题见中译本第 141--142 页]
+  \prob{4}\recmark{} 由习题 3 得到了逆矩阵 $\mat{M}^{-1} = (\mat{A} - \vect{u}\vect{v}^\T)^{-1}$。在解方程 $\mat{M}\vect{y} = \vect{b}$ 时，只解 $\vect{y}$ 而不是计算整个逆矩阵 $\mat{M}^{-1}$。可以通过两个简单的步骤求出 $\vect{y}$：
+  \par\quad (1) 解 $\mat{A}\vect{x} = \vect{b}$，$\mat{A}\vect{z} = \vect{u}$。计算 $D = 1 - \vect{v}^\T \vect{z}$。
+  \par\quad (2) $\vect{y} = \vect{x} + \frac{\vect{v}^\T \vect{x}}{D}\vect{z}$ 是 $\mat{M}\vect{y} = (\mat{A} - \vect{u}\vect{v}^\T)\vect{y} = \vect{b}$ 的解。
+  \par 验证 $(\mat{A} - \vect{u}\vect{v}^\T)\vect{y} = \vect{b}$。解了两个含 $\mat{A}$ 的方程，没有方程用到 $\mat{M}$。
+
+  \prob{5}\recmark{} 证明式 (9)。用 $\mat{A} - \mat{U}\mat{V}^\T$ 乘以式 (9)。
+  \par 注意何时 $(\mat{A} - \mat{U}\mat{V}^\T)\mat{A}^{-1}\mat{U}$ 变成 $\mat{U}(\mat{I} - \mat{V}^\T \mat{A}^{-1} \mat{U})$。
+
+  \prob{8}\recmark{} 求 $(\mat{A}(t))^2$ 的导数。正确的导数不是 $2\mat{A}(t)\frac{\mathrm{d}\mat{A}}{\mathrm{d}t}$。
+  \par 必须计算 $(\mat{A} + \Delta\mat{A})^2$，再减去 $\mat{A}^2$，除以 $\Delta t$，然后令 $\Delta t$ 趋于 $0$。
+
+  % @term: 原译卡尔曼滤波器→Kalman 滤波
+  \prob{11}\recmark{} Kalman 滤波还包含状态方程 $x_{k+1} = F x_k$，其自身误差方差为 $s^2$。动态最小二乘问题允许 $x$ 随着 $k$ 的增加而“漂移”：
+  \[
+    \begin{bmatrix}
+      1 & \\
+      -F & 1 \\
+      & 1
+    \end{bmatrix}
+    \begin{bmatrix}
+      x_0 \\
+      x_1
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+      b_0 \\
+      0 \\
+      b_1
+    \end{bmatrix},\qquad
+    \text{其方差为}\quad
+    \begin{bmatrix}
+      \sigma^2 \\
+      s^2 \\
+      \sigma^2
+    \end{bmatrix}
+  \]
+  当 $F = 1$ 时，三个方程的两边分别除以 $\sigma$、$s$ 和 $\sigma$。用最小二乘法求出 $\widehat{x}_0$，$\widehat{x}_1$，它给最近的 $b_1$ 更多的权重。
+\end{problemset}
+
+Bill Hager 的论文 \emph{Updating the Inverse of a Matrix}, SIAM Review \textbf{31} (1989) 对本节很有帮助。
+
+\begin{selftest}[统计迁移题]
+在纵向临床队列研究中，设第 $i$ 名研究对象的 $n_i$ 次重复测量响应向量满足线性混合效应模型 $\vect{Y}_i = \mat{X}_i\vect{\beta} + \mat{Z}_i\vect{b}_i + \vect{\varepsilon}_i$，其中随机效应 $\vect{b}_i \sim \mathcal{N}(\mathbf{0}, \mat{G})$（$\mat{G} \in \mathbf{R}^{q \times q}$ 对称正定），个体内误差 $\vect{\varepsilon}_i \sim \mathcal{N}(\mathbf{0}, \sigma^2\mat{I}_{n_i})$ 与 $\vect{b}_i$ 独立，边际协方差矩阵为 $\mat{V}_i = \sigma^2\mat{I}_{n_i} + \mat{Z}_i\mat{G}\mat{Z}_i^\T$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 当每名对象的随访次数 $n_i$ 远大于随机效应维数 $q$ 时，利用 Sherman--Morrison--Woodbury 公式（式 (9)）将 $\mat{V}_i^{-1}$ 表示为仅需对 $q \times q$ 矩阵求逆的形式；在随机截距特例（$q = 1$、$\mat{Z}_i = \mathbf{1}_{n_i}$、$\mat{G} = \tau^2$）下，写出复合对称协方差矩阵 $\mat{V}_i = \sigma^2\mat{I}_{n_i} + \tau^2\mathbf{1}_{n_i}\mathbf{1}_{n_i}^\T$ 的显式逆矩阵。
+  \item 利用本节 Sylvester 行列式恒等式（式 (8)）的推广形式，将多元正态对数似然中出现的 $\det(\mat{V}_i)$ 化为仅含 $q \times q$ 矩阵行列式的表达式。
+  \item 若 $\mat{V}_i(\theta)$ 依赖于方差成分标量参数 $\theta$，固定残差向量 $\vect{r}_i = \vect{Y}_i - \mat{X}_i\vect{\beta}$，利用式 (12) 写出二次型 $Q(\theta) = \vect{r}_i^\T\mat{V}_i(\theta)^{-1}\vect{r}_i$ 关于 $\theta$ 的导数 $\mathrm{d}Q/\mathrm{d}\theta$。
+\end{enumerate}
+\end{selftest}

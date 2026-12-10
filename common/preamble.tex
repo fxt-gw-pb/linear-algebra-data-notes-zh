@@ -1,0 +1,118 @@
+% 《线性代数与数据学习》学习笔记：两卷共用的导言区。各卷入口在 \usepackage{pku-notes} 之后写 \input{../common/preamble}。
+% 冻结：各任务会话不改本文件；要加宏，写进任务日志的“建议”，由主会话统一加。
+\usepackage{enumitem}
+\usepackage{environ}
+\usepackage{multirow}
+\usepackage{needspace}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,calc,positioning,shapes.geometric,shapes.misc,trees}
+
+% ---- 章节标题与目录 ----
+% 本笔记按学习逻辑跨章编排（如 1.7 → 2.2 → 3.1 → 5.4 → 4.3），不强制加“第 N 章”前缀。
+\titleformat{\section}
+  {\centering\sffamily\bfseries\LARGE\color{black}}
+  {\thesection}{0.8em}{#1}
+\titlespacing*{\section}{0pt}{0.5\baselineskip}{1.1\baselineskip}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+\titlecontents{section}[0em]
+  {\addvspace{0.45\baselineskip}\PKUTOCFont}
+  {\thecontentslabel\quad}{}
+  {\titlerule*[0.7em]{.}\contentspage}
+\makeatletter\renewcommand{\@pnumwidth}{2.2em}\makeatother
+\titlecontents{subsection}[3.6em]
+  {\PKUTOCFont}{\contentslabel{2.6em}}{\hspace*{-2.6em}}
+  {\titlerule*[0.7em]{.}\contentspage}
+\setlength{\emergencystretch}{2em}
+\tolerance=1000
+
+% ---- 数学记号 ----
+% 核对中译本页面图（PDF p.18、p.25）：中译本按国标排法，矩阵与向量均用粗斜体（\boldsymbol{A}、\boldsymbol{x}），
+% 标量用普通斜体（x_1、m、n），空间 \mathbf{R}^n、\mathbf{C}(\boldsymbol{A}) 用粗正体，转置用正体 \mathrm{T}。
+% （Strang 英文原书矩阵用普通斜体大写、向量用斜体小写；若后续改为不加粗，只改下方 \mat/\vect 定义即可。）
+\AtBeginDocument{\renewcommand{\boldsymbol}[1]{\symbfit{#1}}}
+\providecommand{\bm}[1]{\symbfit{#1}}
+\renewcommand{\vect}[1]{\symbfit{#1}}
+\newcommand{\mat}[1]{\symbfit{#1}}
+\newcommand{\T}{\mathrm{T}}
+\renewcommand{\E}{\mathrm{E}}                                     % pku-notes 里已有 \E，这里统一成正体 E
+\newcommand{\tr}{\operatorname{tr}}
+\providecommand{\cov}{\operatorname{cov}}\providecommand{\var}{\operatorname{var}}   % Ding 私有宏（只在差异附录引用的原印写法里出现）
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+\newcommand{\colsp}{\mathbf{C}}
+\newcommand{\nullsp}{\mathbf{N}}
+\newcommand{\indep}{\mathrel{\perp\mkern-9mu\perp}}
+\newcommand{\nindep}{\mathrel{\ooalign{$\perp\mkern-9mu\perp$\cr\hidewidth$/$\hidewidth\cr}}}
+
+% ---- 正文命令 ----
+% Strang 各节入口：\strangsec{1.8}{奇异值分解中的奇异值和奇异向量}
+\newcommand{\strangsec}[2]{%
+  \clearpage
+  \section*{#1\quad #2}%
+  \phantomsection\addcontentsline{toc}{section}{#1\texorpdfstring{\quad}{ }#2}%
+  \markright{#1\quad #2}%
+}
+\newcommand{\term}[2]{\textbf{#1}（#2）}                         % 术语首次出现：中文（English）
+\newcommand{\yizhu}[1]{\footnote{【译注】#1}}                     % 译注（官方勘误与印刷错误更正说明，纯译本保留）
+\newcommand{\origfig}[2][0.62]{\includegraphics[width=#1\linewidth]{figures/orig/#2}}
+\newcommand{\hardmark}{\texorpdfstring{\,{\color{black!55}\textsf{\small［难］}}}{［难］}}
+\newcommand{\recmark}{\ifshowsup{\color{black!55}\textsf{\small［推荐］}}\,\fi}
+\newtcolorbox{algobox}[2]{pkubase,colbacktitle=white,title={#1\quad #2}}
+% 原书带框的核心公式/结论（属于正文，纯译本保留）
+\newtcolorbox{keybox}[1][]{pkubase,before upper={\parskip=4pt\relax},colframe=black!45!white,colbacktitle=black!6!white,#1}
+
+% ---- 习题环境（编号照原书，题面用中译本，只收推荐题，不附答案） ----
+% 用法：
+% \begin{problemset}{习题 1.1}[其余习题见中译本第 7--8 页]
+%   \prob{3} 题面……
+%   \prob{7}\recmark 题面……    % 或 \prob[推荐]{7} 题面……
+% \end{problemset}
+\NewDocumentEnvironment{problemset}{m o}{%
+  \par\medskip\needspace{4\baselineskip}%
+  \noindent{\sffamily\bfseries\normalsize\color{black}#1}%
+  \IfValueT{#2}{\quad{\footnotesize\color{PKUMuted}（#2）}}%
+  \par\smallskip
+  \begin{itemize}[leftmargin=2.5em,labelwidth=2.1em,labelsep=0.4em,align=right,itemsep=4pt,topsep=2pt]%
+}{%
+  \end{itemize}\par\smallskip
+}
+\NewDocumentCommand{\prob}{o m}{%
+  \item[\textbf{#2.}]%
+  \IfValueT{#1}{\ifshowsup{\color{black!55}\textsf{\small［#1］}}\,\fi}%
+}
+
+% ---- 补充框：原书之外另加，可整体隐藏（纯译本） ----
+\newif\ifshowsup
+\showsuptrue
+\makeatletter\@ifundefined{PUREBOOK}{}{\showsupfalse}\makeatother
+\ifshowsup
+  \newtcolorbox{guidebox}[1][本节导读]{pkunote,before upper={\parskip=4pt\relax},title={#1}}
+  \newtcolorbox{supnote}[1][补充理解]{pkunote,before upper={\parskip=4pt\relax},title={#1}}
+  \newtcolorbox{supderiv}[1][补充推导]{pkubase,colbacktitle=white,title={#1}}
+  \newtcolorbox{supfig}[1]{pkunote,unbreakable,title={补充图：#1}}
+  \newtcolorbox{extbox}[1][延伸]{pkubase,before upper={\parskip=4pt\relax},frame hidden,colback=black!3!white,
+    borderline west={1.2pt}{0pt}{PKURed!70!black},title={#1}}
+  \newtcolorbox{selftest}[1][自测与动手]{pkubase,colbacktitle=white,title={#1}}
+\else
+  \NewEnviron{guidebox}[1][]{}
+  \NewEnviron{supnote}[1][]{}
+  \NewEnviron{supderiv}[1][]{}
+  \NewEnviron{supfig}[1]{}
+  \NewEnviron{extbox}[1][]{}
+  \NewEnviron{selftest}[1][]{}
+\fi
+\newcommand{\supgraphic}[2][0.8]{\begin{center}\includegraphics[width=#1\linewidth]{figures/sup/#2}\end{center}}
+
+% ---- 配套译读：Peng Ding《Linear Model and Extensions》 ----
+% 按规划第 5 节：纯译本隐藏全部补充框，保留中译本正文与 Ding 译文；如需隐藏配套译读，可另定义 \HIDECOMP。
+\newif\ifshowcomp
+\showcomptrue
+\makeatletter\@ifundefined{HIDECOMP}{}{\showcompfalse}\makeatother
+\newcommand{\compstart}[3]{%
+  \clearpage
+  \section*{配套译读：#1\quad #2}%
+  \phantomsection\addcontentsline{toc}{section}{配套译读：#1\texorpdfstring{\quad}{ }#2}%
+  \markright{配套译读：#1\quad #2}%
+  {\small\color{black!60}原章名：\emph{#3}\par}\medskip}
+\newcommand{\compsub}[2]{\subsection*{#1\quad #2}}
+\newcommand{\compfig}[2][0.62]{\includegraphics[width=#1\linewidth]{figures/comp/#2}}

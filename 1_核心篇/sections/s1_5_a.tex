@@ -1,0 +1,605 @@
+\strangsec{1.5}{正交矩阵与子空间}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section I.5）：}从向量正交（$\vect{x}^\T \vect{y} = 0$）依次推广到标准正交基、四个基本子空间的两对正交补、具有标准正交列的高薄矩阵 $\mat{Q}$（$\mat{Q}^\T \mat{Q} = \mat{I}$）、投影矩阵 $\mat{P} = \mat{Q}\mat{Q}^\T$ 与保距保角的正交方阵（旋转、反射与 Householder 矩阵），并给出标准正交基下坐标由内积独立求得的性质。与统计记号的对应：列标准正交矩阵 $\mat{Q}$、右侧向量 $\vect{b}$、投影 $\mat{P}\vect{b}$ 与误差 $\vect{e} = (\mat{I} - \mat{P})\vect{b}$ 分别对应设计矩阵经 QR 分解得到的正交因子 $\mat{Q}$、响应向量 $\vect{Y}$、拟合值 $\hat{\vect{Y}} = \mat{H}\vect{Y}$ 与残差 $\hat{\vect{\varepsilon}} = (\mat{I} - \mat{H})\vect{Y}$（详见卷首 P01）；注意本节 $\mat{H}_n$ 指 Hadamard 矩阵或 Householder 反射矩阵，区别于回归中的帽子矩阵 $\mat{H}$。
+
+\textbf{在统计与机器学习中用在哪里：}《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）用逐次正交化与 QR 分解求解最小二乘回归，卷三 14.5 节（PDF 第 102 页起）以标准正交轴旋转特征空间实施主成分分析；《GLM / LMM 译注版》卷一 Dobson 第 1 章 1.5 节（PDF 第 5--20 页）与第 6 章 6.2--6.4 节（PDF 第 91--139 页）以对称幂等投影矩阵推导正态线性模型的平方和分解；《因果推断译注版》卷四 24.3 节（PDF 第 10 页起）借助正交投影剔除协变量影响并引出高维推断中的 Neyman 正交性。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 3 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 3 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录本讲）。
+\end{guidebox}
+
+“正交”在线性代数中随处可见。它意味着垂直。但是正交的应用远超出了仅指两个向量的夹角。下面是这个关键概念的重要推广：
+
+\textbf{1. 正交向量 $\vect{x}$ 和 $\vect{y}$。}判别法则是 $\vect{x}^\T \vect{y} = x_1 y_1 + \cdots + x_n y_n = 0$。
+
+若 $\vect{x}$ 和 $\vect{y}$ 有复分量，则将这个判别法则改为 $\bar{\vect{x}}^\T \vect{y} = \bar{x}_1 y_1 + \cdots + \bar{x}_n y_n = 0$。
+
+\textbf{2. 一个子空间的正交基。}每对基向量满足 $\vect{v}_i^\T \vect{v}_j = 0$。
+
+% @term: 原译单位正交基→标准正交基
+\textbf{标准正交基：}作为单位向量的正交基：每个基向量满足 $\vect{v}_i^\T \vect{v}_i = 1$（长度为 1）。
+
+% @term: 原译单位正交→标准正交
+从正交到标准正交，只需要将每个基向量 $\vect{v}_i$ 除以它的长度 $\|\vect{v}_i\|$。
+
+\textbf{3. 正交子空间 $\mathbf{R}$ 和 $\mathbf{N}$。}空间 $\mathbf{R}$ 中的每个向量与 $\mathbf{N}$ 中的每个向量正交。再次注意：行空间与零空间是正交的。
+\begin{equation}
+  \begin{array}{@{}l@{}}
+    \mat{A}\vect{x} = 0\text{ 意味着} \\[4pt]
+    \text{每一行} \cdot \vect{x} = 0
+  \end{array}
+  \qquad
+  \begin{bmatrix}
+    \mat{A}\text{ 的第 } 1 \text{ 行} \\
+    \vdots \\
+    \mat{A}\text{ 的第 } m \text{ 行}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \ \\
+    \vect{x} \\
+    \
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    0 \\
+    \vdots \\
+    0
+  \end{bmatrix}
+  \tag{1}
+\end{equation}
+
+每一行（以及行的每一组合）与零空间中所有 $\vect{x}$ 正交。
+
+% @term: 原译单位正交列向量→标准正交列向量
+\textbf{4. 具有标准正交列向量的高薄矩阵 $\mat{Q}$。$\mat{Q}^\T \mat{Q} = \mat{I}$。}
+\begin{equation}
+  \mat{Q}^\T \mat{Q}
+  =
+  \begin{bmatrix}
+    \vect{q}_1^\T \\
+    \vdots \\
+    \vect{q}_n^\T
+  \end{bmatrix}
+  \begin{bmatrix}
+    \ & \ & \ \\
+    \vect{q}_1 & \cdots & \vect{q}_n \\
+    \ & \ & \
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & 0 & 0 \\
+    0 & 1 & 0 \\
+    0 & 0 & 1
+  \end{bmatrix}
+  = \mat{I}
+  \tag{2}
+\end{equation}
+
+若这个 $\mat{Q}$ 乘以任何向量 $\vect{x}$，则这个向量的长度不会发生变化：
+\begin{equation}
+  \text{因为}\quad (\mat{Q}\vect{x})^\T (\mat{Q}\vect{x}) = \vect{x}^\T \mat{Q}^\T \mat{Q}\vect{x} = \vect{x}^\T \vect{x}\text{，}\qquad
+  \text{故}\quad \|\mat{Q}\vect{x}\| = \|\vect{x}\|
+  \tag{3}
+\end{equation}
+
+若 $m > n$，这 $m$ 行不会在 $\mathbf{R}^n$ 空间中互相正交。高薄矩阵有性质 $\mat{Q}\mat{Q}^\T \neq \mat{I}$。
+
+\begin{supderiv}[补充推导：为何高薄矩阵满足 $\mat{Q}\mat{Q}^\T \neq \mat{I}_m$]
+设 $\mat{Q} \in \mathbf{R}^{m \times n}$ 且 $m > n$，满足 $\mat{Q}^\T \mat{Q} = \mat{I}_n$。考察 $m \times m$ 矩阵 $\mat{Q}\mat{Q}^\T$ 的秩：
+\begin{align*}
+  \rank(\mat{Q}) &\le \min(m, n) = n \tag*{\small （矩阵的秩不超过行数与列数的较小值）}\\
+  \rank(\mat{Q}\mat{Q}^\T) &\le \rank(\mat{Q}) \le n \tag*{\small （乘积的秩不超过任一因子的秩）}\\
+  &< m = \rank(\mat{I}_m). \tag*{\small （高薄矩阵满足 $m > n$，且 $\mat{I}_m$ 满秩）}
+\end{align*}
+因此 $\mat{Q}\mat{Q}^\T$ 秩亏且奇异（实际上 $\rank(\mat{Q}\mat{Q}^\T) = n$），不可能等于 $\mat{I}_m$。此外，$\mat{Q}$ 的 $m$ 个行向量同属 $\mathbf{R}^n$，当 $m > n$ 时必然线性相关，无法两两正交。
+\end{supderiv}
+
+% @term: 原译单位正交列→标准正交列
+\textbf{5. “正交矩阵”是具有标准正交列的方阵。$\mat{Q}^\T = \mat{Q}^{-1}$。}
+
+对方阵，由 $\mat{Q}^\T \mat{Q} = \mat{I}$ 得 $\mat{Q}\mat{Q}^\T = \mat{I}$。
+
+对方阵 $\mat{Q}$，左逆 $\mat{Q}^\T$ 也是 $\mat{Q}$ 的右逆。
+
+% @term: 原译单位正交基→标准正交基
+这个 $n \times n$ 正交矩阵的列向量是 $\mathbf{R}^n$ 的一组标准正交基。
+
+% @term: 原译单位正交基→标准正交基
+$\mat{Q}$ 的行也是 $\mathbf{R}^n$ 的一组（也许不同的）标准正交基。
+
+% @term: 原译单位正交矩阵→标准正交矩阵
+“正交矩阵”实际上是“标准正交矩阵”。
+
+下面给出正交向量、基、子空间及矩阵的例子。
+
+\textbf{1. 正交向量。}测试 $\vect{x}^\T \vect{y} = 0$ 通过 $c^2 = a^2 + b^2$ 联系到直角三角形：
+\begin{equation}
+  \text{直角三角形的 Pythagoras 定理}\qquad \|\vect{x} - \vect{y}\|^2 = \|\vect{x}\|^2 + \|\vect{y}\|^2
+  \tag{4}
+\end{equation}
+
+式 (4) 的左边是 $(\vect{x} - \vect{y})^\T (\vect{x} - \vect{y})$。这个乘积展开得到 $\vect{x}^\T \vect{x} + \vect{y}^\T \vect{y} - \vect{x}^\T \vect{y} - \vect{y}^\T \vect{x}$。当最后两项是零时，得到式 (4)。如 $\vect{x} = (1, 2, 2)$，$\vect{y} = (2, 1, -2)$ 满足 $\vect{x}^\T \vect{y} = 0$。其斜边是 $\vect{x} - \vect{y} = (-1, 1, 4)$。于是由 Pythagoras 定理得 $18 = 9 + 9$。
+
+点积 $\vect{x}^\T \vect{y}$ 和 $\vect{y}^\T \vect{x}$ 总是等于 $\|\vect{x}\|\,\|\vect{y}\|\cos\theta$，其中 $\theta$ 是 $\vect{x}$ 和 $\vect{y}$ 之间的夹角。因此，在任意情形下有余弦定理 $c^2 = a^2 + b^2 - 2ab\cos\theta$：
+\begin{equation}
+  \text{余弦定理}\qquad \|\vect{x} - \vect{y}\|^2 = \|\vect{x}\|^2 + \|\vect{y}\|^2 - 2\|\vect{x}\|\,\|\vect{y}\|\cos\theta
+  \tag{5}
+\end{equation}
+
+正交向量满足 $\cos\theta = 0$，因此上面的最后一项为零。
+
+% @term: 原译单位正交→标准正交
+\textbf{2. 正交基。}“标准基”是在 $\mathbf{R}^n$ 中正交（甚至是标准正交）的：
+\[
+  \mathbf{R}^3\text{ 中的标准基 } \vect{i}, \vect{j}, \vect{k}\qquad
+  \vect{i} = \begin{bmatrix} 1 \\ 0 \\ 0 \end{bmatrix},\quad
+  \vect{j} = \begin{bmatrix} 0 \\ 1 \\ 0 \end{bmatrix},\quad
+  \vect{k} = \begin{bmatrix} 0 \\ 0 \\ 1 \end{bmatrix}
+\]
+
+下面是三个 Hadamard 矩阵 $\mat{H}_2$、$\mat{H}_4$、$\mat{H}_8$，它们分别包含 $\mathbf{R}^2$、$\mathbf{R}^4$、$\mathbf{R}^8$ 中的正交基。
+\[
+  \begin{array}{@{}c@{}}
+    \text{Hadamard 矩阵} \\
+    \text{正交列} \\
+    \text{阶数分别为 } 2, 4, 8
+  \end{array}
+  \qquad
+  \begin{bmatrix}
+    1 & 1 \\
+    1 & -1
+  \end{bmatrix}
+  \qquad
+  \begin{bmatrix}
+    1 & 1 & 1 & 1 \\
+    1 & -1 & 1 & -1 \\
+    1 & 1 & -1 & -1 \\
+    1 & -1 & -1 & 1
+  \end{bmatrix}
+  \qquad
+  \begin{bmatrix}
+    \mat{H}_4 & \mat{H}_4 \\
+    \mat{H}_4 & -\mat{H}_4
+  \end{bmatrix}
+\]
+
+% @term: 原译单位正交基→标准正交基
+这些不是正交矩阵。其列向量的长度分别是 $\sqrt{2}$、$\sqrt{4}$、$\sqrt{8}$。如果除以长度，就会得到一个无限列表的开始部分：在 $2, 4, 8, 16, 32, \dots$ 维空间中的标准正交基。
+
+Hadamard 猜想指出，当 $n$ 能够被 4 除尽时，存在着分量为 $\pm 1$ 的一个矩阵，其列是互相正交的。维基百科指出，$n = 668$ 是 Hadamard 矩阵存在性未知的最小阶数。构造 $n = 16, 32, \dots$ 的 Hadamard 矩阵遵循上面的模式。
+
+% @term: 原译独立的→线性无关
+这里有一个关键的结论：$\mathbf{R}^n$ 的每个子空间有一组正交基。想象一下三维空间 $\mathbf{R}^3$ 中的一个平面。这个平面有两个线性无关的向量 $\vect{a}$ 与 $\vect{b}$。为构造一组正交基，从 $\vect{b}$ 减去其在 $\vect{a}$ 方向的分量：
+\begin{equation}
+  \text{正交基 } \vect{a} \text{ 与 } \vect{c}\qquad
+  \vect{c} = \vect{b} - \frac{\vect{a}^\T \vect{b}}{\vect{a}^\T \vect{a}}\vect{a}
+  \tag{6}
+\end{equation}
+
+那么内积 $\vect{a}^\T \vect{c}$ 是 $\vect{a}^\T \vect{b} - \vect{a}^\T \vect{b} = 0$。这种“正交化”的方法适用于任意多个基向量：一组基 $\to$ 一组正交基。这就是 2.2 节中的 Gram–Schmidt 方法。
+
+\begin{supderiv}[补充推导：两向量正交化与投影分解]
+记 $\vect{p} = \dfrac{\vect{a}^\T \vect{b}}{\vect{a}^\T \vect{a}}\vect{a}$ 为 $\vect{b}$ 在非零向量 $\vect{a}$ 方向上的正交投影，将 $\vect{c} = \vect{b} - \vect{p}$ 代入内积 $\vect{a}^\T \vect{c}$：
+\begin{align*}
+  \vect{a}^\T \vect{c}
+  &= \vect{a}^\T \!\left(\vect{b} - \frac{\vect{a}^\T \vect{b}}{\vect{a}^\T \vect{a}}\vect{a}\right)
+    \tag*{\small （代入式 (6) 中 $\vect{c}$ 的定义）}\\
+  &= \vect{a}^\T \vect{b} - \frac{\vect{a}^\T \vect{b}}{\vect{a}^\T \vect{a}}\,(\vect{a}^\T \vect{a})
+    \tag*{\small （内积线性性，将标量系数提出）}\\
+  &= \vect{a}^\T \vect{b} - \vect{a}^\T \vect{b} = 0.
+    \tag*{\small （由 $\vect{a} \neq \mathbf{0}$ 知 $\vect{a}^\T \vect{a} > 0$，分子分母消去）}
+\end{align*}
+于是 $\vect{b} = \vect{p} + \vect{c}$ 且 $\vect{p} \perp \vect{c}$。在回归分析中，若 $\vect{a}$ 与 $\vect{b}$ 分别表示两个中心化协变量向量，则 $\vect{c}$ 即从 $\vect{b}$ 中剔除 $\vect{a}$ 线性影响后的残差向量，是 Gram–Schmidt 正交化与 FWL 定理（Ding 第 7 章）的基本单元。
+\end{supderiv}
+
+\textbf{3. 正交子空间。}方程 (1) 是 $\mat{A}\vect{x} = 0$。$\mat{A}$ 的每一行乘上零空间向量 $\vect{x}$。因此每行（及行的所有组合）与 $\nullsp(\mat{A})$ 中的 $\vect{x}$ 正交。$\mat{A}$ 的行空间与 $\mat{A}$ 的零空间正交。
+% @fix: 中译本漏印方程编号 (7)，据英文原书 p.31 补回
+\begin{equation}
+  \mat{A}\vect{x}
+  =
+  \begin{bmatrix}
+    \text{第 } 1 \text{ 行} \\
+    \vdots \\
+    \text{第 } m \text{ 行}
+  \end{bmatrix}
+  \begin{bmatrix}
+    \ \\
+    \vect{x} \\
+    \
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    0 \\
+    \vdots \\
+    0
+  \end{bmatrix}
+  \qquad
+  \mat{A}^\T \vect{y}
+  =
+  \begin{bmatrix}
+    (\text{第 } 1 \text{ 列})^\T \\
+    \vdots \\
+    (\text{第 } n \text{ 列})^\T
+  \end{bmatrix}
+  \begin{bmatrix}
+    \ \\
+    \vect{y} \\
+    \
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    0 \\
+    \vdots \\
+    0
+  \end{bmatrix}
+  \tag{7}
+\end{equation}
+
+由于 $\mat{A}^\T \vect{y} = 0$，$\mat{A}$ 的列都正交于 $\vect{y}$。它们的组合（整个列空间）也与 $\vect{y}$ 正交。$\mat{A}$ 的列空间与 $\mat{A}^\T$ 的零空间正交，这就得到了“线性代数中的大图景”图 1.7。
+
+注意，维数 $r$ 加上 $n - r$ 就等于 $n$。这样就得到整个 $\mathbf{R}^n$。在 $\mathbf{R}^n$ 中的每个向量 $\vect{v}$ 都有一个行空间分量 $\vect{v}_r$ 及一个零空间分量 $\vect{v}_n$，满足 $\vect{v} = \vect{v}_r + \vect{v}_n$。一组行空间基（$r$ 个向量）与一组零空间基（$n - r$ 个向量）产生了 $\mathbf{R}^n$ 中一组基（$n$ 个向量）。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig1_7}   % crop: en-p45 0.14 0.37 0.87 0.695
+  \caption*{图 1.7\quad 两对正交子空间（其维数之和分别是 $n$ 和 $m$）。这是大图景，即两个在 $\mathbf{R}^n$ 中的子空间，两个在 $\mathbf{R}^m$ 中的子空间}
+\end{figure}
+
+% @term: 原译单位正交基→标准正交基（本行两处）
+下面将要给出一个大的改进，这个改进来自奇异值分解（Singular Value Decomposition, SVD）。SVD 是数据科学中最重要的定理。它能发现 $\mat{A}$ 的行空间的标准正交基 $\vect{v}_1, \vect{v}_2, \dots, \vect{v}_r$ 与 $\mat{A}$ 的列空间的标准正交基 $\vect{u}_1, \vect{u}_2, \dots, \vect{u}_r$。当然 Gram–Schmidt 方法也能做到。这些从 SVD 得到的特别的基还有一个额外的性质，即每一对（$\vect{v}$ 和 $\vect{u}$）通过 $\mat{A}$ 相关联：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 奇异向量}\qquad
+  \mat{A}\vect{v}_1 = \sigma_1 \vect{u}_1 \qquad
+  \mat{A}\vect{v}_2 = \sigma_2 \vect{u}_2 \qquad
+  \cdots \qquad
+  \mat{A}\vect{v}_r = \sigma_r \vect{u}_r
+  \tag{8}
+\end{equation}
+\end{keybox}
+
+在图 1.7 中，想象 $\vect{v}$ 向量在左边，而 $\vect{u}$ 向量在右边。对于从 SVD 得到的基，用 $\mat{A}$ 相乘就将一组正交基 $\vect{v}$ 变换到另一组正交基 $\vect{u}$。
+
+% @term: 原译单位正交列→标准正交列
+\textbf{4. 具有标准正交列的高薄矩阵 $\mat{Q}$：$\mat{Q}^\T \mat{Q} = \mat{I}$。}
+
+这里有三个这样的 $\mat{Q}$，从 $(3 \times 1)$ 到 $(3 \times 2)$ 发展成一个正交矩阵 $\mat{Q}_3$。
+\begin{equation}
+  \mat{Q}_1 = \frac{1}{3}
+  \begin{bmatrix}
+    2 \\
+    2 \\
+    -1
+  \end{bmatrix},\qquad
+  \mat{Q}_2 = \frac{1}{3}
+  \begin{bmatrix}
+    2 & 2 \\
+    2 & -1 \\
+    -1 & 2
+  \end{bmatrix},\qquad
+  \mat{Q}_3 = \frac{1}{3}
+  \begin{bmatrix}
+    2 & 2 & -1 \\
+    2 & -1 & 2 \\
+    -1 & 2 & 2
+  \end{bmatrix}
+  \tag{9}
+\end{equation}
+
+% @fix: 中译本漏下标“$\mat{Q}$ 的右逆”→“$\mat{Q}_3$ 的右逆”（英文原书 p.32：“Then $Q_3^\T$ is also a right inverse.”）
+这里每个矩阵都满足 $\mat{Q}^\T \mat{Q} = \mat{I}$，因此 $\mat{Q}^\T$ 是 $\mat{Q}$ 的左逆。只有最后的矩阵满足 $\mat{Q}_3 \mat{Q}_3^\T = \mat{I}$，因此 $\mat{Q}_3^\T$ 也是 $\mat{Q}_3$ 的右逆\yizhu{中译本此处漏下标，印作“$\mat{Q}$ 的右逆”。}。$\mat{Q}_3$ 恰好是既对称又正交。这可称得上既是“国王”又是“皇后”，真可以称为“皇家”矩阵。
+
+注意，所有的 $\mat{P} = \mat{Q}\mat{Q}^\T$ 矩阵具备 $\mat{P}^2 = \mat{P}$ 的性质：
+\begin{equation}
+  \mat{P}^2 = (\mat{Q}\mat{Q}^\T)(\mat{Q}\mat{Q}^\T) = \mat{Q}(\mat{Q}^\T \mat{Q})\mat{Q}^\T = \mat{Q}\mat{Q}^\T = \mat{P}
+  \tag{10}
+\end{equation}
+
+在上面的中间一步，消去了 $\mat{Q}^\T \mat{Q} = \mat{I}$。$\mat{P}^2 = \mat{P}$ 表明这是一个投影矩阵。
+
+\begin{keybox}
+\centering
+若 $\mat{P}^2 = \mat{P} = \mat{P}^\T$，则 $\mat{P}\vect{b}$ 是 $\vect{b}$ 到 $\mat{P}$ 的列空间的正交投影
+\end{keybox}
+
+\begin{supderiv}[补充推导：对称幂等矩阵为何给出正交投影]
+设方阵 $\mat{P}$ 满足 $\mat{P}^2 = \mat{P} = \mat{P}^\T$。$\colsp(\mat{P})$ 中任意向量均可写为 $\mat{P}\vect{z}$，它与误差 $\vect{e} = \vect{b} - \mat{P}\vect{b}$ 的内积为
+\begin{align*}
+  (\mat{P}\vect{z})^\T (\vect{b} - \mat{P}\vect{b})
+  &= \vect{z}^\T \mat{P}^\T (\mat{I} - \mat{P})\vect{b}
+    \tag*{\small （乘积转置性质 $(\mat{P}\vect{z})^\T = \vect{z}^\T \mat{P}^\T$）}\\
+  &= \vect{z}^\T \mat{P}(\mat{I} - \mat{P})\vect{b}
+    \tag*{\small （利用对称性 $\mat{P}^\T = \mat{P}$）}\\
+  &= \vect{z}^\T (\mat{P} - \mat{P}^2)\vect{b}
+    \tag*{\small （矩阵乘法分配律）}\\
+  &= \vect{z}^\T \mathbf{0}\,\vect{b} = 0.
+    \tag*{\small （利用幂等性 $\mat{P}^2 = \mat{P}$）}
+\end{align*}
+因 $\vect{z}$ 任意，故 $\vect{e} \perp \colsp(\mat{P})$；又 $\mat{P}\vect{b} \in \colsp(\mat{P})$，故 $\mat{P}\vect{b}$ 是 $\vect{b}$ 到 $\colsp(\mat{P})$ 的正交投影，且满足 $\|\vect{b}\|^2 = \|\mat{P}\vect{b}\|^2 + \|\vect{e}\|^2$。在普通最小二乘回归中，帽子矩阵 $\mat{H} = \mat{X}(\mat{X}^\T \mat{X})^{-1}\mat{X}^\T$（经 QR 分解 $\mat{X} = \mat{Q}\mat{R}$ 后即 $\mat{H} = \mat{Q}\mat{Q}^\T$）满足 $\mat{H}^2 = \mat{H} = \mat{H}^\T$，上述正交性对应拟合值 $\hat{\vect{Y}} = \mat{H}\vect{Y}$ 与残差 $\hat{\vect{\varepsilon}} = (\mat{I} - \mat{H})\vect{Y}$ 垂直及平方和分解 $\|\vect{Y}\|^2 = \|\hat{\vect{Y}}\|^2 + \|\hat{\vect{\varepsilon}}\|^2$。
+\end{supderiv}
+
+\textbf{例 1}\quad 为了将 $\vect{b} = (3, 3, 3)$ 投影到 $\mat{Q}_1$ 的列空间对应的直线上，用 $\mat{P}_1 = \mat{Q}_1 \mat{Q}_1^\T$ 来乘：
+\[
+  \mat{P}_1 \vect{b}
+  = \frac{1}{9}
+  \begin{bmatrix}
+    2 \\
+    2 \\
+    -1
+  \end{bmatrix}
+  \begin{bmatrix}
+    2 & 2 & -1
+  \end{bmatrix}
+  \begin{bmatrix}
+    3 \\
+    3 \\
+    3
+  \end{bmatrix}
+  = \frac{1}{9}
+  \begin{bmatrix}
+    2 \\
+    2 \\
+    -1
+  \end{bmatrix}
+  9
+  =
+  \begin{bmatrix}
+    2 \\
+    2 \\
+    -1
+  \end{bmatrix}
+  =
+  \begin{array}{@{}c@{}}
+    \text{投影} \\
+    \text{在一条线上}
+  \end{array}
+\]
+
+这个矩阵将 $\vect{b}$ 分成两个互相垂直的部分：投影部分 $\mat{P}_1 \vect{b}$ 和误差部分 $\vect{e} = (\mat{I} - \mat{P}_1)\vect{b}$。如图 1.8 所示。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig{fig1_8}   % crop: en-p46 0.08 0.545 0.86 0.785
+  \caption*{图 1.8\quad 用 $\mat{P}_1 = \mat{Q}_1 \mat{Q}_1^\T$ 将 $\vect{b}$ 投影到一条直线上，用 $\mat{P}_2 = \mat{Q}_2 \mat{Q}_2^\T$ 则投影到一个平面上}
+\end{figure}
+
+现在将同一个 $\vect{b} = (3, 3, 3)$ 投影到 $\mat{Q}_2$ 的列空间（一个平面）上。误差向量 $\vect{b} - \mat{P}_2 \vect{b}$ 要比 $\vect{b} - \mat{P}_1 \vect{b}$ 短，是因为这个平面包含了那条直线。
+\[
+  \mat{P}_2 \vect{b}
+  = \frac{1}{9}
+  \begin{bmatrix}
+    2 & 2 \\
+    2 & -1 \\
+    -1 & 2
+  \end{bmatrix}
+  \begin{bmatrix}
+    2 & 2 & -1 \\
+    2 & -1 & 2
+  \end{bmatrix}
+  \begin{bmatrix}
+    3 \\
+    3 \\
+    3
+  \end{bmatrix}
+  = \frac{1}{9}
+  \begin{bmatrix}
+    2 & 2 \\
+    2 & -1 \\
+    -1 & 2
+  \end{bmatrix}
+  \begin{bmatrix}
+    9 \\
+    9
+  \end{bmatrix}
+  =
+  \begin{bmatrix}
+    4 \\
+    1 \\
+    1
+  \end{bmatrix}
+\]
+
+\textbf{问题：}什么是 $\mat{P}_3 \vect{b} = \mat{Q}_3 \mat{Q}_3^\T \vect{b}$？把 $\vect{b}$ 投影到 $\mathbf{R}^3$ 整个空间。
+
+\emph{答案：}$\mat{P}_3 \vect{b} = \vect{b}$。事实上 $\mat{P}_3 = \mat{Q}_3 \mat{Q}_3^\T$ 是一个单位矩阵。现在误差 $\vect{e}$ 是零向量。
+
+投影是 2.2 节中“最小二乘”的核心。
+
+\begin{supfig}{相关协变量的正交化与回归平方和正交分解（模拟化验数据）}
+\supgraphic[0.92]{S01-1.pdf}
+左图取模拟化验数据（$n = 200$）中中心化并单位化的总胆固醇 $\vect{q}_1$ 与 LDL-C $\tilde{\vect{x}}_2$：两向量夹角 $\theta = 32.9^\circ$（$\cos\theta = r = 0.84$），减去投影 $\vect{p} = r\vect{q}_1$ 得垂直残差 $\vect{c}$ 及标准正交基 $\vect{q}_2$。右图将中心化收缩压 $\tilde{\vect{y}}$ 依次投影到扩张的协变量子空间 $S_1 \subset S_2 \subset S_3$：在标准正交基下各分量平方和直接累加，残差范数比 $\|\vect{e}_k\|/\|\tilde{\vect{y}}\|$ 随之递减，且拟合与残差平方和之和恒为 $100\%$。
+\end{supfig}
+
+\textbf{5. 正交矩阵。}现在 $\mat{Q}$ 是方阵：$\mat{Q}^\T \mat{Q} = \mat{I}$，$\mat{Q}\mat{Q}^\T = \mat{I}$。因此 $\mat{Q}^{-1} = \mat{Q}^\T$。
+
+这些 $\mat{Q}$ 十分重要。对 $2 \times 2$ 矩阵，它们是平面的旋转或者反射。
+
+当整个平面围绕 $(0, 0)$ 旋转时，长度不变，向量之间的夹角也不变。$\mat{Q}$ 的列是正交的单位向量，有 $\cos^2\theta + \sin^2\theta = 1$：
+\begin{equation}
+  \mat{Q}_{\mathrm{rotate}}
+  =
+  \begin{bmatrix}
+    \cos\theta & -\sin\theta \\
+    \sin\theta & \cos\theta
+  \end{bmatrix}
+  = \text{旋转角度 } \theta
+  \tag{11}
+\end{equation}
+
+若用 $-1$ 乘以其中的一列，则这两列依然是正交的单位向量。
+\begin{equation}
+  \mat{Q}_{\mathrm{reflect}}
+  =
+  \begin{bmatrix}
+    \cos\theta & \sin\theta \\
+    \sin\theta & -\cos\theta
+  \end{bmatrix}
+  = \text{关于 } \frac{\theta}{2} \text{ 线的反射}
+  \tag{12}
+\end{equation}
+
+现在 $\mat{Q}$ 把每个向量关于一个镜面做反射。这是一个行列式为 $-1$ 的反射，而不是行列式为 $+1$ 的旋转。$\mat{Q}$ 将 $xy$ 平面旋转或翻转过来。
+
+重要的是两个正交矩阵相乘得到一个正交矩阵。
+
+\begin{keybox}
+\[
+  \mat{Q}_1 \mat{Q}_2 \text{ \bfseries 是正交矩阵}\qquad
+  (\mat{Q}_1 \mat{Q}_2)^\T (\mat{Q}_1 \mat{Q}_2) = \mat{Q}_2^\T \mat{Q}_1^\T \mat{Q}_1 \mat{Q}_2 = \mat{Q}_2^\T \mat{Q}_2 = \mat{I}
+\]
+\end{keybox}
+
+旋转 $\times$ 旋转 $=$ 旋转。反射 $\times$ 反射 $=$ 旋转。旋转 $\times$ 反射 $=$ 反射。所有这些规则在 $\mathbf{R}^n$ 中仍然成立。
+
+图 1.9 显示了 $\mat{Q}$ 中的列是如何通过 $\mat{Q}\begin{bmatrix} 1 \\ 0 \end{bmatrix}$ 与 $\mat{Q}\begin{bmatrix} 0 \\ 1 \end{bmatrix}$ 得到的。
+
+\begin{figure}[htbp]
+  \centering
+  \origfig[0.78]{fig1_9}   % crop: en-p47 0.07 0.543 0.915 0.765
+  \caption*{图 1.9\quad 将整个平面旋转 $\theta$ 角；关于 $\theta/2$ 线对每个向量做反射}
+\end{figure}
+
+\subsection*{正交基 $=$ $\mathbf{R}^n$ 中的正交轴}
+
+假设 $n \times n$ 正交矩阵 $\mat{Q}$ 有列向量 $\vect{q}_1, \vect{q}_2, \dots, \vect{q}_n$。这些单位向量是 $n$ 维空间 $\mathbf{R}^n$ 的一组基。任意向量 $\vect{v}$ 可以写成基向量（$\vect{q}$）的组合：
+\begin{equation}
+  \vect{v} = c_1 \vect{q}_1 + c_2 \vect{q}_2 + \cdots + c_n \vect{q}_n
+  \tag{13}
+\end{equation}
+
+$c_1 \vect{q}_1, c_2 \vect{q}_2, \dots, c_n \vect{q}_n$ 是 $\vect{v}$ 沿着轴的分量，% @fix: 原译“对数 $c_1, \dots, c_n$”→“对每个数 $c_1, \dots, c_n$”（英文原文：“for each number $c_1$ to $c_n$”；原译易误读为“对数”）
+是 $\vect{v}$ 在轴上的投影。对每个数 $c_1, c_2, \dots, c_n$ 有一个简单的公式：
+
+% @term: 原译单位正交基→标准正交基
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 标准正交基的系数}\qquad
+  c_1 = \vect{q}_1^\T \vect{v},\quad
+  c_2 = \vect{q}_2^\T \vect{v},\quad
+  \dots,\quad
+  c_n = \vect{q}_n^\T \vect{v}
+  \tag{14}
+\end{equation}
+\end{keybox}
+
+下面给出一个向量证明和一个矩阵证明。对式 (13) 两边与 $\vect{q}_1$ 做点积：
+\begin{equation}
+  \vect{q}_1^\T \vect{v} = c_1 \vect{q}_1^\T \vect{q}_1 + \cdots + c_n \vect{q}_1^\T \vect{q}_n = c_1
+  \tag{15}
+\end{equation}
+
+除 $c_1 \vect{q}_1^\T \vect{q}_1 = c_1$ 外的项都为零。因此，$\vect{q}_1^\T \vect{v} = c_1$，而且每个 $\vect{q}_k^\T \vect{v} = c_k$。
+
+若将式 (13) 写成矩阵方程 $\vect{v} = \mat{Q}\vect{c}$，则乘以 $\mat{Q}^\T$ 可得到式 (14)：
+\[
+  \mat{Q}^\T \vect{v} = \mat{Q}^\T \mat{Q}\vect{c} = \vect{c}\qquad
+  \text{立即给出所有的系数 } c_k = \vect{q}_k^\T \vect{v}
+\]
+
+% @term: 原译单位正交→标准正交
+这是正交基（如 Fourier 级数的基）的重要应用。当基向量标准正交时，每个系数 $c_1 \sim c_n$ 可单独求得。
+
+\begin{supfig}{标准正交基与非正交斜基下的坐标分解对比}
+\supgraphic[0.90]{S01-2.pdf}
+两图对同一向量 $\vect{v}$ 用两组单位基向量展开。左图标准正交基 $\{\vect{q}_1, \vect{q}_2\}$ 下，作垂线即得坐标 $c_k = \vect{q}_k^\T \vect{v}$，各系数互不耦合；右图非正交斜基 $\{\vect{a}_1, \vect{a}_2\}$（夹角 $40^\circ$）下，单独求内积得到的垂足 $\vect{a}_1^\T \vect{v} = 1.43$ 不等于平行四边形分解的真实坐标 $d_1 = 0.60$，对应回归中协变量相关时单变量与多重回归系数产生差异的几何原因。
+\end{supfig}
+
+\subsection*{Householder 反射}
+
+下面是反射矩阵 $\mat{Q} = \mat{H}_n$ 的简明例子。选一个单位向量 $\vect{u}$，从单位矩阵减去秩为 1 的对称矩阵 $2\vect{u}\vect{u}^\T$，则 $\mat{I} - 2\vect{u}\vect{u}^\T$ 就是一个 Householder 矩阵。例如，选 $\vect{u} = (1, 1, \dots, 1)/\sqrt{n}$。
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries Householder 矩阵的例子}\qquad
+  \mat{H}_n = \mat{I} - 2\vect{u}\vect{u}^\T = \mat{I} - \frac{2}{n}\operatorname{ones}(n, n)
+  \tag{16}
+\end{equation}
+\end{keybox}
+
+% @fix: 中译本误印“$\vect{u}\vect{u}^\T = 1$”→“$\vect{u}^\T \vect{u} = 1$”（英文原书 p.34：“because $u^\T u = 1$”）
+（这里 $\operatorname{ones}(n, n)$ 表示元素全是 1 的 $n \times n$ 矩阵）。因为含 $\vect{u}\vect{u}^\T$ 项，所以 $\mat{H}_n$ 一定是对称的。由于 $\vect{u}^\T \vect{u} = 1$，\yizhu{中译本此处误印作 $\vect{u}\vect{u}^\T = 1$，据英文原书改。}因此接连两次反射给出 $\mat{H}^2 = \mat{I}$：
+\begin{equation}
+  \mat{H}^\T \mat{H} = \mat{H}^2 = (\mat{I} - 2\vect{u}\vect{u}^\T)(\mat{I} - 2\vect{u}\vect{u}^\T) = \mat{I} - 4\vect{u}\vect{u}^\T + 4\vect{u}\vect{u}^\T \vect{u}\vect{u}^\T = \mat{I}
+  \tag{17}
+\end{equation}
+
+$3 \times 3$ 与 $4 \times 4$ 的例子容易记，而且 $\mat{H}_4$ 与 Hadamard 矩阵类似：
+\[
+  \mat{H}_3 = \mat{I} - \frac{2}{3}\operatorname{ones} = \frac{1}{3}
+  \begin{bmatrix}
+    1 & -2 & -2 \\
+    -2 & 1 & -2 \\
+    -2 & -2 & 1
+  \end{bmatrix},\qquad
+  \mat{H}_4 = \mat{I} - \frac{2}{4}\operatorname{ones} = \frac{1}{2}
+  \begin{bmatrix}
+    1 & -1 & -1 & -1 \\
+    -1 & 1 & -1 & -1 \\
+    -1 & -1 & 1 & -1 \\
+    -1 & -1 & -1 & 1
+  \end{bmatrix}
+\]
+
+$n \times n$ 的 Householder 反射矩阵具有如下性质：
+\[
+  \mat{H}_n \vect{u} = (\mat{I} - 2\vect{u}\vect{u}^\T)\vect{u} = \vect{u} - 2\vect{u} = -\vect{u}
+\]
+
+同时，若 $\vect{w}$ 垂直于 $\vect{u}$，则 $\mat{H}_n \vect{w} = +\vect{w}$。$\mat{H}$ 的“特征值”为 $-1$（一重）和 $+1$（$n - 1$ 重）。所有的反射矩阵有特征值 $-1$ 和 $1$。
+
+\begin{supderiv}[补充推导：Householder 矩阵的正交性与反射几何]
+（1）验证式 (17) 中 $\mat{H}_n^\T \mat{H}_n = \mat{H}_n^2 = \mat{I}$：由 $(\vect{u}\vect{u}^\T)^\T = \vect{u}\vect{u}^\T$ 知 $\mat{H}_n$ 对称，再利用矩阵乘法结合律与 $\vect{u}^\T \vect{u} = 1$：
+\begin{align*}
+  \mat{H}_n^\T \mat{H}_n = \mat{H}_n^2
+  &= (\mat{I} - 2\vect{u}\vect{u}^\T)(\mat{I} - 2\vect{u}\vect{u}^\T)
+    \tag*{\small （对称性 $\mat{H}_n^\T = \mat{H}_n$ 及式 (16)）}\\
+  &= \mat{I} - 4\vect{u}\vect{u}^\T + 4\vect{u}(\vect{u}^\T \vect{u})\vect{u}^\T
+    \tag*{\small （展开乘积并对末项用结合律）}\\
+  &= \mat{I} - 4\vect{u}\vect{u}^\T + 4\vect{u}(1)\vect{u}^\T = \mat{I}.
+    \tag*{\small （代入 $\vect{u}^\T \vect{u} = 1$ 并抵消）}
+\end{align*}
+（2）对任意满足 $\vect{u}^\T \vect{w} = 0$ 的向量 $\vect{w} \in \vect{u}^\perp$：
+\begin{align*}
+  \mat{H}_n \vect{w}
+  &= (\mat{I} - 2\vect{u}\vect{u}^\T)\vect{w}
+    \tag*{\small （代入 Householder 矩阵定义）}\\
+  &= \vect{w} - 2\vect{u}(\vect{u}^\T \vect{w})
+    \tag*{\small （分配律与乘法结合律）}\\
+  &= \vect{w} - 2\vect{u}\cdot 0 = \vect{w}.
+    \tag*{\small （正交条件 $\vect{u}^\T \vect{w} = 0$）}
+\end{align*}
+任意向量 $\vect{v} \in \mathbf{R}^n$ 可分解为沿 $\vect{u}$ 的分量 $(\vect{u}^\T \vect{v})\vect{u}$ 与镜面超平面 $\vect{u}^\perp$ 内的分量 $\vect{w}$；$\mat{H}_n$ 保持 $\vect{u}^\perp$ 不变而将法向分量反向，故特征值为 $+1$（$n - 1$ 重）与 $-1$（一重）。取 $\vect{u} = \mathbf{1}_n / \sqrt{n}$ 时，投影矩阵 $\mat{I}_n - \vect{u}\vect{u}^\T = \mat{I}_n - \frac{1}{n}\mathbf{1}_n\mathbf{1}_n^\T$ 即统计中的中心化矩阵。
+\end{supderiv}
+
+\begin{supfig}{Householder 反射的几何分解与特征方向}
+\supgraphic[0.68]{S01-3.pdf}
+对任意向量 $\vect{v}$，沿单位法向量 $\vect{u}$ 减去一次投影 $(\vect{u}^\T \vect{v})\vect{u}$ 落到镜面超平面 $\vect{u}^\perp$ 上，得不动分量 $\vect{w}$（特征值 $+1$）；再减去一次即跨过镜面到达镜像 $\mat{H}\vect{v} = \vect{v} - 2(\vect{u}^\T \vect{v})\vect{u}$。镜像与原向量落在同一圆弧上（$\|\mat{H}\vect{v}\| = \|\vect{v}\|$），而法向量本身被反向（$\mat{H}\vect{u} = -\vect{u}$，特征值 $-1$）。
+\end{supfig}
+
+\begin{problemset}{习题 1.5}[其余习题见中译本第 31--32 页]
+  \prob{2}\recmark{} 画出非正交的单位向量 $\vect{u}$ 和 $\vect{v}$。证明 $\vect{w} = \vect{v} - \vect{u}(\vect{u}^\T \vect{v})$ 正交于 $\vect{u}$（并且在图中加入 $\vect{w}$）。
+  \prob{4}\recmark{} 正交矩阵的关键性质是：对任意向量 $\vect{x}$，有 $\|\mat{Q}\vect{x}\|^2 = \|\vect{x}\|^2$。进一步证明对任意向量 $\vect{x}$ 和 $\vect{y}$，$(\mat{Q}\vect{x})^\T (\mat{Q}\vect{y}) = \vect{x}^\T \vect{y}$。因此向量的长度和夹角不因与 $\mat{Q}$ 相乘而发生变化。用 $\mat{Q}$ 的计算绝不会发生溢出。
+  \prob{5}\recmark{} 若 $\mat{Q}$ 是正交的，则如何知道 $\mat{Q}$ 是可逆的，且 $\mat{Q}^{-1}$ 也是正交的？若 $\mat{Q}_1^\T = \mat{Q}_1^{-1}$，$\mat{Q}_2^\T = \mat{Q}_2^{-1}$，证明 $\mat{Q}_1 \mat{Q}_2$ 也是一个正交矩阵。
+  % @fix: 原译“正交列”→“标准正交列”（英文原文：“orthonormal columns”；仅正交不足以推出 $\mat{P}^\T \mat{P} = \mat{I}$）
+  \prob{6}\recmark{} 一个置换矩阵与单位矩阵有一样的列（但列的排列顺序各异）。解释为什么下列置换矩阵及任意置换矩阵是正交的：
+  \[
+    \mat{P} =
+    \begin{bmatrix}
+      0 & 1 & 0 & 0 \\
+      0 & 0 & 1 & 0 \\
+      0 & 0 & 0 & 1 \\
+      1 & 0 & 0 & 0
+    \end{bmatrix}
+    \quad\text{有标准正交列，所以 } \mat{P}^\T \mat{P} = \underline{\hspace{2.5em}}\text{，}\mat{P}^{-1} = \underline{\hspace{2.5em}}\text{。}
+  \]
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在队列研究的多重线性回归模型 $\vect{Y} = \mat{X}\vect{\beta} + \vect{\varepsilon}$ 中，设设计矩阵 $\mat{X} \in \mathbf{R}^{n \times p}$（$n > p$）列满秩，其第一列为截距项 $\mathbf{1}_n = (1, \dots, 1)^\T$，且已通过正交化分解为 $\mat{X} = \mat{Q}\mat{R}$，其中 $\mat{Q} \in \mathbf{R}^{n \times p}$ 满足 $\mat{Q}^\T \mat{Q} = \mat{I}_p$，$\mat{R} \in \mathbf{R}^{p \times p}$ 为可逆上三角矩阵。记帽子矩阵 $\mat{H} = \mat{X}(\mat{X}^\T \mat{X})^{-1}\mat{X}^\T$，拟合值 $\hat{\vect{Y}} = \mat{H}\vect{Y}$，残差 $\hat{\vect{\varepsilon}} = (\mat{I}_n - \mat{H})\vect{Y}$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 证明 $\mat{H} = \mat{Q}\mat{Q}^\T$，并据此说明 $\mat{H}$ 是对称幂等矩阵且 $\mat{H} \neq \mat{I}_n$。
+  \item 验证 $\mat{X}^\T \hat{\vect{\varepsilon}} = \mathbf{0}$，由此说明为何含截距项的最小二乘残差之和恒为零，且总平方和满足 $\|\vect{Y}\|^2 = \|\hat{\vect{Y}}\|^2 + \|\hat{\vect{\varepsilon}}\|^2$。
+  \item 若在模型中新增一个非零协变量 $\vect{z} \in \mathbf{R}^n$ 且满足 $\mat{X}^\T \vect{z} = \mathbf{0}$（例如随机化平衡设计中与基线协变量正交的处理指示向量），令 $\vect{q}_{p+1} = \vect{z} / \|\vect{z}\|$。证明扩充后的帽子矩阵满足 $\mat{H}_{\mathrm{new}} = \mat{H} + \vect{q}_{p+1}\vect{q}_{p+1}^\T$，并说明新增该变量后残差平方和的减少量等于 $(\vect{q}_{p+1}^\T \vect{Y})^2$。
+\end{enumerate}
+\end{selftest}

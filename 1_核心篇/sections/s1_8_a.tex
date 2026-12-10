@@ -1,0 +1,382 @@
+\strangsec{1.8}{奇异值分解中的奇异值和奇异向量}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应英文原书 Section I.8）：}建立任意 $m \times n$ 实矩阵的奇异值分解 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$、精简形式 $\mat{A} = \mat{U}_r\mat{\Sigma}_r\mat{V}_r^\T$ 与秩一外积展开，借由 $\mat{A}^\T\mat{A}$ 与 $\mat{A}\mat{A}^\T$ 给出“先 $\vect{v}$ 后 $\vect{u}$”的构造性证明，并引出 Eckart--Young 定理与 Karhunen--Loève（KL）变换；后半依次从二维旋转--伸缩--旋转几何、Rayleigh 商变分最大化、对称分块矩阵、$\mat{A}\mat{B}$ 与 $\mat{B}\mat{A}$ 非零谱关系、子矩阵范数单调性、微分积分与有限差分算子（DST/DCT），推进至极分解 $\mat{A} = \mat{Q}\mat{S}$。与统计记号的对应（详见卷首 P01）：在回归模型中，$\mat{A} \in \mathbf{R}^{m \times n}$ 对应设计矩阵 $\mat{X} \in \mathbf{R}^{n \times p}$（$\mat{A}^\T\mat{A}$ 对应 $\mat{X}^\T\mat{X}$，最小奇异值刻画多重共线性与条件数），而在本节开篇示例及 1.9 节 PCA 中 $\mat{A}$ 按“每行 1 个变量、每列 1 个样本”排布，与统计数据矩阵 $\mat{X}$ 互为转置；此外，本节 $\mat{V}$ 在 KL 变换一段临时指协方差矩阵，其余处指右奇异向量矩阵，$\mat{S}$ 随语境表对称矩阵、分块矩阵或极分解中的半正定因子。
+
+\textbf{在统计与机器学习中用在哪里：}《统计学习要素（ESL）译注版》卷一 3.4 节（PDF 第 72 页起）与 3.5 节（PDF 第 90 页起）用设计矩阵 SVD 分析岭回归收缩、有效自由度及主成分回归，卷三 14.5 节（PDF 第 102 页起）、14.8 节（PDF 第 135 页起）与 18.3 节（PDF 第 160 页起）将其用于主成分、多维缩放及 $p \gg N$ 二次正则化计算捷径；《GLM / LMM 译注版》卷一 Dobson 第 6 章 6.3 节（第 6 章 PDF 第 91--139 页）讨论共线性与方差膨胀因子，卷三 Fitzmaurice 第 3 章 3.2 节（第 3 章 PDF 第 45--75 页）涉及多元正态（极分解保证其生成式分布唯一性，见前文 Ding 附录 B.3）；Bishop《深度学习：基础与概念》16.2 节与第 19 章 19.1 节（第 19 章印刷页 479--491）将 SVD 联系概率 PCA 与自编码器。
+
+\textbf{对应课堂视频：}MIT 18.065（2018 年春）第 6 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 6 集；人工精译版 \texttt{BV1vosD6YExr} 已收录本讲）。
+\end{guidebox}
+
+最佳矩阵（实对称矩阵 $\mat{S}$）具有实特征值及正交的特征向量。但是，对于其他矩阵，其特征值是复数，或者特征向量不是正交的。若矩阵 $\mat{A}$ 不是方阵，则 $\mat{A}\vect{x} = \lambda\vect{x}$ 是不可能成立的，其特征向量并不存在（等式的左侧在 $\mathbf{R}^m$ 中，而右侧在 $\mathbf{R}^n$ 中）。因此，需要一种对每个矩阵都成功的方法。
+
+奇异值分解（SVD）以完美的方式解决了这一问题。在应用中 $\mat{A}$ 通常是一个数据矩阵。矩阵的行是 1000 名儿童的年龄和身高，则 $\mat{A}$ 就是 $2 \times 1000$ 的矩阵。除非身高与年龄成正比，否则这个矩阵的秩 $r = 2$，并且矩阵 $\mat{A}$ 有 $\sigma_1$、$\sigma_2$ 两个正奇异值。
+
+关键是需要两组奇异向量，即 $\vect{u}$ 和 $\vect{v}$。对于 $m \times n$ 实矩阵，$n$ 个右奇异向量 $\vect{v}_1, \vect{v}_2, \ldots, \vect{v}_n$ 在 $\mathbf{R}^n$ 中是正交的，$m$ 个左奇异向量 $\vect{u}_1, \vect{u}_2, \ldots, \vect{u}_m$ 在 $\mathbf{R}^m$ 中是正交的。$n$ 个 $\vect{v}$ 与 $m$ 个 $\vect{u}$ 之间的关系不是 $\mat{A}\vect{x} = \lambda\vect{x}$，那是指特征向量。对于奇异向量，每个 $\mat{A}\vect{v}$ 等于 $\sigma\vect{u}$：
+\begin{equation}
+  \boxed{\mat{A}\vect{v}_1 = \sigma_1\vect{u}_1 \quad \cdots \quad \mat{A}\vect{v}_r = \sigma_r\vect{u}_r}
+  \qquad
+  \boxed{\mat{A}\vect{v}_{r+1} = \mathbf{0} \quad \cdots \quad \mat{A}\vect{v}_n = \mathbf{0}}
+  \tag{1}
+\end{equation}
+
+% @term: 原译“独立的列（或行）”→“线性无关的列（或行）”
+我们已经将排在前面的 $r$ 个 $\vect{v}$ 和 $\vect{u}$ 与其余的分开。$r$ 是 $\mat{A}$ 的秩，即线性无关的列（或行）数。因此 $r$ 是列空间和行空间的维数。将 $r$ 个正奇异值按降序排列：$\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0$。后 $n - r$ 个 $\vect{v}$ 在 $\mat{A}$ 的零空间中，后 $m - r$ 个 $\vect{u}$ 在 $\mat{A}^\T$ 的零空间中。
+
+第一步是将式 (1) 写成矩阵形式。所有右奇异向量 $\vect{v}_1, \vect{v}_2, \ldots, \vect{v}_n$ 都在 $\mat{V}$ 的列中，左奇异向量 $\vect{u}_1, \vect{u}_2, \ldots, \vect{u}_m$ 则在 $\mat{U}$ 的列中，因为它们的列是正交单位向量，故它们都是正交方阵（$\mat{V}^\T = \mat{V}^{-1}$，$\mat{U}^\T = \mat{U}^{-1}$）。于是式 (1) 变成含方阵 $\mat{V}$ 和 $\mat{U}$ 的完整 SVD：
+\begin{equation}
+  \boxed{%
+    \mat{A}\mat{V} = \mat{U}\mat{\Sigma}
+    \qquad
+    \mat{A}
+    \begin{bmatrix}
+      \phantom{v} \\
+      \vect{v}_1 \;\cdots\; \vect{v}_r \;\cdots\; \vect{v}_n \\
+      \phantom{v}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+      \phantom{u} \\
+      \vect{u}_1 \;\cdots\; \vect{u}_r \;\cdots\; \vect{u}_m \\
+      \phantom{u}
+    \end{bmatrix}
+    \left[
+    \begin{array}{ccc|c}
+      \sigma_1 & & & \\
+      & \ddots & & 0 \\
+      & & \sigma_r & \\
+      \hline
+      & 0 & & 0
+    \end{array}
+    \right]
+  }
+  \tag{2}
+\end{equation}
+
+由上面的前 $r$ 列中可以看到，$\mat{A}\vect{v}_k = \sigma_k\vect{u}_k$，这是 SVD 的重要部分。它表明，$\mat{A}$ 的行空间的基是 $\vect{v}$，列空间的基是 $\vect{u}$。$\mat{\Sigma}$ 的“主对角线”上的正数 $\sigma_1, \sigma_2, \ldots, \sigma_r$ 之后都是零，这来自 $\mat{A}$ 与 $\mat{A}^\T$ 的零空间。
+
+由特征向量得到 $\mat{A}\mat{X} = \mat{X}\mat{\Lambda}$，但是 $\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$ 需要两组奇异向量。
+\[
+  \begin{array}{@{}c@{}}
+    \text{\textbf{例 1}} \\[2pt]
+    \mat{A}\mat{V} = \mat{U}\mat{\Sigma}
+  \end{array}
+  \qquad
+  \begin{bmatrix} 3 & 0 \\ 4 & 5 \end{bmatrix}
+  \frac{1}{\sqrt{2}} \begin{bmatrix} 1 & -1 \\ 1 & 1 \end{bmatrix}
+  =
+  \frac{1}{\sqrt{10}} \begin{bmatrix} 1 & -3 \\ 3 & 1 \end{bmatrix}
+  \begin{bmatrix} 3\sqrt{5} & \\ & \sqrt{5} \end{bmatrix}
+\]
+
+矩阵 $\mat{A}$ 不对称，所以 $\mat{V}$ 与 $\mat{U}$ 不同。秩为 2，所以有两个奇异值 $\sigma_1 = 3\sqrt{5}$ 和 $\sigma_2 = \sqrt{5}$。它们的乘积 $3 \times 5 = 15$ 是 $\mat{A}$ 的行列式（将奇异值相乘得到 $\mat{A}$ 的行列式的绝对值）。$\mat{V}$ 的列是正交的，$\mat{U}$ 的列也是正交的。这些列分别除以 $\sqrt{2}$ 和 $\sqrt{10}$ 后是单位向量，因此 $\mat{V}$ 和 $\mat{U}$ 都是正交矩阵：$\mat{V}^\T = \mat{V}^{-1}$，$\mat{U}^\T = \mat{U}^{-1}$。
+
+利用正交性，可以从 $\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$ 得到 SVD 的常见的著名表达式：用 $\mat{V}^{-1} = \mat{V}^\T$ 乘以 $\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$ 的两侧。
+\begin{equation}
+  \boxed{\mat{A}\text{ 的奇异值分解是 }\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T}
+  \tag{3}
+\end{equation}
+
+然后，$\mat{U}\mat{\Sigma}$ 乘以 $\mat{V}^\T$ 的列--行乘法将 $\mat{A}$ 分成秩为 1 的 $r$ 个片段。
+\begin{equation}
+  \text{\textbf{SVD 的片段}}\qquad
+  \boxed{\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T = \sigma_1\vect{u}_1\vect{v}_1^\T + \cdots + \sigma_r\vect{u}_r\vect{v}_r^\T}
+  \tag{4}
+\end{equation}
+
+在这个 $2 \times 2$ 的例子中，第一片段比第二片段更为重要，因为 $\sigma_1 = 3\sqrt{5} > \sigma_2 = \sqrt{5}$，即 $\sigma_1 > \sigma_2$。要恢复 $\mat{A}$，将这两个片段加起来，$\sigma_1\vect{u}_1\vect{v}_1^\T + \sigma_2\vect{u}_2\vect{v}_2^\T$：
+\[
+  \frac{3\sqrt{5}}{\sqrt{10}\sqrt{2}}
+  \begin{bmatrix} 1 \\ 3 \end{bmatrix}
+  \begin{bmatrix} 1 & 1 \end{bmatrix}
+  +
+  \frac{\sqrt{5}}{\sqrt{10}\sqrt{2}}
+  \begin{bmatrix} -3 \\ 1 \end{bmatrix}
+  \begin{bmatrix} -1 & 1 \end{bmatrix}
+  =
+  \frac{3}{2}
+  \begin{bmatrix} 1 & 1 \\ 3 & 3 \end{bmatrix}
+  +
+  \frac{1}{2}
+  \begin{bmatrix} 3 & -3 \\ -1 & 1 \end{bmatrix}
+  =
+  \begin{bmatrix} 3 & 0 \\ 4 & 5 \end{bmatrix}
+\]
+
+之所以能简化，是因为 $\sqrt{5}/(\sqrt{10}\sqrt{2}) = 1/2$。注意 $\mat{V}$ 中右奇异向量 $(1, 1)$ 与 $(-1, 1)$ 被转置成 $\mat{V}^\T$ 中的行 $\vect{v}_1^\T$、$\vect{v}_2^\T$。至此还没有解释如何通过计算得到 $\mat{V}$、$\mat{U}$ 和 $\mat{\Sigma}$。
+
+% @term: 原译“SVD 的约化形式”→“SVD 的精简形式”
+\subsection*{SVD 的精简形式}
+
+% @term: 原译“约化的 SVD”→“精简 SVD”
+当 $\mat{A}$ 的秩小且其零空间大时，式 (2) 中 $\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$ 的完整形式会在 $\mat{\Sigma}$ 中产生许多零，这些零对矩阵的相乘没有贡献。SVD 的核心是前 $r$ 个 $\vect{v}$、$\vect{u}$ 和 $\sigma$。可以通过移除那些必然会产生的零的部分，将 $\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$ 约化为 $\mat{A}\mat{V}_r = \mat{U}_r\mat{\Sigma}_r$，其中 $\mat{\Sigma}_r$ 是方阵，这样做就产生了精简 SVD。
+\begin{equation}
+  \boxed{%
+    \mat{A}\mat{V}_r = \mat{U}_r\mat{\Sigma}_r
+    \qquad
+    \mat{A}
+    \begin{bmatrix}
+      \phantom{v} \\
+      \vect{v}_1 \;\cdots\; \vect{v}_r \\
+      \text{行空间}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+      \phantom{u} \\
+      \vect{u}_1 \;\cdots\; \vect{u}_r \\
+      \text{列空间}
+    \end{bmatrix}
+    \begin{bmatrix}
+      \sigma_1 & & \\
+      & \ddots & \\
+      & & \sigma_r
+    \end{bmatrix}
+  }
+  \tag{5}
+\end{equation}
+
+由那些正交单位向量 $\vect{v}$ 和 $\vect{u}$，依然有 $\mat{V}_r^\T\mat{V}_r = \mat{I}_r$，$\mat{U}_r^\T\mat{U}_r = \mat{I}_r$。但是，当 $\mat{V}_r$ 和 $\mat{U}_r$ 不是方阵时，不再有双边的逆矩阵，即 $\mat{V}_r\mat{V}_r^\T \neq \mat{I}$，$\mat{U}_r\mat{U}_r^\T \neq \mat{I}$。
+\[
+  \text{\textbf{例}}\qquad
+  \mat{V}_r = \begin{bmatrix} 1/3 \\ 2/3 \\ 2/3 \end{bmatrix}
+  \text{ 满足 }\mat{V}_r^\T\mat{V}_r = \begin{bmatrix} 1 \end{bmatrix}\text{，但是 }
+  \mat{V}_r\mat{V}_r^\T = \frac{1}{9}
+  \begin{bmatrix}
+    1 & 2 & 2 \\
+    2 & 4 & 4 \\
+    2 & 4 & 4
+  \end{bmatrix}
+  \text{ 秩为 } 1
+\]
+
+本节习题 22 显示，依然有 $\mat{A} = \mat{U}_r\mat{\Sigma}_r\mat{V}_r^\T$。因为 $\mat{\Sigma}$ 中那些为零的块，导致 $\mat{U}\mat{\Sigma}\mat{V}^\T$ 中其余部分对 $\mat{A}$ 没有贡献。关键的公式依然是 $\mat{A} = \sigma_1\vect{u}_1\vect{v}_1^\T + \sigma_2\vect{u}_2\vect{v}_2^\T + \cdots + \sigma_r\vect{u}_r\vect{v}_r^\T$。SVD 只看到在对角矩阵 $\mat{\Sigma}$ 中的 $r$ 个非零项。
+
+\begin{supderiv}[补充推导：分块展开、精简 SVD 与行空间正交投影]
+按前 $r$ 列与零空间列分块写出 $\mat{U} = [\mat{U}_r \;\; \mat{U}_0]$、$\mat{V} = [\mat{V}_r \;\; \mat{V}_0]$ 及 $\mat{\Sigma} = \begin{bmatrix}\mat{\Sigma}_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0}\end{bmatrix}$，用分块乘法与列--行外积展开式 (3)：
+\begin{align*}
+  \mat{U}\mat{\Sigma}\mat{V}^\T
+  &= \begin{bmatrix}\mat{U}_r & \mat{U}_0\end{bmatrix}
+     \begin{bmatrix}\mat{\Sigma}_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0}\end{bmatrix}
+     \begin{bmatrix}\mat{V}_r^\T \\ \mat{V}_0^\T\end{bmatrix} \tag*{\small （按前 $r$ 维与零空间分块）}\\
+  &= \begin{bmatrix}\mat{U}_r\mat{\Sigma}_r & \mathbf{0}\end{bmatrix}
+     \begin{bmatrix}\mat{V}_r^\T \\ \mat{V}_0^\T\end{bmatrix}
+   = \mat{U}_r\mat{\Sigma}_r\mat{V}_r^\T \tag*{\small （$\mat{\Sigma}$ 的零块消去 $\mat{U}_0$ 与 $\mat{V}_0$）}\\
+  &= \begin{bmatrix}\sigma_1\vect{u}_1 & \cdots & \sigma_r\vect{u}_r\end{bmatrix}
+     \begin{bmatrix}\vect{v}_1^\T \\ \vdots \\ \vect{v}_r^\T\end{bmatrix}
+   = \sum_{k=1}^r \sigma_k \vect{u}_k \vect{v}_k^\T. \tag*{\small （列--行外积乘法，得式 (4)）}
+\end{align*}
+当 $r < n$ 时，$\mat{V}_r \in \mathbf{R}^{n \times r}$ 非方阵，虽然 $\mat{V}_r^\T \mat{V}_r = \mat{I}_r$，但 $\rank(\mat{V}_r\mat{V}_r^\T) = r < n$，故 $\mat{V}_r\mat{V}_r^\T \neq \mat{I}_n$；它满足对称与幂等（$(\mat{V}_r\mat{V}_r^\T)^2 = \mat{V}_r(\mat{V}_r^\T\mat{V}_r)\mat{V}_r^\T = \mat{V}_r\mat{V}_r^\T$），是向行空间 $\colsp(\mat{A}^\T)$ 的正交投影矩阵。上述分块展开表明，精简形式 $\mat{U}_r\mat{\Sigma}_r\mat{V}_r^\T$ 无须借助 $\mat{V}_r\mat{V}_r^\T = \mat{I}_n$ 即恒等于 $\mat{A}$。
+\end{supderiv}
+
+\subsection*{数据科学的重要结论}
+
+为什么 SVD 如此之重要？与其他分解 $\mat{A} = \mat{L}\mat{U}$，$\mat{A} = \mat{Q}\mat{R}$，$\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 一样，它将矩阵分解为秩为 1 的部分。
+
+SVD 的一个特殊性质是这些部分按其重要性依次出现。第一部分 $\sigma_1\vect{u}_1\vect{v}_1^\T$ 是最近似 $\mat{A}$ 的秩为 1 的矩阵。不仅如此：前 $k$ 部分的和是秩为 $k$ 的矩阵的最佳近似。
+
+$\mat{A}_k = \sigma_1\vect{u}_1\vect{v}_1^\T + \cdots + \sigma_k\vect{u}_k\vect{v}_k^\T$ 是对 $\mat{A}$ 用秩为 $k$ 的矩阵所做的最佳近似。
+\begin{equation}
+  \text{\textbf{Eckart--Young 定理}}\qquad
+  \boxed{\text{若 }\mat{B}\text{ 的秩是 }k\text{，则 }\|\mat{A} - \mat{A}_k\| \le \|\mat{A} - \mat{B}\|}
+  \tag{6}
+\end{equation}
+
+为了解释式 (6)，需要知道 $\|\mat{A} - \mat{B}\|$ 的意思。这是矩阵 $\mat{A} - \mat{B}$ 的“范数”，即矩阵大小的一个度量（就像数的绝对值）。将在 1.9 节中给出 Eckart--Young 定理的证明。下面要做的是为式 (1) 找到 $\vect{v}$ 和 $\vect{u}$ 以完成 SVD。
+
+\subsection*{SVD 的第一个证明}
+
+我们的目标是 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$。希望能确定两组奇异向量 $\vect{u}$ 和 $\vect{v}$，找到这些向量的一种方法是构造对称矩阵 $\mat{A}^\T\mat{A}$ 和 $\mat{A}\mat{A}^\T$：
+\begin{align}
+  \mat{A}^\T\mat{A} &= (\mat{V}\mat{\Sigma}^\T\mat{U}^\T)(\mat{U}\mat{\Sigma}\mat{V}^\T) = \mat{V}\mat{\Sigma}^\T\mat{\Sigma}\mat{V}^\T \tag{7} \\
+  \mat{A}\mat{A}^\T &= (\mat{U}\mat{\Sigma}\mat{V}^\T)(\mat{V}\mat{\Sigma}^\T\mat{U}^\T) = \mat{U}\mat{\Sigma}\mat{\Sigma}^\T\mat{U}^\T \tag{8}
+\end{align}
+
+式 (7) 与式 (8) 都产生了对称矩阵。通常 $\mat{A}^\T\mat{A}$ 和 $\mat{A}\mat{A}^\T$ 是不同的。式 (7) 和式 (8) 的右边项都有 $\mat{Q}\mat{\Lambda}\mat{Q}^\T$ 这种形式。特征值出现在 $\mat{\Lambda} = \mat{\Sigma}^\T\mat{\Sigma}$ 或 $\mat{\Sigma}\mat{\Sigma}^\T$ 中。而特征向量在 $\mat{Q} = \mat{V}$ 或 $\mat{Q} = \mat{U}$ 中。因此由式 (7) 和式 (8) 可知，$\mat{V}$、$\mat{U}$ 和 $\mat{\Sigma}$ 与对称矩阵 $\mat{A}^\T\mat{A}$ 和 $\mat{A}\mat{A}^\T$ 的关系。
+
+% @term: 原译“单位正交特征向量”→“标准正交特征向量”（两处）
+\begin{keybox}
+$\mat{V}$ 包含 $\mat{A}^\T\mat{A}$ 的标准正交特征向量
+
+$\mat{U}$ 包含 $\mat{A}\mat{A}^\T$ 的标准正交特征向量
+
+$\sigma_1^2, \ldots, \sigma_r^2$ 是 $\mat{A}^\T\mat{A}$ 和 $\mat{A}\mat{A}^\T$ 两者的非零特征值
+\end{keybox}
+
+% @fix: 原译“则由 $\mat{A}\vect{v} = \sigma\vect{u}$ 可知，这两个 $\vect{v}$ 对应 $\vect{u}$”→“则由 $\mat{A}\vect{v} = \sigma\vect{u}$ 可确定对应的两个 $\vect{u}$”（英文原文：“then $A\vect{v} = \sigma\vect{u}$ will tell me both $\vect{u}$'s”，原译漏译“两个 $\vect{u}$”且句意失真）
+尚未完成推导的全过程，这是因为 SVD 要求 $\mat{A}\vect{v}_k = \sigma_k\vect{u}_k$。这个式子将每个右奇异向量 $\vect{v}_k$ 联系到左奇异向量 $\vect{u}_k$，其中 $k = 1, 2, \ldots, r$。若选择了 $\vect{v}$，则这个选择将会决定 $\vect{u}$ 的符号。若 $\mat{S}\vect{u} = \lambda\vect{u}$，则也有 $\mat{S}(-\vect{u}) = \lambda(-\vect{u})$，必须知道正确的符号。更重要的是，当 $\lambda$ 是一个二重特征值时，存在一个特征向量平面。若在这个平面上选择了两个 $\vect{v}$，则由 $\mat{A}\vect{v} = \sigma\vect{u}$ 可确定对应的两个 $\vect{u}$。这一点在式 (9) 中得以表述。
+
+% @fix: 原译“这个平面通过 $\vect{v}$ 得以构建”→“方案是从 $\vect{v}$ 开始”（英文原文：“The plan is to start with the $\vect{v}$'s.”，误将 plan 看作 plane）
+% @term: 原译“单位正交特征向量”→“标准正交特征向量”
+方案是从 $\vect{v}$ 开始。选择 $\mat{A}^\T\mat{A}$ 的标准正交特征向量 $\vect{v}_1, \vect{v}_2, \ldots, \vect{v}_r$，然后选择 $\sigma_k = \sqrt{\lambda_k}$。为了确定 $\vect{u}$，要求 $\mat{A}\vect{v} = \sigma\vect{u}$：
+\begin{equation}
+  \boxed{\text{\textbf{先 $\vect{v}$ 后 $\vect{u}$}}\qquad \mat{A}^\T\mat{A}\vect{v}_k = \sigma_k^2\vect{v}_k\text{，然后 }\vect{u}_k = \frac{\mat{A}\vect{v}_k}{\sigma_k},\quad k = 1, 2, \ldots, r}
+  \tag{9}
+\end{equation}
+
+这就是 SVD 的证明。下面验证这些 $\vect{u}$ 就是 $\mat{A}\mat{A}^\T$ 的特征向量：
+\begin{equation}
+  \mat{A}\mat{A}^\T\vect{u}_k
+  = \mat{A}\mat{A}^\T\left(\frac{\mat{A}\vect{v}_k}{\sigma_k}\right)
+  = \mat{A}\left(\frac{\mat{A}^\T\mat{A}\vect{v}_k}{\sigma_k}\right)
+  = \mat{A}\frac{\sigma_k^2\vect{v}_k}{\sigma_k}
+  = \sigma_k^2\vect{u}_k
+  \tag{10}
+\end{equation}
+
+% @term: 原译“单位正交”→“标准正交”（两处）
+那些 $\vect{v}$ 是被选为标准正交的。必须再验证得到的 $\vect{u}$ 也是标准正交的：
+\begin{equation}
+  \vect{u}_j^\T\vect{u}_k
+  = \left(\frac{\mat{A}\vect{v}_j}{\sigma_j}\right)^\T \left(\frac{\mat{A}\vect{v}_k}{\sigma_k}\right)
+  = \frac{\vect{v}_j^\T(\mat{A}^\T\mat{A}\vect{v}_k)}{\sigma_j\sigma_k}
+  = \frac{\sigma_k}{\sigma_j}\vect{v}_j^\T\vect{v}_k
+  = \begin{cases}
+      1, & j = k \\
+      0, & j \neq k
+    \end{cases}
+  \tag{11}
+\end{equation}
+
+\begin{supderiv}[补充推导：$\mat{A}^\T\mat{A}$、$\mat{A}\mat{A}^\T$ 的对角结构与 $\vect{u}_k$ 标准正交性]
+（1）\textbf{式 (7) 与式 (8) 的中间步骤：}由 $(\mat{U}\mat{\Sigma}\mat{V}^\T)^\T = \mat{V}\mat{\Sigma}^\T\mat{U}^\T$ 及正交性 $\mat{U}^\T\mat{U} = \mat{I}_m$、$\mat{V}^\T\mat{V} = \mat{I}_n$：
+\begin{align*}
+  \mat{A}^\T\mat{A} &= \mat{V}\mat{\Sigma}^\T(\mat{U}^\T\mat{U})\mat{\Sigma}\mat{V}^\T = \mat{V}(\mat{\Sigma}^\T\mat{\Sigma})\mat{V}^\T, \tag*{\small （$\mat{U}^\T\mat{U} = \mat{I}_m$）}\\
+  \mat{A}\mat{A}^\T &= \mat{U}\mat{\Sigma}(\mat{V}^\T\mat{V})\mat{\Sigma}^\T\mat{U}^\T = \mat{U}(\mat{\Sigma}\mat{\Sigma}^\T)\mat{U}^\T. \tag*{\small （$\mat{V}^\T\mat{V} = \mat{I}_n$）}
+\end{align*}
+两者对角阵均为方阵但阶数不同：$\mat{\Sigma}^\T\mat{\Sigma} = \operatorname{diag}(\sigma_1^2, \dots, \sigma_r^2, 0, \dots, 0)$ 为 $n \times n$（后补 $n - r$ 个零），$\mat{\Sigma}\mat{\Sigma}^\T$ 为 $m \times m$（后补 $m - r$ 个零），共享相同的 $r$ 个正特征值。
+
+（2）\textbf{式 (11) 的验证细节：}对 $1 \le j, k \le r$，由 $(\mat{A}\vect{v}_j)^\T = \vect{v}_j^\T\mat{A}^\T$ 与 $\mat{A}^\T\mat{A}\vect{v}_k = \sigma_k^2\vect{v}_k$：
+\begin{align*}
+  \vect{u}_j^\T\vect{u}_k
+  &= \frac{(\mat{A}\vect{v}_j)^\T(\mat{A}\vect{v}_k)}{\sigma_j\sigma_k}
+   = \frac{\vect{v}_j^\T(\mat{A}^\T\mat{A}\vect{v}_k)}{\sigma_j\sigma_k} \tag*{\small （转置反序与结合律）}\\
+  &= \frac{\vect{v}_j^\T(\sigma_k^2\vect{v}_k)}{\sigma_j\sigma_k}
+   = \frac{\sigma_k}{\sigma_j}\vect{v}_j^\T\vect{v}_k = \delta_{jk}. \tag*{\small （约去 $\sigma_k$；$j = k$ 时比值为 $1$，$j \neq k$ 时 $\vect{v}_j^\T\vect{v}_k = 0$）}
+\end{align*}
+\end{supderiv}
+
+注意 $(\mat{A}\mat{A}^\T)\mat{A} = \mat{A}(\mat{A}^\T\mat{A})$ 是式 (10) 的关键。定律 $(\mat{A}\mat{B})\mat{C} = \mat{A}(\mat{B}\mat{C})$ 是线性代数中许多证明的关键。移动括号是一种强大的方法，这就是结合律。
+
+% @term: 原译“单位正交基向量”→“标准正交基向量”
+最后，必须选择后 $n - r$ 个向量 $\vect{v}_{r+1}, \ldots, \vect{v}_n$ 和后 $m - r$ 个向量 $\vect{u}_{r+1}, \ldots, \vect{u}_m$，这很容易做到。这些 $\vect{v}$ 和 $\vect{u}$ 分别在 $\mat{A}$ 的零空间和 $\mat{A}^\T$ 的零空间中。可以选择这些零空间的任意标准正交基向量。它们会自动分别正交于前面那些 $\mat{A}$ 的行空间中的 $\vect{v}$ 和前面那些列空间中的 $\vect{u}$。因为这些空间是正交的：$\nullsp(\mat{A}) \perp \colsp(\mat{A}^\T)$ 及 $\nullsp(\mat{A}^\T) \perp \colsp(\mat{A})$。这样，SVD 的证明就全部完成。
+
+现在得到了式 (1) 的完整 SVD 的 $\mat{U}$、$\mat{V}$ 和 $\mat{\Sigma}$。$\mat{A}^\T\mat{A}$ 的特征值都在 $\mat{\Sigma}^\T\mat{\Sigma}$ 中，并且相同的数字 $\sigma_1^2, \sigma_2^2, \ldots, \sigma_r^2$ 也是在 $\mat{\Sigma}\mat{\Sigma}^\T$ 中的 $\mat{A}\mat{A}^\T$ 的特征值。事实上，$\mat{B}\mat{A}$ 总是与 $\mat{A}\mat{B}$ 有相同的非零特征值（见本节后文“$\mat{A}\mat{B}$ 和 $\mat{B}\mat{A}$：相同的非零特征值”）。
+
+\begin{supfig}{模拟化验设计矩阵的奇异值与 Gram 矩阵特征值对比及近零方向}
+\supgraphic[0.92]{S06-1.pdf}
+取共用模拟化验数据（$n = 200$，8 项指标标准化为统计设计矩阵 $\mat{X} \in \mathbf{R}^{200 \times 8}$）。左图对比相对奇异值 $\sigma_j / \sigma_1$ 与 $\mat{X}^\T\mat{X}$ 的相对特征值 $\sigma_j^2 / \sigma_1^2$：后 3 个奇异值因三对指标强相关明显跌落，形成 $\mat{X}^\T\mat{X}$ 后最小相对幅值被平方压缩（$0.23 \to 0.05$，条件数由 $4.43$ 升至 $19.64$）。右图展示最小奇异值 $\sigma_8 = 5.51$ 对应的末右奇异向量 $\vect{v}_8$：高相关的总胆固醇（$+0.62$）与 LDL-C（$-0.57$）、空腹血糖（$-0.40$）与 HbA1c（$+0.35$）两两反号抵消，直接定位引发多重共线性的近零方向。
+\end{supfig}
+
+\paragraph{例 1（已完成）} 对 $\mat{A} = \begin{bmatrix} 3 & 0 \\ 4 & 5 \end{bmatrix}$ 求 SVD 的矩阵 $\mat{U}$、$\mat{\Sigma}$、$\mat{V}$。
+
+矩阵 $\mat{A}$ 的秩是 2，它有 $\sigma_1, \sigma_2$ 两个正奇异值。我们将会看到 $\sigma_1 > \lambda_{\max} = 5$，而 $\sigma_2 < \lambda_{\min} = 3$。下面从 $\mat{A}^\T\mat{A}$ 和 $\mat{A}\mat{A}^\T$ 开始：
+\[
+  \mat{A}^\T\mat{A} = \begin{bmatrix} 25 & 20 \\ 20 & 25 \end{bmatrix},
+  \qquad
+  \mat{A}\mat{A}^\T = \begin{bmatrix} 9 & 12 \\ 12 & 41 \end{bmatrix}
+\]
+
+它们有相同的迹（等于 50），相同的特征值 $\sigma_1^2 = 45$，$\sigma_2^2 = 5$。这些特征值的平方根是 $\sigma_1 = \sqrt{45}$，$\sigma_2 = \sqrt{5}$。因此 $\sigma_1\sigma_2 = 15$，而这就是 $\mat{A}$ 的行列式值。
+
+关键的步骤是求 $\mat{A}^\T\mat{A}$ 的特征向量（其特征值是 45 和 5）：
+\[
+  \begin{bmatrix} 25 & 20 \\ 20 & 25 \end{bmatrix}
+  \begin{bmatrix} 1 \\ 1 \end{bmatrix}
+  = 45 \begin{bmatrix} 1 \\ 1 \end{bmatrix},
+  \qquad
+  \begin{bmatrix} 25 & 20 \\ 20 & 25 \end{bmatrix}
+  \begin{bmatrix} -1 \\ 1 \end{bmatrix}
+  = 5 \begin{bmatrix} -1 \\ 1 \end{bmatrix}
+\]
+
+因此 $\vect{v}_1$ 和 $\vect{v}_2$ 是正交的特征向量，除以 $\sqrt{2}$，其大小被缩放至长度 1。
+\[
+  \text{\textbf{右奇异向量}}\quad
+  \vect{v}_1 = \frac{1}{\sqrt{2}} \begin{bmatrix} 1 \\ 1 \end{bmatrix}, \quad
+  \vect{v}_2 = \frac{1}{\sqrt{2}} \begin{bmatrix} -1 \\ 1 \end{bmatrix};
+  \qquad
+  \text{\textbf{左奇异向量}}\quad
+  \vect{u}_i = \frac{\mat{A}\vect{v}_i}{\sigma_i}
+\]
+
+现在计算 $\mat{A}\vect{v}_1$ 和 $\mat{A}\vect{v}_2$，结果是 $\sigma_1\vect{u}_1 = \sqrt{45}\vect{u}_1$，$\sigma_2\vect{u}_2 = \sqrt{5}\vect{u}_2$：
+\begin{align*}
+  \mat{A}\vect{v}_1 &= \frac{3}{\sqrt{2}} \begin{bmatrix} 1 \\ 3 \end{bmatrix} = \sqrt{45}\,\frac{1}{\sqrt{10}} \begin{bmatrix} 1 \\ 3 \end{bmatrix} = \sigma_1\vect{u}_1 \\
+  \mat{A}\vect{v}_2 &= \frac{1}{\sqrt{2}} \begin{bmatrix} -3 \\ 1 \end{bmatrix} = \sqrt{5}\,\frac{1}{\sqrt{10}} \begin{bmatrix} -3 \\ 1 \end{bmatrix} = \sigma_2\vect{u}_2
+\end{align*}
+
+% @term: 原译“单位正交”→“标准正交”
+除以 $\sqrt{10}$ 使得 $\vect{u}_1$ 与 $\vect{u}_2$ 标准正交。因此得到了预期的 $\sigma_1 = \sqrt{45}$，$\sigma_2 = \sqrt{5}$。$\mat{A}$ 的奇异值分解是 $\mat{U}$ 乘以 $\mat{\Sigma}$ 乘以 $\mat{V}^\T$。
+\begin{equation}
+  \boxed{%
+    \mat{U} = \frac{1}{\sqrt{10}} \begin{bmatrix} 1 & -3 \\ 3 & 1 \end{bmatrix}, \quad
+    \mat{\Sigma} = \begin{bmatrix} \sqrt{45} & \\ & \sqrt{5} \end{bmatrix}, \quad
+    \mat{V} = \frac{1}{\sqrt{2}} \begin{bmatrix} 1 & -1 \\ 1 & 1 \end{bmatrix}
+  }
+  \tag{12}
+\end{equation}
+
+% @term: 原译“单位正交基”→“标准正交基”
+% @fix: 原译“同时乘以系数 $\sqrt{2}\sqrt{10} = \sqrt{20}$”→“其中 $\sqrt{2}\sqrt{10} = \sqrt{20}$”（英文原文：“with $\sqrt{2}\sqrt{10} = \sqrt{20}$”，原译将分母因子误译为乘子，与下式除以 $\sqrt{20}$ 相反）
+$\mat{U}$ 和 $\mat{V}$ 包含有 $\mat{A}$ 的列空间与行空间（这两个空间都是 $\mathbf{R}^2$）的标准正交基。这两组基使得 $\mat{A}$ 对角化：$\mat{A}\mat{V} = \mat{U}\mat{\Sigma}$。矩阵 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$ 分为两个秩为 1 的矩阵，即列乘以行，其中 $\sqrt{2}\sqrt{10} = \sqrt{20}$。
+\[
+  \sigma_1\vect{u}_1\vect{v}_1^\T + \sigma_2\vect{u}_2\vect{v}_2^\T
+  = \frac{\sqrt{45}}{\sqrt{20}} \begin{bmatrix} 1 & 1 \\ 3 & 3 \end{bmatrix}
+  + \frac{\sqrt{5}}{\sqrt{20}} \begin{bmatrix} 3 & -3 \\ -1 & 1 \end{bmatrix}
+  = \begin{bmatrix} 3 & 0 \\ 4 & 5 \end{bmatrix}
+  = \mat{A}
+\]
+
+每个矩阵是由正交的 $\vect{u}$ 与正交的 $\vect{v}$ 得到的秩为 1 的矩阵之和。
+
+\textbf{问题}：若 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 是对称正定的，求其 SVD。
+
+\textbf{答案}：SVD 就是 $\mat{U}\mat{\Sigma}\mat{V}^\T = \mat{Q}\mat{\Lambda}\mat{Q}^\T$。矩阵 $\mat{U} = \mat{V} = \mat{Q}$ 是正交的，且特征值矩阵 $\mat{\Lambda}$ 成为奇异值矩阵 $\mat{\Sigma}$。
+
+\textbf{问题}：若 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 有一个负特征值（$\mat{S}\vect{x} = -\alpha\vect{x}$），求其奇异值与奇异向量 $\vect{v}$ 和 $\vect{u}$。
+
+\textbf{答案}：奇异值是 $\sigma = +\alpha$（正值）。一个奇异向量（$\vect{u}$ 或 $\vect{v}$）必然是 $-\vect{x}$（逆转符号）。于是，$\mat{S}\vect{x} = -\alpha\vect{x}$ 就是 $\mat{S}\vect{v} = \sigma\vect{u}$，两次变号抵消了。
+
+\textbf{问题}：若 $\mat{A} = \mat{Q}$ 是一个正交矩阵，为什么每个奇异值都等于 1？
+
+\textbf{答案}：因为 $\mat{A}^\T\mat{A} = \mat{Q}^\T\mat{Q} = \mat{I}$，所有的奇异值都是 $\sigma = 1$，因此 $\mat{\Sigma} = \mat{I}$。但是 $\mat{U} = \mat{Q}$，$\mat{V} = \mat{I}$ 只是奇异向量 $\vect{u}$ 和 $\vect{v}$ 的一个选择：
+\[
+  \mat{Q} = \mat{U}\mat{\Sigma}\mat{V}^\T \quad\text{可以是}\quad \mat{Q} = \mat{Q}\mat{I}\mat{I}^\T \quad\text{或任意一个}\quad \mat{Q} = (\mat{Q}\mat{Q}_1)\mat{I}\mat{Q}_1^\T
+\]
+
+\textbf{问题}：为什么一个方阵 $\mat{A}$ 的所有特征值小于或等于 $\sigma_1$？
+
+\textbf{答案}：正交矩阵 $\mat{U}$ 和 $\mat{V}^\T$ 乘一个向量不会改变向量的长度。对任意 $\vect{x}$，有
+\begin{equation}
+  \|\mat{A}\vect{x}\| = \|\mat{U}\mat{\Sigma}\mat{V}^\T\vect{x}\| = \|\mat{\Sigma}\mat{V}^\T\vect{x}\| \le \sigma_1\|\mat{V}^\T\vect{x}\| = \sigma_1\|\vect{x}\|
+  \tag{13}
+\end{equation}
+而一个特征向量满足等式 $\|\mat{A}\vect{x}\| = |\lambda|\,\|\vect{x}\|$。于是式 (13) 就给出了 $|\lambda|\,\|\vect{x}\| \le \sigma_1\|\vect{x}\|$，$|\lambda| \le \sigma_1$。
+
+\textbf{问题}：若 $\mat{A} = \vect{x}\vect{y}^\T$ 的秩是 1，求 $\vect{u}_1$、$\vect{v}_1$ 和 $\sigma_1$，并验证 $|\lambda_1| \le \sigma_1$。
+
+\textbf{答案}：奇异向量 $\vect{u}_1 = \vect{x}/\|\vect{x}\|$，$\vect{v}_1 = \vect{y}/\|\vect{y}\|$ 的长度都为 1。那么 $\sigma_1 = \|\vect{x}\|\,\|\vect{y}\|$ 是奇异值矩阵 $\mat{\Sigma}$ 中的唯一非零项。SVD 如下：
+\[
+  \text{\textbf{秩为 1 的矩阵}}\qquad
+  \vect{x}\vect{y}^\T = \frac{\vect{x}}{\|\vect{x}\|}\bigl(\|\vect{x}\|\,\|\vect{y}\|\bigr)\frac{\vect{y}^\T}{\|\vect{y}\|} = \vect{u}_1\sigma_1\vect{v}_1^\T
+\]
+
+\emph{观察}\quad $\mat{A} = \vect{x}\vect{y}^\T$ 的唯一非零特征值是 $\lambda = \vect{y}^\T\vect{x}$。特征向量则是 $\vect{x}$，这是因为 $(\vect{x}\vect{y}^\T)\vect{x} = \vect{x}(\vect{y}^\T\vect{x}) = \lambda\vect{x}$。因此有，$|\lambda_1| = |\vect{y}^\T\vect{x}| \le \sigma_1 = \|\vect{y}\|\,\|\vect{x}\|$。
+
+这个关键不等式 $|\lambda_1| \le \sigma_1$ 恰好变为 Schwarz 不等式。
+
+\begin{supderiv}[补充推导：特例 SVD 中的符号、不唯一性与 $|\lambda| \le \sigma_1$ 细节]
+（1）\textbf{对称阵负特征值与重奇异值：}实对称阵 $\mat{S} = \mat{Q}\mat{\Lambda}\mat{Q}^\T$ 的奇异值为 $\sigma_i = |\lambda_i|$；遇负特征值 $\lambda_i = -\alpha < 0$ 时，取 $\vect{v}_i = \vect{x}_i$、$\vect{u}_i = -\vect{x}_i$（或互换符号）即满足 $\mat{S}\vect{v}_i = (-\alpha)\vect{x}_i = \alpha\vect{u}_i$。对正交阵 $\mat{Q}$ 与任意正交阵 $\mat{Q}_1$，有 $(\mat{Q}\mat{Q}_1)^\T(\mat{Q}\mat{Q}_1) = \mat{Q}_1^\T\mat{I}\mat{Q}_1 = \mat{I}$ 且 $(\mat{Q}\mat{Q}_1)\mat{I}\mat{Q}_1^\T = \mat{Q}$，说明重奇异值子空间内奇异向量允许同步正交旋转而不唯一。
+
+（2）\textbf{式 (13) 的分量验证与复特征值推广：}令 $\vect{y} = \mat{V}^\T\vect{x}$，因 $\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_r > 0$，有
+\begin{align*}
+  \|\mat{\Sigma}\vect{y}\|^2
+  &= \sum_{i=1}^r \sigma_i^2 |y_i|^2 \tag*{\small （$\mat{\Sigma}$ 仅有前 $r$ 个正对角元）}\\
+  &\le \sigma_1^2 \sum_{i=1}^n |y_i|^2 = \sigma_1^2 \|\vect{y}\|^2. \tag*{\small （放大 $\sigma_i \le \sigma_1$ 并补足 $i > r$ 的非负项）}
+\end{align*}
+取复欧氏范数 $\|\vect{z}\|^2 = \overline{\vect{z}}^\T\vect{z}$ 时上式及正交保范性仍成立，故实方阵出现复特征值时 $|\lambda| \le \sigma_1$ 同样成立。
+
+（3）\textbf{秩一矩阵的方阵前提：}讨论特征值须取方阵 $\mat{A} = \vect{x}\vect{y}^\T$（$\vect{x}, \vect{y} \in \mathbf{R}^n$）。若 $\vect{y}^\T\vect{x} = 0$，则 $\mat{A}^2 = \vect{x}(\vect{y}^\T\vect{x})\vect{y}^\T = \mathbf{0}$，全部特征值为 $0$，$|\lambda_1| = 0 \le \sigma_1$ 仍成立。
+\end{supderiv}
+
+\textbf{问题}：什么是 Karhunen--Loève（KL）变换？其与 SVD 有什么关联？

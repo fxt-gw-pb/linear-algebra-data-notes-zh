@@ -1,0 +1,283 @@
+% 附录：与中译本和原书的差异（由 common/scripts/make_diff_tex.py 生成，勿手改）
+\section*{\texorpdfstring{附录\quad 与中译本和原书的差异}{附录 与中译本和原书的差异}}
+\phantomsection\addcontentsline{toc}{section}{\texorpdfstring{附录\quad 与中译本和原书的差异}{附录 与中译本和原书的差异}}
+
+本附录由各节源文件中的改动注释自动汇总。Strang 部分以清华大学出版社 2024 年第 2 次印刷中译本为底本，所列为据作者官方勘误、英文原书或上下文所作的更正；Ding 与 Magnus 部分所列为对原书印刷错误的更正。共 161 处更正、62 组术语统一。
+
+\begingroup\small
+\subsection*{一、更正}
+\paragraph{1.5}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 中译本漏印方程编号 (7)，据英文原书 p.31 补回
+  \item 中译本漏下标“$\mat{Q}$ 的右逆”→“$\mat{Q}_3$ 的右逆”（英文原书 p.32：“Then $Q_3^\T$ is also a right inverse.”）
+  \item 原译“对数 $c_1, \dots, c_n$”→“对每个数 $c_1, \dots, c_n$”（英文原文：“for each number $c_1$ to $c_n$”；原译易误读为“对数”）
+  \item 中译本误印“$\vect{u}\vect{u}^\T = 1$”→“$\vect{u}^\T \vect{u} = 1$”（英文原书 p.34：“because $u^\T u = 1$”）
+  \item 原译“正交列”→“标准正交列”（英文原文：“orthonormal columns”；仅正交不足以推出 $\mat{P}^\T \mat{P} = \mat{I}$）
+\end{itemize}
+\paragraph{2.2}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译漏译“Minimize”→“最小化”（英文原文：“Minimize $\|b-Ax\|^2 + \delta^2\|x\|^2$”）
+  \item 原译“边缘电容”→“边容量”（英文原文：“edge capacities”，指图论与网络中的边容量，非“电容”）
+  \item 原译“当 $\vect{x}$ 在行空间中时”→“当且仅当 $\vect{x}$ 在行空间中时”（英文原文：“Thus $A^+ A x = x$ exactly when $x$ is in the row space.”，漏译必要性“仅当”）
+  \item 原译“箭号”→“剑号”（英文原文：“dagger”，符号 $\dagger$ 在中文排印中称“剑号”，非“箭号”）
+  \item 原译“只有当”→“当且仅当”（英文原文：“$A^\T A$ is invertible exactly when $A$ has independent columns.”，原译漏掉充分性）
+  \item 原译“提前正交 $\mat{A}$ 的列”→“提前正交化 $\mat{A}$ 的列”（英文原文：“orthogonalize the columns of $A$ in advance”，漏字“化”）
+  \item 原译“正交的列”→“标准正交的列”（英文原文：“Independent columns $a_1, \dots, a_n$ lead to orthonormal $q_1, \dots, q_n$.”，漏译 orthonormal 的单位长度要求）
+  \item 原译“后面的 $\vect{a}$ 不涉及先前的 $\vect{q}$”→“先前的 $\vect{q}$ 不涉及后面的 $\vect{a}$”（英文原文：“Later $a$'s are not involved in earlier $q$'s”，被动语态方向译反；事实上 $\vect{a}_k$ 恰由 $\vect{q}_1, \dots, \vect{q}_k$ 组合而成）
+  \item 原译“大得多的 $n^3$ 浮点运算”→“大得多的 $n^3$ 倍数的浮点运算”（英文原文：“a much larger multiple of $n^3$ floating point operations”，原译漏译 multiple of）
+  \item 原译“下面是 $\vect{q}_3$ 对 $\vect{a}_3$ 的两次单独的减法运算”→“下面是对 $\vect{a}_3$ 做两次单独的减法运算以求得 $\vect{q}_3$”（英文原文：“Here is $q_3$ with two separate subtractions from $a_3$”）
+  \item 原译“在主对角线下 $k$ 列中产生零”→“在第 $k$ 列的主对角线下方产生零”（英文原文：“To produce zeros in column $k$ below the main diagonal”）
+  \item 原译“$\vect{v} = (\vect{a}_{\text{lower}} - \vect{r}_{\text{lower}})$”→“$\vect{v} = (\vect{a}_{\text{下}} - \vect{r}_{\text{下}})$”（英文原文：“$\boldsymbol{v} = (\boldsymbol{a}_{\text{lower}} - \boldsymbol{r}_{\text{lower}})$”，与式 (17) 中下标 $\vect{a}_{\text{下}}$ 统一）
+  \item 原译“这种最小二乘法”→“这第四种最小二乘方法”（英文原文：“This fourth approach to least squares”，原译漏译“第四种”，此处正对应本节标题“4 种方法”中的第 4 种）
+  \item 原译“这些到了 $\delta = 0$ 的最后时刻可逆的矩阵”→“这些矩阵在达到 $\delta = 0$ 的最后时刻之前一直是可逆的”（英文原文：“Those are invertible matrices up to the very last minute when $\delta = 0$.”，原译漏译“之前一直”，易误解为 $\delta = 0$ 时才可逆）
+  \item 原译“因为所有的矩阵保持对角线”→“因为所有矩阵都保持为对角矩阵”（英文原文：“because all matrices stay diagonal”）
+  \item 原译“正交矩阵 $\mat{U}$ 和 $\mat{V}$ 都消失了”→“正交矩阵 $\mat{U}$ 和 $\mat{V}$ 都被移到了外侧”（英文原文：“The orthogonal matrices $U$ and $V$ move out of the way”，$\mat{V}$ 与 $\mat{U}^\T$ 并未消失，仅中间的 $\mat{U}^\T \mat{U}$、$\mat{V}^\T \mat{V}$ 消去）
+  \item 原译“$\mat{A}^+$ 的值若表明 $\lambda$ 或 $\sigma$ 非常接近零，那么我们一般会将其处理为零”→“$\mat{A}^+$ 的价值在于当 $\lambda$ 或 $\sigma$ 非常接近零时警示我们——那时我们一般会将其处理为零”（英文原文：“The value of $A^+$ is to warn us when $\lambda$ or $\sigma$ is very close to zero—then we often treat it as zero without knowing for sure.”，原译将 value 误作“数值”并漏译 warn us）
+  \item 原译“通过计算（没有截断误差）”→“通过精确计算（没有舍入误差）”（英文原文：“we need exact computations (no roundoff)”，原译漏译“精确”，且将 roundoff 误译为“截断误差”）
+  \item 原译“我们通过选择权重来最小化误差”→“我们选择最小化误差”（英文原文：“By choosing to minimize the error”）
+  \item 原译“见 5.1 节和 5.4 节协方差的描述”→“见 5.1 节方差和 5.4 节协方差的描述”（英文原文：“see Section V.1 for variances and V.4 for covariances”）
+  \item 原译“在 2.3 节”→“在 2.4 节”（英文原文：“On the last page 155 of Part II”，英 p.155 属 Section II.4 [英 pp.146--158]，非 II.3 [英 pp.138--145]）
+  \item [非官方勘误/符号笔误] 原印“$\vect{e} = \mat{A}\hat{\vect{x}} - \vect{b}$”→“$\vect{e} = \vect{b} - \mat{A}\hat{\vect{x}}$”（英文原文亦印作“e = A\textbackslash{}hat\{x\} - b”，与同句分量 $b_i - p_i$ 及全节定义 $\vect{e} = \vect{b} - \vect{p}$ 符号相反）
+  \item 原译“最小二乘递归问题”→“最小二乘回归问题”（英文原文：“least squares regression problem”）
+  \item 原译“到这条线的垂直距离”→“到这条线的竖直距离”（英文原文：“vertical distances to the line”，指沿纵轴方向的距离而非正交垂距）
+  \item 原译“相拟合”→“相对应”（英文原文：“matches”）
+\end{itemize}
+\paragraph{Ding 第 4 章}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Ding 原源码 L224 印作 $H^2=2$ → $H^{2} = H$（系明显印刷错误，据引理 4.1 与上式推导改）
+  \item Ding 原源码 L324--L329 印作 $C = (0_{l\times k}\ I_{l})(\beta_{1}^{\T}, \beta_{2}^{\T})^{\T}$→$C = (0_{l\times k}\ I_{l})$（右端误乘参数向量，按上下文改）
+  \item Ding 原源码 L355 脚注漏印加号，原印 $u_{1}c_{1} + \cdots u_{l}c_{l}$→$u_{1}c_{1} + \cdots + u_{l}c_{l}$（按上下文改）
+\end{itemize}
+\paragraph{Ding 第 7 章}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Ding 原源码 L354 印作“$\tilde{\beta}_{2}$ 的协方差估计量”→“偏回归所得的同方差协方差估计量 $\tilde{V}$”（7.1 节定义 $\tilde{\beta}_{2}$ 为短回归系数，7.3 节 L300--308 与 L343--345 均记偏回归所得同方差协方差估计量为 $\tilde{V}$）
+\end{itemize}
+\paragraph{3.1}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译“而它更广为人知的名称是降级公式。这些来自工程和统计学中的名称对应于数值分析中更新和修正。”→“而它更广为人知的名称是 Sherman--Morrison--Woodbury 公式。这些来自工程和统计学中的名称对应于数值分析中的更新和降级公式。”（英文原文：“To others it is better known as the Sherman-Morrison-Woodbury formula. Those names from engineering and statistics correspond to updating and downdating formulas in numerical analysis.”，中译本漏译专名 Sherman–Morrison–Woodbury 并误将后句 downdating 串译为前句的“降级公式”，又将后句 updating and downdating formulas 译为“更新和修正”）
+  \item 原译“以上的要点是 $3 \times 3$ 矩阵 $\mat{M}^{-1}$ 来自黑体标出的 $2 \times 2$ 矩阵。”→“以上的要点是 $3 \times 3$ 矩阵 $\mat{M}^{-1}$ 来自对黑体标出的 $2 \times 2$ 矩阵求逆。”（英文原文：“The whole point is that the 3 by 3 matrix $M^{-1}$ came from inverting that bold 2 by 2.”，中译本漏译 inverting，且上式 $2 \times 2$ 矩阵元素漏印黑体，已一并补回）
+  \item 原译“现在 $\mat{A}$ 是 $\mat{I}_n$”→“此前 $\mat{A}$ 是 $\mat{I}_n$”（英文原文：“Up to now $A$ was $I_n$.”，时态与含义译反；本小节已将 $\mat{A}$ 推广为任意可逆矩阵）
+  \item 原书及中译本式 (10) 左侧 $(2,1)$ 块漏印转置（印作 $-\mat{C}^{-1}\mat{V}\mat{A}^{-1}$），右侧 $(2,1)$ 块漏负号且误将 $\mat{M}$ 印作 $\mat{B}$（印作 $\mat{V}^\T\mat{B}^{-1}$）→ 分别改为 $-\mat{C}^{-1}\mat{V}^\T\mat{A}^{-1}$ 与 $-\mat{V}^\T\mat{M}^{-1}$（按 $\mat{E}\mat{E}^{-1} = \mat{I}$ 验证改正，并加译注）
+  \item 原书及中译本框内第 3 个恒等式印作 $\mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_n)^{-1} = (\mat{A}^\T\mat{A} + \lambda\mat{I}_m)^{-1}\mat{A}^\T$ → 改为 $\mat{A}^\T(\mat{A}\mat{A}^\T + \lambda\mat{I}_m)^{-1} = (\mat{A}^\T\mat{A} + \lambda\mat{I}_n)^{-1}\mat{A}^\T$（因 $\mat{A}$ 为 $m \times n$ 矩阵，故 $\mat{A}\mat{A}^\T$ 为 $m \times m$、$\mat{A}^\T\mat{A}$ 为 $n \times n$，两单位阵下标印反，并加译注）
+  \item 原译“当 $\mat{I} + \mat{B}\mat{A}$ 可逆时，$\mat{I} + \mat{A}\mat{B}$ 是可逆的。换言之，当 $-1$ 不是 $\mat{B}\mat{A}$ 的特征值时，$-1$ 恰好也不是 $\mat{A}\mat{B}$ 的特征值。”→“当且仅当 $\mat{I} + \mat{B}\mat{A}$ 可逆时，$\mat{I} + \mat{A}\mat{B}$ 是可逆的。换言之，当且仅当 $-1$ 不是 $\mat{B}\mat{A}$ 的特征值时，$-1$ 也不是 $\mat{A}\mat{B}$ 的特征值。”（英文原文：“$I + AB$ is invertible exactly when $I + BA$ is invertible. In other words, $-1$ is not an eigenvalue of $AB$ exactly when $-1$ is not an eigenvalue of $BA$.”，原译漏掉充要条件“且仅当”）
+  \item 原译“现在希望 $\mat{A}$ 发生秩的无穷小的变化”→“现在希望 $\mat{A}$ 发生任意秩的无穷小变化”（英文原文：“Now the desired change in $A$ will be infinitesimally small, of any rank.”，原译将并列修饰语误合且漏译 of any rank，而矩阵的秩为整数不可能无穷小变化）
+  \item 原译“用 $\Delta t$ 来除以变化 $\Delta\mat{A} = \mat{B} - \mat{A}$ 和 $\Delta\mat{A}^{-1} = \mat{B}^{-1} - \mat{A}^{-1}$”→“将变化 $\Delta\mat{A} = \mat{B} - \mat{A}$ 和 $\Delta\mat{A}^{-1} = \mat{B}^{-1} - \mat{A}^{-1}$ 除以 $\Delta t$”（英文原文：“So we divide those changes $\Delta A = B - A$ and $\Delta A^{-1} = B^{-1} - A^{-1}$ by $\Delta t$.”，“用 $\Delta t$ 除以 X”在汉语中意为 $\Delta t / X$，方向与式 (12) 相反）
+  \item 原书及中译本式 (15) 左侧均印作 $\mat{A}_{\mathrm{new}} = [\cdots][\vect{x}_{\mathrm{old}};\,\vect{x}_{\mathrm{new}}] = [\cdots]$（将系数矩阵 $\mat{A}_{\mathrm{new}}$ 误与右侧向量取等）→改为将 $\mat{A}_{\mathrm{new}}$ 标于分块系数矩阵下方（据矩阵维数与上下文确证为原书错印，并加译注）
+  \item 原书及中译本式 (16) 前句末均多印“零修正。”（英文原文：“: zero correction.”）→删去“零修正。”保留冒号引出式 (16)（据下文“零修正”语境与式 (16) 确证为原书排版残留，并加译注）
+  \item 原译“结构板块”→“构造板块”（英文原文：“tectonic plates”，大地测量与地球科学专名误译）
+  \item 原译“考虑对 $\mat{J}_{\mathrm{new}}^{-1}$ 的秩为 1 的变化”→“考虑 $\mat{J}^{-1}$ 变为 $\mat{J}_{\mathrm{new}}^{-1}$ 的秩为 1 的变化”（英文原文：“accounts for its rank one change to $J_{\mathrm{new}}^{-1}$”，原译方向误作对 $\mat{J}_{\mathrm{new}}^{-1}$ 施加变化）
+\end{itemize}
+\paragraph{Ding 第 11 章}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Ding 原源码 L140--L144 误将转置标于整块列向量之外（导致维数与 $S^{-1}$ 不匹配）→各行分别转置（据次行 $(I_{n} - H_{1})X_{2}$ 及 11.1 节首式改）
+  \item Ding 原源码 L243 求和项下标误印作 $\sum_{i' \neq i} x_{i}y_{i}$→$\sum_{i' \neq i} x_{i'}y_{i'}$（据上式 $X_{[-i]}^{\T}X_{[-i]}$ 与等式右端改）
+  \item Ding 原源码 L471 正文将两个 R 函数名误印作 r.standard、r.student→rstandard、rstudent（据紧接其后的 L478--L479 代码块改）
+  \item Ding 原源码 L544 误作 Chapter \textbackslash{}ref\{sec::HCs\}（实为 6.4.2 节）→Ding 6.4.2 节
+  \item Ding 原源码 L640 漏印转置，原印 $(X_{\backslash S}^{\T}X_{\backslash S})^{-1}X_{\backslash S}Y_{\backslash S}$→$(X_{\backslash S}^{\T}X_{\backslash S})^{-1}X_{\backslash S}^{\T}Y_{\backslash S}$（按 OLS 估计量定义改）
+  \item Ding 原源码 L646 重复印作两个 $\hat{\beta}_{\backslash S}$→$\hat{\beta}_{\backslash S}$ 与 $\hat{\varepsilon}_{\backslash S}$（据上文定义及定理 11.7 改）
+\end{itemize}
+\paragraph{Ding 第 6 章}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原印 $X = (x_{1}^{\T}, \ldots, x_{n}^{\T})^{\T}$→$X = (x_{1}, \ldots, x_{n})^{\T}$（Ding 源码 L122 误多内层转置，据分块矩阵转置规则及 Ding 第 3 章 $X^{\T} = (x_{1}, \ldots, x_{n})$ 改）
+  \item Ding 原源码 L437 漏印逆符号，原印 $\hat{\sigma}^{2}(\sum_{i=1}^{n} x_{i}x_{i}^{\T})$→$\hat{\sigma}^{2}(\sum_{i=1}^{n} x_{i}x_{i}^{\T})^{-1}$
+  \item Ding 原源码 L491 误作 Chapter \textbackslash{}ref\{section::normal-lm-lalonde\}（实为 5.4.3 节）→Ding 5.4.3 节
+  \item Ding 原源码 L759 误作 Chapter \textbackslash{}ref\{sec::conformal-prediction\}（实为 12.6 节）→Ding 12.6 节
+  \item Ding 原源码 L889 误印作 $\tilde{V}_{\mathrm{EHW}}$→$\hat{V}_{\mathrm{EHW}}$（6.4.2 节中 HC0--HC4 均记作 $\hat{V}_{\mathrm{EHW},k}$，同句前文亦作“$\hat{V}_{\mathrm{EHW}}$ 的 HC0 版本”）
+\end{itemize}
+\paragraph{1.7}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译“只有当”→“当且仅当”（英文原文：“exactly when”，此处为充要条件而非仅必要条件）
+  \item 原译漏印方程编号 (1)→补标 \textbackslash{}tag\{1\}（英文原文 p.46 标为 (1)，与后文式 (2) 衔接）
+  \item 原译“正的特征能量”→“正的能量”（英文原文：“positive energy”，判别法 2 指对一切非零向量 $\vect{x}$ 有正能量，并非仅指特征向量的能量）
+\end{itemize}
+\paragraph{5.4}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译“对独立的试验 $\sigma_{12}$ / 零协方差”→“对独立的试验 / 零协方差 $\sigma_{12}$”（英文原文：“Zero covariance $\sigma_{12}$ for independent trials”，中译本调换两行语序时将 $\sigma_{12}$ 误留在上一行）
+  \item 原译“回到期望值在试验 1 和试验 2（两枚硬币）之间的协方差”→“回到试验 1 和试验 2（两枚硬币）之间的期望协方差”（英文原文：“Come back to the expected covariance $\sigma_{12}$ between two experiments 1 and 2 (two coins):”，原译将“期望协方差”拆成“期望值……的协方差”，易引起语义误解）
+  \item 中译本式 (8) 误印“$P_i$”→“$p_i$”（英文原书 p.297 此处作 $(\text{probability of } x_i)$，与式 (6) 及上文试验 1 边际概率记号 $p_i$ 统一，避免与试验 2 列和 $P_j$ 混淆）
+  \item 原译“除非试验是相关的”→“除非试验是线性相关的”（英文原文：“unless the experiments are dependent”，结合英文 p.298 末 $cx + dy + ez = 0$ 可确证实指存在非平凡线性约束的线性相关；普通统计相关不破坏 $\mat{V}$ 的正定性）
+  \item 原译“除了 $\vect{c}^\T\vect{X}$”→“除了 $\vect{c}^\T\vect{X}$ 的均值，”（英文原文：“More than the mean of $c^\T X$”，漏译“的均值”）
+  \item 原译“这恰恰是式 (7) 中的 $2 \times 2$ 硬币抛掷矩阵 $\mat{V}$”→“这恰恰就像式 (7) 中的 $2 \times 2$ 硬币抛掷矩阵 $\mat{V}$”（英文原文：“This is exactly like the 2 by 2 coin flip matrix $V$ in equation (7).”，漏译 like，此处矩阵为 $3 \times 3$ 而非 $2 \times 2$）
+  \item 原译“因变量”→“相依变量”（英文原文：“Dependent variables”，此处与前一行“独立变量”相对，指存在相依/线性相关关系的随机变量，非回归语境下的因变量）
+  \item 原译“联合概率 $p_{ij}$ 和协方差 $\sigma_{xy}$ 计算起来比较麻烦”→“其中将会涉及联合概率 $p_{ij}$ 和协方差 $\sigma_{xy}$”（英文原文：“The joint probabilities $p_{ij}$ and the covariance $\sigma_{xy}$ will be involved.”，原译误将动词被动语态 be involved 译作形容词“计算起来比较麻烦”）
+  \item [印刷错误] 中译本 p.252 误印作“对角 $\pi$”→“对角元”（英文原文：“$R$ always has 1's on the diagonal”）
+  \item [非官方勘误/印刷错误] 原印等式左端“$Z =$”→“$\mat{V}_{\vect{Z}} =$”（英文原书 p.303 亦印作 $Z =$，实为 $\vect{Z} = \mat{A}\vect{X}$ 的协方差矩阵 $\mat{V}_{\vect{Z}}$）
+  \item 原译“逆方差矩阵”→“逆协方差矩阵”（英文原文：“The inverse covariance matrix”，漏译“协”字）
+  \item 原译“加权平均最重要的例子 $\vect{b}$ 中有”→“最重要的例子在 $\vect{b}$ 中有”（英文原文：“The most important examples have $m$ independent errors in $b$.”，此处讨论一般加权最小二乘法而非加权平均，原译误增“加权平均”且缺连接词）
+  \item 原译“通过估计出 $\widehat{\vect{x}}$ 的方差”→“通过估计值 $\widehat{\vect{x}}$ 的方差”（英文原文：“by the variance in the estimate $\widehat{x}$”，原译误将名词 estimate 译为动词“估计出”）
+  \item 原译“（就像可靠性一样）”→“（可靠性向来如此衡量）”（英文原文：“(as reliability always is)”，原译误解英文省略结构，导致与前句“可靠性”循环重复）
+  \item 原书及中译本此处印作“方差 $\sigma_1$”→“方差 $\sigma_1^2$”（英文原文：“its variance $\sigma_1$”，漏印平方）
+  \item 原译“$\ell^1$ 递归”→“$\ell^1$ 回归”（英文原文：“regression in $\ell^1$”，误将 regression（回归）译作“递归”）
+  \item 原译“这是一个、不断增长的最小二乘问题。”→“这是一个大型、不断增长的最小二乘问题。”（英文原文：“A large and growing least squares problem.”，中译本 p.259 漏印“大型”致顿号残留，原录入稿仅删顿号而仍漏译 large）
+  \item 原书及中译本此处印作“$\mat{F}_1$……和 $\mat{C}_1$”→“$\mat{F}_0$……和 $\mat{C}_0$”（英文原文：“$F_1$ ... and $C_1$”，按式 (14) 中 $\vect{x}_1 = \mat{F}_0\vect{x}_0$ 下标应为 $0$）
+  \item 原译“作为更新之前的 $\widehat{\vect{x}}_1$”→“将其写成对先前估计 $\widehat{\vect{x}}_0$ 的更新”（英文原文：“as an update to the previous $\widehat{x}_1$”，原书误将 $\widehat{x}_0$ 印作 $\widehat{x}_1$，中译本又将“对先前估计的更新”误译为“更新之前的”）
+  \item 原译“但是旧的解 $\widehat{\vect{x}}_0$ 需要进一步的工作，可以在 $\widehat{\vect{x}}_1$ 中重用。”→“但是求旧的解 $\widehat{\vect{x}}_0$ 已耗费了工作量，我们希望在 $\widehat{\vect{x}}_1$ 中加以重用。”（英文原文：“But the old solution $\widehat{x}_0$ needed work that we hope to reuse in $\widehat{x}_1$.”，原译误将过去时 needed work 译为“需要进一步的工作”）
+\end{itemize}
+\paragraph{Ding 附录 B.2}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Ding 原源码 .bbl 与引用键误将 A. C. Aitken 拼作 Aitkin（1936）→Aitken（1936）
+  \item Ding 原源码 L69 漏印因子 $\sigma^{2}$，原印 $\cov(Y) = \Sigma$→$\mathrm{Cov}(Y) = \sigma^{2}\Sigma$（据假设 19.1 与上行式 (19.3) 改）
+  \item Ding 原源码 L72 漏印因子 $\sigma^{2}$，原印“covariance $I_{n}$”→“协方差为 $\sigma^{2}I_{n}$”（据下文 L83 $\mathrm{Cov}(\varepsilon_{*}) = \sigma^{2}I_{n}$ 改）
+  \item Ding 原源码 L103、L106 脚注中两处均漏印逆号，原印 $\alpha^{\T}X^{\T}\Sigma X\alpha$→$\alpha^{\T}X^{\T}\Sigma^{-1}X\alpha$（据脚注首句 $X^{\T}\Sigma^{-1}X$ 改）
+\end{itemize}
+\paragraph{1.8}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译“则由 $\mat{A}\vect{v} = \sigma\vect{u}$ 可知，这两个 $\vect{v}$ 对应 $\vect{u}$”→“则由 $\mat{A}\vect{v} = \sigma\vect{u}$ 可确定对应的两个 $\vect{u}$”（英文原文：“then $A\vect{v} = \sigma\vect{u}$ will tell me both $\vect{u}$'s”，原译漏译“两个 $\vect{u}$”且句意失真）
+  \item 原译“这个平面通过 $\vect{v}$ 得以构建”→“方案是从 $\vect{v}$ 开始”（英文原文：“The plan is to start with the $\vect{v}$'s.”，误将 plan 看作 plane）
+  \item 原译“同时乘以系数 $\sqrt{2}\sqrt{10} = \sqrt{20}$”→“其中 $\sqrt{2}\sqrt{10} = \sqrt{20}$”（英文原文：“with $\sqrt{2}\sqrt{10} = \sqrt{20}$”，原译将分母因子误译为乘子，与下式除以 $\sqrt{20}$ 相反）
+  \item 原译“变换与随机过程解关联”→“该变换对随机过程去相关”（英文原文：“that transform decorrelates the random process”，原译误将及物动词 decorrelates 译作“与……解关联”，主客体关系失真）
+  \item 原译“剩余的奇异向量”→“左奇异向量”（英文原文：“The left singular vectors”，原译将“左”误译作“剩余的”）
+  \item [非官方勘误/归一化笔误] 原印 $\sqrt{2}\mat{U}$ 第 4 列为“$1, 1, 1, 1$”→“$\frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}$”（英文原书 p.66 及中译本 p.60 均印作全 1；由上文 $\vect{u}_4 = (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2})$ 及 $\mat{U}$ 为正交矩阵可知 $\sqrt{2}\vect{u}_4$ 各分量应为 $\frac{1}{\sqrt{2}}$）
+  \item 原译“求 $\|\mat{A} - \sigma_1 \vect{u}_1 \vect{v}_1^\T\|$ 的范数”→“求范数 $\|\mat{A} - \sigma_1 \vect{u}_1 \vect{v}_1^\T\|$”（英文原文：“What is the norm $\|A - \sigma_1 u_1 v_1^\T\|$”；符号 $\|\cdot\|$ 本身即表示范数，原译语序重复）
+  \item [非官方勘误/符号笔误] 原印“$L = \vect{x}^\T \mat{S}\vect{x} + \lambda(\vect{x}^\T \vect{x} - 1)$”→“$L = \vect{x}^\T \mat{S}\vect{x} - \lambda(\vect{x}^\T \vect{x} - 1)$”（英文原书 p.69 及中译本 p.62 均印作加号，求梯度得 $2\mat{S}\vect{x} = -2\lambda\vect{x}$ 而非后句的 $2\mat{S}\vect{x} = 2\lambda\vect{x}$；官方勘误 \#09 已由中译本落实）
+  \item [非官方勘误/符号笔误] 原印“当 $m > r$ 时”→“当 $n > r$ 时”（英文原书 p.70 及中译本 p.63 均印作 $m > r$；$\mat{V}_r$ 为 $n \times r$ 矩阵，$\mat{V}_r \mat{V}_r^\T$ 为秩 $r$ 的 $n \times n$ 矩阵，故当 $n > r$ 时 $\mat{V}_r \mat{V}_r^\T \neq \mat{I}$）
+\end{itemize}
+\paragraph{1.9}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译“在 SVD 中”→“在数据科学领域中”（英文原文：“In that world”，承接上句的数据科学，非“在 SVD 中”）
+  \item 原译“是受到监管”→“受监督”（英文原文：“When the learning is supervised”，与前文“无监督”学习相对，非“监管”）
+  \item 原译“对任意的 $\mat{Q}_1$ 和 $\mat{Q}_2$ 而言”→“对任意正交矩阵 $\mat{Q}_1$ 和 $\mat{Q}_2$ 而言”（英文原文：“for any orthogonal $Q_1$ and $Q_2$”，漏译关键限定词“正交”）
+  \item [印刷错误] 中译本原印“$|a_{11}|^2 + |a_{12}|^2 + \cdots + |a_{m1}|^2$”→“$|a_{11}|^2 + |a_{21}|^2 + \cdots + |a_{m1}|^2$”（英文原文：“$|a_{11}|^2 + \cdots + |a_{m1}|^2$”，第 1 列第二项应为 $a_{21}$）
+  \item 原译“可以求 $\mat{C}$ 中有……”→“可以要求 $\mat{C}$ 中有……”（英文原文：“we can require ...”，原译漏“要”字）
+  \item [印刷错误] 原书及中译本原印“$r$ 个正交列”“$r$ 个单位正交行”→“$k$ 个正交列”“$k$ 个标准正交行”（$\mat{C}$ 为 $m \times k$、$\mat{R}$ 为 $k \times n$，$r$ 为 $\mat{A}$ 的秩）
+  \item 原译“（$\mat{A}$ 的第 $j$ 列）”→“（$\mat{A}$ 的第 $j$ 行）”（英文原文：“$(\text{row } i \text{ of } A) \cdot (\text{row } j \text{ of } A)$”；$\mat{A}\mat{A}^\T$ 的 $(i,j)$ 元是 $\mat{A}$ 第 $i$ 行与第 $j$ 行的点积，原译将行误译为列）
+  \item 原印“$\mat{A}^\T \mat{A}\vect{x} = \mat{A}^\T \vect{b}$”→“$\mat{A}^\T \mat{A}\hat{\vect{x}} = \mat{A}^\T \vect{b}$”（英文原文：“$A^\mathrm{T}A\widehat{\boldsymbol{x}} = A^\mathrm{T}\boldsymbol{b}$”，中译本漏印 $\hat{\vect{x}}$ 上方的脱字符）
+  \item 原译“（其中 $\mathbf{1}$ 是元素全为 1 的矩阵）”→“（其中 $\mathbf{1}$ 是元素全为 1 的列向量）”（英文原文仅作“$(A\mathbf{1} = \mathbf{0})$”；中译本所加括号说明误将 $n \times 1$ 全 1 列向量写为“矩阵”）
+  \item [非官方勘误/漏因子] 原印“$\lambda_i = \sigma_i^2$”→“$\lambda_i = \sigma_i^2/(n - 1)$”（英文原书 p.77 与中译本 p.69 均漏写分母 $n - 1$；$\mat{A}\mat{A}^\T$ 的特征值为 $\sigma_i^2$，故样本协方差矩阵 $\mat{S} = \mat{A}\mat{A}^\T/(n - 1)$ 的特征值为 $\sigma_i^2/(n - 1)$，与下文第 3 行一致）
+  \item [非官方勘误/漏因子] 原印“$\sigma_1^2/T$”“$\sigma_2^2/T$”→“$\sigma_1^2/[(n - 1)T]$”“$\sigma_2^2/[(n - 1)T]$”（英文原书 p.78 与中译本 p.69 均漏写分母 $n - 1$；由式 (22) $T = (\sigma_1^2 + \cdots + \sigma_r^2)/(n - 1)$，第 $i$ 个主成分的方差为 $\sigma_i^2/(n - 1)$，否则各主成分所占比值之和为 $n - 1$ 而非 $1$）
+  \item 原译“噪声淹没数据中真实信号的点上奇异值的数量”→“位于噪声淹没数据中真实信号之点以上的奇异值数量”（英文原文：“the number of singular values above the point where noise drowns the true signal in the data”，原译将 above 误译作“点上”，易误解为仅该点处的奇异值）
+  \item 原译“图 1.14(d)”→“图 1.14 最右子图”（英文原文：“The fourth figure”；本笔记插图裁自英文版，不含中译本后加的 (a)–(d) 子图编号）
+  \item [非官方勘误/公式错误] 原印“$\sigma_i = \frac{1}{2}\sin\theta$”与“$\sigma_{\min} \approx \frac{1}{2}\sin\frac{\pi}{2} = \frac{1}{2}$”→“$\sigma_i = \frac{1}{2\sin\theta_i}$”与“$\sigma_{\min} \approx \frac{1}{2\sin(\pi/2)} = \frac{1}{2}$”（英文原书 p.79 与中译本 p.71 均将 $\sin\theta_i$ 误置分子；三角矩阵逆矩阵的奇异值为 $2\sin\theta_i$，故原矩阵奇异值为其倒数 $\frac{1}{2\sin\theta_i}$，且与图 1.15 左图 $N = 30$ 时 $\sigma_{\max} \approx 19.4$、$\sigma_{\min} \approx 0.5$ 吻合）
+\end{itemize}
+\paragraph{Magnus}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原印 $\Delta_n = M_n - N_n$→$\Delta_n = N_n - M_n$（由 $M_n N_n = N_n M_n = M_n$ 得 $(N_n - M_n)^2 = N_n - M_n$，方为对称幂等矩阵）
+  \item 原文 p.13 矩阵链式法则两式漏印 \textbackslash{}operatorname\{vec\}，原印 $\mathrm{d}Z = A(Y)B(X)\,\mathrm{d}X$、$\mathrm{d}Z = A(Y)\,\mathrm{d}Y$、$\mathrm{d}Y = B(X)\,\mathrm{d}X$→$\mathrm{d}\operatorname{vec} Z = A(Y)B(X)\,\mathrm{d}\operatorname{vec} X$、$\mathrm{d}\operatorname{vec} Z = A(Y)\,\mathrm{d}\operatorname{vec} Y$、$\mathrm{d}\operatorname{vec} Y = B(X)\,\mathrm{d}\operatorname{vec} X$（据紧邻上式 (33) 与第 3 节式 (9) 补正）
+  \item 原文 p.13 习题 18 目标函数原印 $f(x)$→$f(X)$（据约束 $G(X) = 0$ 与下文 $\mathcal{L}(X) = f(X) - \tr LG(X)$ 改）
+  \item 原文 p. 20 第 13 节末无编号公式左侧误印“$|\mathcal{F}/n|$”→“$|(\mathcal{F}/n)^{-1}|$”（中间展开式与右端 $2^m|\Omega|^{m+2}$ 均为 $(\mathcal{F}/n)^{-1}$ 的行列式）
+  \item 原文 p. 21 第 14 节倒数两处关于 $\mathcal{F}_{\theta\theta}$ 的无编号公式误印作“$\tr(\Omega^{-1}\,\mathrm{d}^2\Omega) = (\mathrm{d}\operatorname{vec}\Omega)^{\T}(\Omega^{-1}\otimes\Omega^{-1})(\mathrm{d}\operatorname{vec}\Omega) = (\mathrm{d}\theta)^{\T}\mathcal{F}_{\theta\theta}\,\mathrm{d}\theta$”及“$\mathcal{F}_{\theta\theta} = (\partial\operatorname{vec}\Omega/\partial\theta^{\T})^{\T}(\Omega^{-1}\otimes\Omega^{-1})(\partial\operatorname{vec}\Omega/\partial\theta^{\T})$”（误将 $(\Omega^{-1}\,\mathrm{d}\Omega)^2$ 印作 $\Omega^{-1}\,\mathrm{d}^2\Omega$，且漏印前导系数 $1/2$）
+  \item 原文“approximating a vector $Ab$”→ 按第 6 节改为以 $Ax$ 逼近向量 $b$
+\end{itemize}
+\paragraph{6.1}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 删去中译本重复残余译文“经常存在着”（原印“经常存在着对向量 $\vect{x}$ 通常会有约束条件：”，英文原文：“There will often be constraints on the vectors $\vect{x}$ :”；系“经常存在着”与“通常会有”两稿杂糅漏删）
+  \item 原译“正数约束”→“整数约束”（英文原文：“Integer constraints”；中译本形音误印为“正数约束”，与“每个 $x_i$ 是 0 或 1”矛盾）
+  \item 原译“找到最小化 $\vect{x}$ 的算法”→“找到使函数最小化的 $\vect{x}$ 的算法”（英文原文：“the algorithms to find the minimizing $\vect{x}$”；原译误将定语 minimizing 译作动宾“最小化 $\vect{x}$”）
+  \item 原译“若存在所有低于凸函数 $F$ 的线性函数”→“假设取遍所有低于凸函数 $F$ 的线性函数”（英文原文：“Suppose we have all the linear functions that stay below a convex function $F$.”；原译将“Suppose we have”误译作存在性假设“若存在”）
+  \item 原译“都是正定的”→“都是半正定的”（英文原文：“positive semidefinite at all $x$”；漏译“半”字致凸性充要条件错误，与同框末句及下文线性函数 $\mat{H} = \mathbf{0}$ 矛盾）
+  \item 删去中译本末句重复残余译文“，$F$ 在一个未知数目的 $K$ 中的分立点上有最小值”（英文原文：“Convexity avoids the truly dangerous situation when $F$ has its minimum value at an unknown number of separate points in $K$.”；系同一从句两稿并存且位于逗号后与前文“避免了”语义相悖）
+  \item 原译“为了一个具有多个解的凸问题，这些解之间的间隔必须填满其他的解。”→“一个凸问题要具有多个解 $\vect{x}$ 和 $\vect{y}$，它们之间的区间必须填满解。”（英文原文：“For a convex problem to have multiple solutions $\vect{x}$ and $\vect{y}$, the interval between them must be filled with solutions.”；原译误将不定式结构“For ... to have”译作缺谓语的“为了……”，且漏译 $\vect{x}$、$\vect{y}$ 并将 interval 误译为“间隔”）
+  \item [非官方勘误/算术错印] 原印“$x_3 = 2.000000009$”→“$x_3 = 2.00000009$”（英文原书 p.328 与中译本 p.275 均多印 1 个 0，按迭代式算得 $x_3 \approx 2.00000009$，与下句错误位按第 1、2、4、8 位倍增一致）
+  \item 原译“减小步长 $\Delta\vect{x}$”→“按因子 $\beta$ 减小步长 $\Delta\vect{x}$”（英文原文：“reduce the step $\Delta x$ by the factor $\beta$”，原译漏译“by the factor $\beta$”致前文引入的 $\beta$ 无下文）
+  \item 原译“拟牛顿法”→“近似 Newton 法”（英文原文：“approximating Newton”，此处指下文 Gauss--Newton 近似，非 3.1 节的拟 Newton 法 quasi-Newton）
+  \item [非官方勘误/符号笔误] 式 (10) 原印“$\nabla E = 2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) = \mathbf{0}$”与“$\mat{J} = \partial\vect{y}/\partial\vect{p}$”→“$\nabla E = -2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) = \mathbf{0}$”与“$\mat{J} = \partial\widehat{\vect{y}}/\partial\vect{p}$”（英文原书 p.330 亦漏负号及 $\widehat{\vect{y}}$ 上标帽）
+  \item [非官方勘误/符号笔误] 原印“$\mat{J}^\T \mat{J} \widehat{\vect{p}} = \mat{J}^\T \widehat{\vect{y}}$”→“$\mat{J}^\T \mat{J} \widehat{\vect{p}} = \mat{J}^\T \vect{y}$”（英文原书 p.330 亦误加帽号）
+  \item 原译“拟牛顿法”→“近似 Newton 法”（两处，含式 (12) 标签；英文原文分别为“approximate Newton's method”与“Newton (approximate)”，非 3.1 节的拟 Newton 法 quasi-Newton）
+  \item [非官方勘误/符号笔误] 式 (11) 原印“$\vect{p}_{n+1} - \vect{p}_n = -s\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))$”→“$\vect{p}_{n+1} - \vect{p}_n = s\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))$”（英文原书 p.330 因式 (10) 漏负号连带误印负号；沿负梯度下降应为正号，且与式 (14) 大 $\lambda$ 极限一致）
+  \item 原译“平方函数”→“二次函数”（英文原文：“that quadratic”，指式 (5) 中的二阶二次近似函数，非平方函数）
+\end{itemize}
+\paragraph{Ding 附录 D}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item Ding 原源码 L123、L126 样本三明治估计量外层两因子多印期望符号 $\partial\E\{m(w_{i}, \hat{\beta})\}/\partial b^{\T}$ 与 $\partial\E\{m(w_{i}, \hat{\beta})\}/\partial b$ → 删去 $\E\{\cdot\}$（按 Ding 附录 A 记号 $\partial m/\partial b = (\partial m/\partial b^{\T})^{\T}$，右侧因子已是左侧转置）
+  \item Ding 原源码 L139 印作 $B = -1$ → $B = 1$（按定理 D.1 中 $B = -\partial\E\{m(w, \beta)\}/\partial b^{\T}$ 的定义改，不影响 $B^{-1} M B^{-\T}$）
+  \item Ding 原源码 L171--L174 印作 $B = \diag(-1, -1)$ → $B = \diag(1, 1)$（按定理 D.1 中 $B$ 的负号定义改，不影响 $B^{-1} M B^{-\T}$）
+  \item Ding 原源码 L199 印作 $B = -\mu_{y}$ → $B = \mu_{y}$（按定理 D.1 中 $B$ 的负号定义改，不影响 $B^{-1} M B^{-\T}$）
+  \item Ding 原源码 L263 印作 $\frac{\partial}{\partial \theta}\ell(y \mid \theta^{\T})$ → $\frac{\partial}{\partial \theta^{\T}}\ell(y \mid \theta)$（转置号错位，对照 L229 引理 D.1 与 L259--L261 改）
+\end{itemize}
+\paragraph{6.4}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 删去中译本印刷衍字“是”（原印“因此式 (1) 是对每一步 $k = 1, 2, 3, \dots$ 是一个向量方程”，英文原文：“So (1) is a vector equation for each step $k = 1, 2, 3, \dots$”）
+  \item 原译“将给出向量表示的值”→“将展示向量记号的价值”（英文原文：“Examples 1-3 will show the value of vector notation”，此处 value 意为“价值”，非“数值”）
+  \item 中译本误印“除第 $i$ 行和第 $i$ 列”→“除第 $i$ 行和第 $j$ 列”（英文原文：“using all rows of $X$ except row $i$ and all columns except column $j$”）
+  \item 原译“伴随矩阵”→“代数余子式矩阵”（英文原文：“in the matrix of cofactors of $X$”，代数余子式矩阵的第 $(i, j)$ 元为 $C_{ij} = \partial(\det\mat{X})/\partial x_{ij}$，而伴随矩阵为其转置 $\mat{C}^\T$，二者互为转置）
+  \item 原译“距离都减少了常数因子 $(1 - b)/(1 + b)$”→“距离都按常数因子 $(1 - b)/(1 + b)$ 缩小”（英文原文：“the distance ... is reduced by the constant factor $(1 - b)/(1 + b)$”，原译将“by the constant factor”直译为“减少了常数因子”，易误解为减去该值或降幅达该值，实指每步距离乘以该常数因子）
+  \item 原译“无法达到”→“并不常达到”（英文原文：“don't often reach”）
+  \item 原译“每一步至少减小了谷底以上高度 $c = 1 - \frac{m}{M}$”→“每一步都将谷底以上的高度缩小到不超过原来的 $c = 1 - \frac{m}{M}$”（英文原文：“every step reduces the height above the bottom of the valley by at least $c = 1 - \frac{m}{M}$”，原译省略乘法缩小因子含义，易误解为减法或减幅达 $1 - m/M$）
+  \item [非官方勘误/中译本印刷错误] 原印“至少减小为 $\frac{1}{1-b}$”→“缩小到不超过原来的 $1 - b$”（英文原文：“is reduced by at least $1 - b$”，中译本误将 $1 - b$ 印作其倒数 $\frac{1}{1-b}$）
+  \item 原译“快速敏感”→“快速合理”（英文原文：“a fast sensible way”，误将 sensible 译作 sensitive“敏感”）
+  \item [非官方勘误/方向笔误] 原印“不是那么大”→“不是那么小”（英文原文亦作“not so large”，因 $\alpha < \frac{1}{2}$、$\beta < 1$，有 $\min(2m\alpha, 2m\alpha\beta/M) < m/M$，故新收敛因子 $1 - \min(2m\alpha, 2m\alpha\beta/M)$ 大于 $1 - (m/M)$ 而更接近 $1$，紧接下句“但新的因子……仍然小于 $1$”亦确证该因子变大而非变小）
+  \item 原译漏译一句→补入“它控制着一切。”（英文原文：“This controls everything.”）
+  \item 原译“跟踪式 (19) 中的这个特征向量集合”→“为了跟踪这个特征向量，在式 (19) 中令”（英文原文：“To track this eigenvector set $x_k = c_k q$ and $y_k = d_k q$ and $\nabla f(y_k) = \lambda d_k q$ in (19):”，原译误将动词 set“令”与 eigenvector 连读为“特征向量集合”）
+  \item 原译“这表明，与动量（重球）公式具有相同的重要改进（从 $b$ 到 $\sqrt{b}$）同样非常重要。”→“这表明，它与动量（重球）公式具有同样至关重要的改进（从 $b$ 到 $\sqrt{b}$）。”（英文原文：“This shows the same highly important improvement (from $b$ to $\sqrt{b}$) as the momentum (heavy ball) formula.”，原译主谓残缺且重复译出 important）
+  \item 原译“Candè”→“Candès”（英文原文：“Candès”，中译本漏印字母 s）
+  \item [非官方勘误/符号笔误] 原印“$\nabla f(t)$”→“$\nabla f(y)$”（英文原书亦印作 $\nabla f(t)$，Su--Boyd--Candès 连续时间模型中梯度应在状态 $y(t)$ 处求值）
+  \item 原译“几乎凸”→“勉强凸”（英文原文：“barely convex”，指刚好满足凸性而非严格凸的情形 (4)，非“接近凸但非凸”）
+  \item 原译“条件数 $\lambda_{\max}/\lambda_{\min}$ 对所有的 $\vect{x}$ 取的最大值”→“条件数是 $\lambda_{\max}/\lambda_{\min}$ 对所有的 $\vect{x}$ 取的最大值”（英文原文：“The condition number is the maximum over all $x$ of $\lambda_{\max}/\lambda_{\min}$”，中译本漏“是”字）
+  \item 原译“通过且具有这些斜率 $(0, 0)$ 的直线”→“通过 $(0, 0)$ 且具有这些斜率的直线”（英文原文：“The lines through $(0, 0)$ with those slopes”，中译本词序错位）
+  \item 中译本误印“$x + y = 1$”→“$x + y = 0$”（英文原书 p.355 作“$x + y = 0$”；$f(x, y) = (x + y)^2$ 在整条直线 $x + y = 0$ 上取得最小值 $0$）
+  \item 原译“这一些权重未确定”→“这些权重是欠定的”（英文原文：“Those weights are underdetermined”，指参数多于样本而解不唯一，非“尚未确定”）
+  \item [非官方勘误] 原印“在 $\mat{A}$ 的行空间中具有零分量”→“在 $\mat{A}$ 的零空间中具有零分量”（英文原书 p.356 亦误印作“have zero component in the row space of $A$”；伪逆解 $\vect{x}^+ = \mat{A}^+\vect{b}$ 位于行空间 $\colsp(\mat{A}^\T)$ 内，在零空间 $\nullsp(\mat{A})$ 中分量为零）
+  \item 原印“Vinyas O.”→“Vinyals O.”（英文原书 p.356 作“O. Vinyals”，中译本漏字母 l）
+  \item 原译“最小的最小二乘解”→“最小二乘的最小范数解”（英文原文：“the minimum norm solution to least squares”，漏译“范数”）
+  \item 原译“在 $\vect{x}_{k+1}$ 的公式中，如果在 $\vect{x}_{k-1}$ 处停止，将会回溯更远”→“原本在 $\vect{x}_{k-1}$ 处停止的 $\vect{x}_{k+1}$ 公式将会回溯更远”（英文原文：“The formula for $x_{k+1}$ that stopped at $x_{k-1}$ will go much further back”，原译误将定语从句译作条件句，导致前后逻辑矛盾）
+  \item 原译“确定 $s = s_k$ 近端映射”→“确定 $s = s_k$ 的近端映射”（英文原文：“the proximal map to determine $s = s_k$”，中译本漏“的”字）
+  \item [非官方勘误] 原印式 (27) 两行中的“$\|\vect{x}\|_1$”→“$\|\vect{z}\|_1$”（英文原书 p.357 与中译本 p.300 均误印；极小化变量为 $\vect{z}$，须为 $\lambda \|\vect{z}\|_1$ 与 $\lambda s \|\vect{z}\|_1$ 方得软阈值 $S_{s\lambda}(\vect{x})$）
+  \item 原译“除 $\det \mat{X}$ 后”→“除以 $\det \mat{X}$ 后”（英文原文：“After dividing by $\det X$”，中文“除”与“除以”方向相反）
+  \item 原译“$F = \det \mat{X}$ 的导数，然后 $\nabla F =$”→“$F = \det \mat{X}$ 的导数 $\nabla F =$”（英文原文：“Derivatives of $F = \det X \quad \nabla F =$”，中译本多余“，然后”）
+\end{itemize}
+\subsection*{二、术语统一（按首次出现的节）}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item 原译单位正交基→标准正交基（1.5）
+  \item 原译单位正交→标准正交（1.5）
+  \item 原译单位正交列向量→标准正交列向量（1.5）
+  \item 原译单位正交列→标准正交列（1.5）
+  \item 原译单位正交矩阵→标准正交矩阵（1.5）
+  \item 原译独立的→线性无关（1.5）
+  \item 原译“独立的列”→“线性无关的列”（2.2）
+  \item 原译“采样”→“抽样”（2.2）
+  \item 原译“图拉普拉斯算子”→“图 Laplace 矩阵”（2.2）
+  \item 原译“相互独立”→“线性无关”（2.2）
+  \item 原译“互相独立的列”→“线性无关的列”（2.2）
+  \item 原译“互相独立”→“线性无关”（2.2）
+  \item 原译“单位正交”→“标准正交”（2.2）
+  \item 原译“独立的”→“线性无关的”（2.2）
+  \item 原译列置换→列选主元（2.2）
+  \item 原译四舍五入的错误→舍入误差（2.2）
+  \item 原译独立于→线性无关（2.2）
+  \item 原译列交换→列选主元（2.2）
+  \item 原译主列置换→列选主元（2.2）
+  \item 原译重新单位正交化→重新标准正交化（2.2）
+  \item 原译5 阶或更高阶→5 次或更高次（2.2）
+  \item 原译反向替代→回代（2.2）
+  \item 原译相关列→线性相关列（2.2）
+  \item 原译规范→正则化（2.2）
+  \item 原译岭回归法→岭回归（2.2）
+  \item 原译“漂白”→“白化”（2.2）
+  \item 原译递归最小二乘法→递推最小二乘（3.1）
+  \item 原译卡尔曼滤波器→Kalman 滤波（3.1）
+  \item 原译自动求导→自动微分（3.1）
+  \item 原译列无关→列线性无关（1.7）
+  \item 原译相互独立的→线性无关的（1.7）
+  \item 原译非独立的列→线性相关的列（1.7）
+  \item 原译“能量测试”→“能量判别法”（5.4）
+  \item 原译“依赖关系”→“相依关系”（5.4）
+  \item 原译“依赖或独立性”→“相依或独立性”（5.4）
+  \item 原译“独立的列（1.8）
+  \item 原译“SVD 的约化形式”→“SVD 的精简形式”（1.8）
+  \item 原译“约化的 SVD”→“精简 SVD”（1.8）
+  \item 原译“单位正交特征向量”→“标准正交特征向量”（1.8）
+  \item 原译“单位正交基向量”→“标准正交基向量”（1.8）
+  \item 原译“单位正交基”→“标准正交基”（1.8）
+  \item 原译解关联→去相关（1.8）
+  \item 原译互不独立列→线性相关列（1.8）
+  \item 原译正半定矩阵→半正定矩阵（1.8）
+  \item 原译约化 SVD→精简 SVD（1.8）
+  \item 原译单位正交向量→标准正交向量（1.8）
+  \item 原译单位正交行→标准正交行（1.9）
+  \item 原译居中→中心化（1.9）
+  \item 原译互相独立的→线性无关的（1.9）
+  \item 原译局部最小值→局部极小值（6.1）
+  \item 原译三角形不等式→三角不等式（6.1）
+  \item 原译“二阶收敛”→“二次收敛”（6.1）
+  \item 原译“学习速率”→“学习率”（6.4）
+  \item 原译“自动求导”→“自动微分”（6.4）
+  \item 原译“最陡下降”→“最速下降”（6.4）
+  \item 原译“直线搜索”→“线搜索”（6.4）
+  \item 原译最陡下降→最速下降（6.4）
+  \item 原译预测与矫正→预测-校正（6.4）
+  \item 原译“适用于一般化的情况”→“很好地泛化”（6.4）
+  \item 原译“最大的边缘”→“最大的间隔”（6.4）
+  \item 原译最陡下降法→最速下降法（6.4）
+  \item 原译LASSO→lasso（6.4）
+\end{itemize}
+\endgroup

@@ -1,0 +1,148 @@
+它们的非零特征值总是相同的。$\mat{D}\mat{D}^\T$ 还有一个零特征值，其特征向量为 $\vect{u}_4 = \left(\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2}\right)$。这是函数 $f(x) = \frac{1}{2}$ 的离散等价，其导数 $\mathrm{d}f/\mathrm{d}x = 0$。
+
+对称矩阵 $\mat{D}^\T \mat{D}$ 和 $\mat{D}\mat{D}^\T$ 的非零特征值都为
+\begin{equation}
+  \lambda_1 = \sigma_1^2(\mat{D}) = 2 + \sqrt{2},\quad
+  \lambda_2 = \sigma_2^2(\mat{D}) = 2,\quad
+  \lambda_3 = \sigma_3^2(\mat{D}) = 2 - \sqrt{2}
+  \tag{27}
+\end{equation}
+
+% @fix: [非官方勘误/归一化笔误] 原印 $\sqrt{2}\mat{U}$ 第 4 列为“$1, 1, 1, 1$”→“$\frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}, \frac{1}{\sqrt{2}}$”（英文原书 p.66 及中译本 p.60 均印作全 1；由上文 $\vect{u}_4 = (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2})$ 及 $\mat{U}$ 为正交矩阵可知 $\sqrt{2}\vect{u}_4$ 各分量应为 $\frac{1}{\sqrt{2}}$）
+$\mat{D}^\T \mat{D}$ 的特征向量 $\vect{v}$ 是 $\mat{D}$ 的右奇异向量，它们是离散正弦。$\mat{D}\mat{D}^\T$ 的特征向量 $\vect{u}$ 是 $\mat{D}$ 的左奇异向量，它们是离散余弦\yizhu{原书及中译本在下式 $\sqrt{2}\mat{U}$ 中将第 4 列印作全 $1$；由上文 $\vect{u}_4 = (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2})$ 及 $\mat{U}$ 的正交性，$\sqrt{2}\vect{u}_4$ 各分量应为 $\frac{1}{\sqrt{2}}$，已改。}。
+\[
+  \sqrt{2}\mat{V} =
+  \begin{bmatrix}
+    \sin\frac{\pi}{4} & \sin\frac{2\pi}{4} & \sin\frac{3\pi}{4} \\[6pt]
+    \sin\frac{2\pi}{4} & \sin\frac{4\pi}{4} & \sin\frac{6\pi}{4} \\[6pt]
+    \sin\frac{3\pi}{4} & \sin\frac{6\pi}{4} & \sin\frac{9\pi}{4}
+  \end{bmatrix},\qquad
+  \sqrt{2}\mat{U} =
+  \begin{bmatrix}
+    \cos\frac{1}{2}\frac{\pi}{4} & \cos\frac{1}{2}\frac{2\pi}{4} & \cos\frac{1}{2}\frac{3\pi}{4} & \frac{1}{\sqrt{2}} \\[6pt]
+    \cos\frac{3}{2}\frac{\pi}{4} & \cos\frac{3}{2}\frac{2\pi}{4} & \cos\frac{3}{2}\frac{3\pi}{4} & \frac{1}{\sqrt{2}} \\[6pt]
+    \cos\frac{5}{2}\frac{\pi}{4} & \cos\frac{5}{2}\frac{2\pi}{4} & \cos\frac{5}{2}\frac{3\pi}{4} & \frac{1}{\sqrt{2}} \\[6pt]
+    \cos\frac{7}{2}\frac{\pi}{4} & \cos\frac{7}{2}\frac{2\pi}{4} & \cos\frac{7}{2}\frac{3\pi}{4} & \frac{1}{\sqrt{2}}
+  \end{bmatrix}
+\]
+
+\begin{supnote}[补充理解：DST/DCT 列的频率排序与常数列归一化]
+上式 $\sqrt{2}\mat{V}$ 与 $\sqrt{2}\mat{U}$ 的前 $3$ 列按离散频率由低到高排布，对应的特征值依次为 $2 - \sqrt{2} < 2 < 2 + \sqrt{2}$，即奇异值按 $\sigma_3 < \sigma_2 < \sigma_1$ 升序排列（与式 (27) 的降序相反）：低频向量相邻分量变化平缓，差分幅值小；高频向量正负交替，差分幅值最大，与上节微分算子 $\sigma_k = k$ 一致。此外，前 $3$ 列元素平方和均为 $2$，故除以 $\sqrt{2}$ 恰好单位化；而第 $4$ 列零空间向量 $\vect{u}_4 = (\frac{1}{2}, \frac{1}{2}, \frac{1}{2}, \frac{1}{2})^\T$ 本身已是单位向量，乘以 $\sqrt{2}$ 后各分量应为 $\frac{1}{\sqrt{2}}$。
+\end{supnote}
+
+这些是离散正弦变换（DST）矩阵和离散余弦变换（DCT）矩阵。DCT 矩阵一直是 JPEG 图像压缩的支柱。实际上，JPEG 将 $\mat{U}$ 增加到 $8 \times 8$，这减少了图像的“块状”。对 $8 \times 8$ 的像素块做二维 DCT，再进行压缩和传输。这些矩阵的正交性是 4.4 节的关键。
+
+我们的目标是展示优美的奇异值分解 $\mat{D}(\sin kt) = k(\cos kt)$ 的离散形式。虽然这只是一个例子，但是 Fourier 变换总是出现在常系数线性方程中，且总是很重要的。
+
+在信号处理中，关键词是线性时不变性（Linear Time Invariance, LTI）。
+
+\subsection*{极分解 $\mat{A} = \mat{Q}\mat{S}$}
+
+% @term: 原译正半定矩阵→半正定矩阵
+每个复数 $x + \mathrm{i}y$ 有极坐标形式 $r\mathrm{e}^{\mathrm{i}\theta}$，即数 $r \ge 0$ 乘以单位圆上的数 $\mathrm{e}^{\mathrm{i}\theta}$，有 $x + \mathrm{i}y = r\cos\theta + \mathrm{i}r\sin\theta = r\mathrm{e}^{\mathrm{i}\theta}$。将这些数视为 $1 \times 1$ 矩阵，则 $\mathrm{e}^{\mathrm{i}\theta}$ 是正交矩阵 $\mat{Q}$，并且 $r \ge 0$ 是一个半正定矩阵（称为 $\mat{S}$）。极分解将这种方法扩展到 $n \times n$ 矩阵：$\mat{A} = \mat{Q}\mat{S}$，即正交矩阵乘以半正定矩阵。
+
+每个实方阵都可以分解为 $\mat{A} = \mat{Q}\mat{S}$，其中 $\mat{Q}$ 为正交矩阵，$\mat{S}$ 为对称半正定矩阵。若 $\mat{A}$ 是可逆的，则 $\mat{S}$ 是正定矩阵。
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 极分解}\qquad
+  \mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T = (\mat{U}\mat{V}^\T)(\mat{V}\mat{\Sigma}\mat{V}^\T) = (\mat{Q})(\mat{S})
+  \tag{28}
+\end{equation}
+\end{keybox}
+
+第一个因子 $\mat{U}\mat{V}^\T$ 是 $\mat{Q}$，两个正交矩阵的积是正交矩阵。第二个因子 $\mat{V}\mat{\Sigma}\mat{V}^\T$ 是 $\mat{S}$，它是半正定的，因为其特征值在 $\mat{\Sigma}$ 中。
+
+若 $\mat{A}$ 是可逆的，则 $\mat{\Sigma}$ 与 $\mat{S}$ 也是可逆的。因为 $\mat{S}^2 = \mat{V}\mat{\Sigma}^2\mat{V}^\T = \mat{A}^\T \mat{A}$，所以 $\mat{S}$ 是 $\mat{A}^\T \mat{A}$ 的对称正定平方根。因此，$\mat{S}$ 的特征值是 $\mat{A}$ 的奇异值。$\mat{S}$ 的特征向量是 $\mat{A}$ 的奇异向量 $\vect{v}$。
+
+还有一个顺序相反的极分解 $\mat{A} = \mat{K}\mat{Q}$。$\mat{Q}$ 不变，但 $\mat{K} = \mat{U}\mat{\Sigma}\mat{U}^\T$，那么 $\mat{K}$ 是 $\mat{A}\mat{A}^\T$ 的对称正定平方根。
+
+\begin{supderiv}[补充推导：极分解的正交性、平方根性质与多元正态分布唯一性]
+在方阵 $\mat{A}$ 的 SVD $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$ 中插入 $\mat{V}^\T\mat{V} = \mat{I}$，得 $\mat{A} = (\mat{U}\mat{V}^\T)(\mat{V}\mat{\Sigma}\mat{V}^\T) = \mat{Q}\mat{S}$。逐项验证两个因子的性质：
+\begin{align*}
+  \mat{Q}^\T\mat{Q} &= (\mat{U}\mat{V}^\T)^\T(\mat{U}\mat{V}^\T) = \mat{V}(\mat{U}^\T\mat{U})\mat{V}^\T = \mat{V}\mat{V}^\T = \mat{I}, \tag*{\small （$\mat{U}, \mat{V}$ 正交，故 $\mat{Q}$ 正交）}\\
+  \vect{x}^\T\mat{S}\vect{x} &= (\mat{V}^\T\vect{x})^\T\mat{\Sigma}(\mat{V}^\T\vect{x}) = \sum_{i=1}^n \sigma_i y_i^2 \ge 0, \tag*{\small （记 $\vect{y} = \mat{V}^\T\vect{x}$，$\sigma_i \ge 0$ 故 $\mat{S}$ 半正定）}\\
+  \mat{S}^2 &= (\mat{V}\mat{\Sigma}\mat{V}^\T)(\mat{V}\mat{\Sigma}\mat{V}^\T) = \mat{V}\mat{\Sigma}^2\mat{V}^\T = \mat{A}^\T\mat{A}. \tag*{\small （$\mat{V}^\T\mat{V} = \mat{I}$ 且式 (7)，$\mat{S} = (\mat{A}^\T\mat{A})^{1/2}$）}
+\end{align*}
+同理，反向极分解 $\mat{A} = (\mat{U}\mat{\Sigma}\mat{U}^\T)(\mat{U}\mat{V}^\T) = \mat{K}\mat{Q}$ 中 $\mat{K} = (\mat{A}\mat{A}^\T)^{1/2}$。在统计中，前文配套译读 Ding 附录 B.3 以生成式 $\vect{Y} = \vect{\mu} + \mat{A}\vect{Z}$（$\vect{Z} \sim \mathrm{N}(\mathbf{0}, \mat{I}_n)$，$\mat{A}\mat{A}^\T = \mat{\Sigma}_Y$）定义多元正态分布；由反向极分解写 $\mat{A} = \mat{\Sigma}_Y^{1/2}\mat{Q}$（即 Ding 式 (A.8)），因正交变换保持标准正态分布不变（$\mat{Q}\vect{Z} \sim \mathrm{N}(\mathbf{0}, \mat{I}_n)$），故无论如何选取平方根因子 $\mat{A}$，$\vect{Y}$ 的分布均唯一。
+\end{supderiv}
+
+\textbf{例}\quad 求 $\mat{A} = \begin{bmatrix} 3 & 0 \\ 4 & 5 \end{bmatrix}$ 的极分解中的 $\mat{Q}$ 与 $\mat{S}$（旋转及伸缩）。
+
+\textbf{解}\quad 在式 (12) 中已经求得矩阵 $\mat{U}$、$\mat{\Sigma}$ 和 $\mat{V}$，故
+\begin{align*}
+  \mat{Q} &= \mat{U}\mat{V}^\T
+  = \frac{1}{\sqrt{20}}
+  \begin{bmatrix}
+    1 & -3 \\
+    3 & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & 1 \\
+    -1 & 1
+  \end{bmatrix}
+  = \frac{1}{\sqrt{20}}
+  \begin{bmatrix}
+    4 & -2 \\
+    2 & 4
+  \end{bmatrix}
+  = \frac{1}{\sqrt{5}}
+  \begin{bmatrix}
+    2 & -1 \\
+    1 & 2
+  \end{bmatrix} \\
+  \mat{S} &= \mat{V}\mat{\Sigma}\mat{V}^\T
+  = \frac{\sqrt{5}}{2}
+  \begin{bmatrix}
+    1 & -1 \\
+    1 & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    3 & \\
+    & 1
+  \end{bmatrix}
+  \begin{bmatrix}
+    1 & 1 \\
+    -1 & 1
+  \end{bmatrix}
+  = \sqrt{5}
+  \begin{bmatrix}
+    2 & 1 \\
+    1 & 2
+  \end{bmatrix}
+\end{align*}
+
+因此 $\mat{A} = \mat{Q}\mat{S}$。在力学中，极分解将旋转（$\mat{Q}$）与伸缩分开。$\mat{S}$ 的特征值给出了图 1.11 中的伸缩因子。$\mat{S}$ 的特征向量给出了伸缩的方向（椭圆的主轴）。4.9 节中关于正交 Procrustes 问题阐明了 $\mat{Q}$ 是最接近 $\mat{A}$ 的正交矩阵。
+
+\begin{supfig}{极分解将线性变换拆为对称伸缩与刚体旋转（例 1 矩阵）}
+\supgraphic[0.92]{S06-3.pdf}
+对照图 1.11 的 SVD 三步分解，将例 1 矩阵写作极分解 $\mat{A} = \mat{Q}\mat{S}$。左图展示第一步对称正定伸缩 $\mat{S} = \sqrt{5}\begin{bmatrix}2 & 1 \\ 1 & 2\end{bmatrix}$：单位圆沿 $\mat{S}$ 的正交特征方向 $\vect{v}_1, \vect{v}_2$ 无旋转地拉伸为半轴长 $\sigma_1 = 3\sqrt{5}$ 与 $\sigma_2 = \sqrt{5}$ 的椭圆。右图展示第二步正交变换 $\mat{Q} = \frac{1}{\sqrt{5}}\begin{bmatrix}2 & -1 \\ 1 & 2\end{bmatrix}$（$\det(\mat{Q}) = 1$）：保持椭圆形状不变，仅整体逆时针刚体旋转 $\arctan(1/2) \approx 26.6^\circ$，将主轴转至 $\sigma_1\vect{u}_1$ 与 $\sigma_2\vect{u}_2$。
+\end{supfig}
+
+与 SVD 紧密相连的是含三角矩阵 $\mat{T}$ 的分解 $\mat{A} = \mat{U}\mat{T}\mat{V}^\T$，它计算更快（由 G. W. Stewart 开发）。Martinsson 提出了利用块进行低秩近似的随机算法（arXiv: 1703.00998）。
+
+\begin{problemset}{习题 1.8}[其余习题见中译本第 61--63 页]
+  % @fix: 原译“求 $\|\mat{A} - \sigma_1 \vect{u}_1 \vect{v}_1^\T\|$ 的范数”→“求范数 $\|\mat{A} - \sigma_1 \vect{u}_1 \vect{v}_1^\T\|$”（英文原文：“What is the norm $\|A - \sigma_1 u_1 v_1^\T\|$”；符号 $\|\cdot\|$ 本身即表示范数，原译语序重复）
+  \prob{7}\recmark{} 当 $\mat{A}$ 的最大的秩 1 部分被移除后，求范数 $\|\mat{A} - \sigma_1 \vect{u}_1 \vect{v}_1^\T\|$，这个处理后的矩阵的所有奇异值，以及其秩。
+
+  % @fix: [非官方勘误/符号笔误] 原印“$L = \vect{x}^\T \mat{S}\vect{x} + \lambda(\vect{x}^\T \vect{x} - 1)$”→“$L = \vect{x}^\T \mat{S}\vect{x} - \lambda(\vect{x}^\T \vect{x} - 1)$”（英文原书 p.69 及中译本 p.62 均印作加号，求梯度得 $2\mat{S}\vect{x} = -2\lambda\vect{x}$ 而非后句的 $2\mat{S}\vect{x} = 2\lambda\vect{x}$；官方勘误 #09 已由中译本落实）
+  \prob{9}\recmark{} 在 $\vect{x}^\T \vect{x} = 1$ 约束条件下，对 $\vect{x}^\T \mat{S}\vect{x}$ 最大化。Lagrange 方法采用 $L = \vect{x}^\T \mat{S}\vect{x} - \lambda(\vect{x}^\T \vect{x} - 1)$。\yizhu{原书（落实官方勘误删去 $1/2$ 后）及中译本此处仍印作加号 $L = \vect{x}^\T \mat{S}\vect{x} + \lambda(\vect{x}^\T \vect{x} - 1)$，求梯度得 $2\mat{S}\vect{x} + 2\lambda\vect{x} = 0$ 而非 $2\mat{S}\vect{x} = 2\lambda\vect{x}$，已改作减号。}证明 $\nabla L = (\partial L / \partial x_1, \dots, \partial L / \partial x_n) = 0$ 恰好是 $2\mat{S}\vect{x} = 2\lambda\vect{x}$，又得到了 $\max R(\vect{x}) = \lambda_1$。
+
+  % @term: 原译约化 SVD→精简 SVD
+  % @fix: [非官方勘误/符号笔误] 原印“当 $m > r$ 时”→“当 $n > r$ 时”（英文原书 p.70 及中译本 p.63 均印作 $m > r$；$\mat{V}_r$ 为 $n \times r$ 矩阵，$\mat{V}_r \mat{V}_r^\T$ 为秩 $r$ 的 $n \times n$ 矩阵，故当 $n > r$ 时 $\mat{V}_r \mat{V}_r^\T \neq \mat{I}$）
+  \prob{22}\recmark{} 式 (5) 是 $\mat{A}\mat{V}_r = \mat{U}_r \mat{\Sigma}_r$。乘以 $\mat{V}_r^\T$ 得到 $\mat{A} = \mat{U}_r \mat{\Sigma}_r \mat{V}_r^\T$（精简 SVD）。
+  \par 对这一步不能应用 $\mat{V}_r \mat{V}_r^\T = \mat{I}$（当 $n > r$ 时\yizhu{原书及中译本此处印作 $m > r$；由于 $\mat{V}_r$ 为 $n \times r$ 矩阵，$\mat{V}_r \mat{V}_r^\T$ 为 $n \times n$ 矩阵，故当 $n > r$ 时 $\mat{V}_r \mat{V}_r^\T \neq \mat{I}$，已改。}，这是错的）。代之以证明这个矩阵 $\mat{A} = \mat{U}_r \mat{\Sigma}_r \mat{V}_r^\T$ 满足式 (1)。
+
+  % @term: 原译单位正交向量→标准正交向量
+  \prob{23}\recmark{} 证明一个秩为 $r$ 的 $m \times n$ 矩阵在它的 SVD 中有 $r(m + n - r)$ 个自由参数：$\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T = (m \times r)(r \times r)(r \times n)$。为什么 $r$ 个标准正交向量 $\vect{u}_1, \vect{u}_2, \dots, \vect{u}_r$ 有 $(m - 1) + (m - 2) + \cdots + (m - r)$ 个参数？
+  \par 另一种方法采用来自 1.1 节的 $\mat{A} = \mat{C}\mat{R} = (m \times r)(r \times n)$。矩阵 $\mat{R}$ 包含一个 $r \times r$ 的单位矩阵，因而从 $rm + rn$ 移除了 $r^2$ 个参数。这个计数在本书的附录中重复出现。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在临床多指标队列的多重线性回归模型 $\vect{y} = \mat{X}\vect{\beta} + \vect{\varepsilon}$ 中，设中心化标准化后的设计矩阵 $\mat{X} \in \mathbf{R}^{n \times p}$（$n > p$，列满秩）的精简 SVD 为 $\mat{X} = \mat{U}_p\mat{\Sigma}_p\mat{V}_p^\T$，奇异值按 $\sigma_1 \ge \sigma_2 \ge \cdots \ge \sigma_p > 0$ 排列，误差满足 $\E(\vect{\varepsilon}) = \mathbf{0}$ 且 $\mathrm{Cov}(\vect{\varepsilon}) = \sigma^2 \mat{I}_n$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 利用精简 SVD 分别写出普通最小二乘估计量 $\hat{\vect{\beta}}_{\mathrm{OLS}} = (\mat{X}^\T\mat{X})^{-1}\mat{X}^\T\vect{y}$ 与拟合值向量 $\hat{\vect{y}} = \mat{X}\hat{\vect{\beta}}_{\mathrm{OLS}}$ 的 SVD 形式；验证帽子矩阵 $\mat{H} = \mat{U}_p\mat{U}_p^\T$ 为向列空间 $\colsp(\mat{X})$ 的正交投影矩阵，并推导 $\mathrm{Cov}(\hat{\vect{\beta}}_{\mathrm{OLS}})$ 的特征值及总估计方差 $\E\|\hat{\vect{\beta}}_{\mathrm{OLS}} - \vect{\beta}\|^2 = \sigma^2 \sum_{j=1}^p \sigma_j^{-2}$。
+  \item 当总胆固醇与 LDL-C 等高度相关的化验指标同时进入模型时，$\sigma_p$ 趋近于零。结合第（1）问结果与本节 Rayleigh 商极值 $\min_{\|\vect{v}\| = 1} \|\mat{X}\vect{v}\| = \sigma_p$，解释为何总估计方差会急剧放大，并说明末右奇异向量 $\vect{v}_p$ 如何刻画引发多重共线性的线性关系；进而写出岭回归估计量 $\hat{\vect{\beta}}_{\mathrm{ridge}} = (\mat{X}^\T\mat{X} + \lambda\mat{I}_p)^{-1}\mat{X}^\T\vect{y}$（$\lambda > 0$）及其拟合值 $\hat{\vect{y}}_{\mathrm{ridge}}$ 的 SVD 表达式，比较各奇异方向上的收缩因子 $\sigma_j^2 / (\sigma_j^2 + \lambda)$ 对大奇异值方向与小奇异值方向的影响差异。
+  \item 设某批化验指标的总体协方差矩阵 $\mat{\Sigma}_Y \in \mathbf{R}^{p \times p}$ 对称正定，欲通过 $\vect{W} = \vect{\mu} + \mat{A}\vect{Z}$（$\vect{Z} \sim \mathrm{N}(\mathbf{0}, \mat{I}_p)$）生成模拟化验数据，其中 $\mat{A} \in \mathbf{R}^{p \times p}$ 为任意满足 $\mat{A}\mat{A}^\T = \mat{\Sigma}_Y$ 的矩阵因子（如 Cholesky 下三角因子或对称平方根 $\mat{\Sigma}_Y^{1/2}$）。利用本节顺序相反的极分解 $\mat{A} = \mat{K}\mat{Q}$，证明任意此类因子均可写为 $\mat{A} = \mat{\Sigma}_Y^{1/2}\mat{Q}$（$\mat{Q}$ 为正交矩阵），并说明由此生成的随机向量 $\vect{W}$ 为何具有同一多元正态分布。
+\end{enumerate}
+\end{selftest}

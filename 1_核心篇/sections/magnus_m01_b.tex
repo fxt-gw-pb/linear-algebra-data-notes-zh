@@ -1,0 +1,669 @@
+\compsub{Magnus 第 6 节}{例 1：最小二乘}
+
+设给定列线性无关的 $n \times k$ 矩阵 $A$（从而 $r(A) = k$）以及 $n \times 1$ 向量 $b$。我们希望求一个 $k \times 1$ 向量 $x$，使 $Ax$“尽可能接近”$b$，即最小化“误差”向量 $e = b - Ax$。衡量该“误差”的一个简便标量指标是 $e^{\T}e$，于是我们的目标是最小化
+\begin{equation}
+  f(x) = \frac{e^{\T}e}{2} = \frac{(b - Ax)^{\T}(b - Ax)}{2}, \tag{Magnus 26}
+\end{equation}
+这里写作 $e^{\T}e/2$ 而非 $e^{\T}e$。这并无实质区别，因为任何使 $e^{\T}e$ 最小的 $x$ 同样使 $e^{\T}e/2$ 最小；这是一种常用技巧，因为所最小化的是二次函数，求导后会出现因子 $2$，而 $1/2$ 恰好将其抵消。
+
+对式 (26) 中的 $f(x)$ 求微分，得
+\[
+  \mathrm{d}f(x) = e^{\T}\,\mathrm{d}e = e^{\T}\,\mathrm{d}(b - Ax) = -e^{\T}A\,\mathrm{d}x.
+\]
+因此，最优解在 $A^{\T}e = 0$ 即 $A^{\T}Ax = A^{\T}b$ 时取得，由此解得
+\begin{equation}
+  \hat{x} = (A^{\T}A)^{-1}A^{\T}b, \tag{Magnus 27}
+\end{equation}
+即最小二乘解。
+
+若对 $x$ 存在约束条件，例如 $Rx = r$，则需求解
+\begin{equation}
+  \begin{aligned}
+    \text{最小化} &\quad f(x) \\
+    \text{满足约束} &\quad Rx = r.
+  \end{aligned}
+  \tag{Magnus 28}
+\end{equation}
+假定 $R$ 的 $m$ 个行向量线性无关，并定义 Lagrange 函数
+\[
+  \mathcal{L}(x) = (b - Ax)^{\T}(b - Ax)/2 - l^{\T}(Rx - r),
+\]
+其中 $l$ 为 Lagrange 乘子向量。
+
+\paragraph{习题 17}
+证明：矩阵 $V = R(A^{\T}A)^{-1}R^{\T}$ 非奇异，当且仅当 $R$ 的 $m$ 个行向量线性无关。
+
+\paragraph{解}
+令 $B = R(A^{\T}A)^{-1/2}$，则有 $r(B) = r(R)$。由于 $V = BB^{\T}$，可得 $r(V) = r(B)$，从而 $r(V) = r(R)$。因为 $V$ 是 $m \times m$ 矩阵，它非奇异当且仅当 $r(V) = m$，即当且仅当 $r(R) = m$。
+
+现在写出 $\mathcal{L}(x)$ 的微分：
+\begin{align*}
+  \mathrm{d}\mathcal{L}(x)
+  &= \mathrm{d}(b - Ax)^{\T}(b - Ax)/2 - l^{\T}\,\mathrm{d}(Rx - r) \\
+  &= (b - Ax)^{\T}\,\mathrm{d}(b - Ax) - l^{\T}R\,\mathrm{d}x \\
+  &= -(b - Ax)^{\T}A\,\mathrm{d}x - l^{\T}R\,\mathrm{d}x.
+\end{align*}
+令该微分等于零，并将解记为 $\tilde{x}$ 与 $\tilde{l}$，得到一阶条件
+\[
+  (b - A\tilde{x})^{\T}A + \tilde{l}^{\T}R = 0, \qquad R\tilde{x} = r,
+\]
+也可等价改写为
+\[
+  A^{\T}A\tilde{x} - A^{\T}b = R^{\T}\tilde{l}, \qquad R\tilde{x} = r.
+\]
+我们尚不知 $\tilde{x}$，但已知 $R\tilde{x}$，因此两边左乘 $R(A^{\T}A)^{-1}$。如式 (27) 那样记 $\hat{x} = (A^{\T}A)^{-1}A^{\T}b$，于是得到
+\[
+  r - R\hat{x} = R(A^{\T}A)^{-1}R^{\T}\tilde{l}.
+\]
+由于已假定 $R$ 行满秩，可以先解出 $l$：
+\[
+  \tilde{l} = \bigl(R(A^{\T}A)^{-1}R^{\T}\bigr)^{-1}(r - R\hat{x}),
+\]
+进而解出 $x$：
+\begin{equation}
+  \tilde{x} = \hat{x} + (A^{\T}A)^{-1}R^{\T}\tilde{l} = \hat{x} + (A^{\T}A)^{-1}R^{\T}\bigl(R(A^{\T}A)^{-1}R^{\T}\bigr)^{-1}(r - R\hat{x}). \tag{Magnus 29}
+\end{equation}
+因为约束为线性约束且函数 $f(x)$ 为线性-二次函数，解 $\tilde{x}$ 确实在约束 $Rx = r$ 下使 $f(x) = e^{\T}e/2$ 达到最小。
+
+\begin{supderiv}[补充推导：最小二乘与约束最小二乘的代数步骤（式 27、29 与习题 17）]
+对无约束式 (26)--(27)，由乘积微分法则与标量转置不变性（$(\mathrm{d}e)^{\T}e = e^{\T}\mathrm{d}e$）得
+\begin{align*}
+  \mathrm{d}\!\left(\frac{e^{\T}e}{2}\right)
+  &= \frac{1}{2}\bigl((\mathrm{d}e)^{\T}e + e^{\T}\,\mathrm{d}e\bigr)
+   = e^{\T}\,\mathrm{d}e = -e^{\T}A\,\mathrm{d}x,
+    \tag*{\small （$\mathrm{d}e = -A\,\mathrm{d}x$）}\\
+  -e^{\T}A = 0 &\iff A^{\T}e = 0 \iff A^{\T}Ax = A^{\T}b.
+    \tag*{\small （两端转置并代入 $e = b - Ax$）}
+\end{align*}
+对习题 17，因 $A$ 列满秩，$A^{\T}A$ 对称正定，故其对称正定平方根逆 $(A^{\T}A)^{-1/2}$ 存在且可逆。右乘可逆矩阵不改变秩，得 $r(B) = r(R)$；又对任意 $z \in \mathbb{R}^{m}$ 有 $BB^{\T}z = 0 \iff z^{\T}BB^{\T}z = \|B^{\T}z\|^2 = 0 \iff B^{\T}z = 0$，故 $BB^{\T}$ 与 $B^{\T}$ 同零空间，由秩-零度定理得 $r(V) = r(BB^{\T}) = r(B^{\T}) = r(B) = r(R)$。
+
+对有约束式 (29)，对一阶条件 $(b - A\tilde{x})^{\T}A + \tilde{l}^{\T}R = 0$ 两端转置并移项，再左乘 $R(A^{\T}A)^{-1}$ 消去 $\tilde{x}$：
+\begin{align*}
+  A^{\T}(b - A\tilde{x}) + R^{\T}\tilde{l} &= 0 \implies A^{\T}A\tilde{x} - A^{\T}b = R^{\T}\tilde{l},
+    \tag*{\small （转置并移项）}\\
+  R\tilde{x} - R(A^{\T}A)^{-1}A^{\T}b &= R(A^{\T}A)^{-1}R^{\T}\tilde{l},
+    \tag*{\small （左乘 $R(A^{\T}A)^{-1}$）}\\
+  r - R\hat{x} &= R(A^{\T}A)^{-1}R^{\T}\tilde{l}.
+    \tag*{\small （代入 $R\tilde{x} = r$ 与式 (27)）}
+\end{align*}
+解出 $\tilde{l}$ 代回 $\tilde{x} = \hat{x} + (A^{\T}A)^{-1}R^{\T}\tilde{l}$ 即得式 (29)。在统计回归中，$R\beta = r$ 即一般线性假设（如检验子模型 $\beta_2 = 0$），式 (29) 给出约束 OLS 估计量。
+\end{supderiv}
+
+\begin{supfig}{线性约束最小二乘（式 29）的相切几何与协变量相关性影响}
+\supgraphic[0.92]{M01-2.pdf}
+以模拟化验数据（$n = 200$）的收缩压回归为例，绘制目标函数 $f(\beta) = \frac{1}{2}\|y - X\beta\|^2$ 的椭圆等高线与线性约束 $\beta_2 = 0$（即 $R = (0, 1),\, r = 0$）。图 (a) 中年龄与 BMI 弱相关（$r = 0.11$），等高线近圆，约束解 $\tilde{\beta}$ 与欧氏垂足相距很近；图 (b) 中总胆固醇与 LDL-C 强相关（$r = 0.84$），$A^{\T}A$ 拉伸出狭长椭圆，式 (29) 中的度规因子 $(A^{\T}A)^{-1}$ 使相切点 $\tilde{\beta}$ 沿约束线大幅偏离欧氏垂足。
+\end{supfig}
+
+\compsub{Magnus 第 7 节}{矩阵微积分}
+
+前面已经从标量微积分过渡到向量微积分，现在进一步从向量微积分过渡到矩阵微积分。第 4 节中向量微分的运算法则同样适用于矩阵微分。设 $A$ 为常矩阵，$\alpha$ 为标量，则对任意矩阵 $X$，有
+\[
+  \mathrm{d}A = 0, \qquad \mathrm{d}(\alpha X) = \alpha\,\mathrm{d}X, \qquad \mathrm{d}(X^{\T}) = (\mathrm{d}X)^{\T},
+\]
+且对方阵 $X$，有
+\[
+  \mathrm{d}\tr X = \tr\mathrm{d}X.
+\]
+若 $X$ 与 $Y$ 同阶，则
+\[
+  \mathrm{d}(X + Y) = \mathrm{d}X + \mathrm{d}Y,
+\]
+若矩阵乘积 $XY$ 有定义，则
+\[
+  \mathrm{d}(XY) = (\mathrm{d}X)Y + X\,\mathrm{d}Y.
+\]
+
+行列式与逆矩阵的微分则不那么平凡。对非奇异矩阵 $X$，有
+\begin{equation}
+  \mathrm{d}|X| = |X|\tr X^{-1}\,\mathrm{d}X, \tag{Magnus 30}
+\end{equation}
+特别地，当 $|X| > 0$ 时，有
+\begin{equation}
+  \mathrm{d}\log |X| = \frac{\mathrm{d}|X|}{|X|} = \tr X^{-1}\,\mathrm{d}X. \tag{Magnus 31}
+\end{equation}
+式 (30) 的证明略有技巧性，可参见 \emph{Matrix Differential Calculus} 第 8.3 节，该节给出了两种证明。对非奇异矩阵 $X$，逆矩阵的微分为
+\begin{equation}
+  \mathrm{d}X^{-1} = -X^{-1}(\mathrm{d}X)X^{-1}. \tag{Magnus 32}
+\end{equation}
+这一结论易于证明：考虑恒等式 $X^{-1}X = I$，两边取微分得
+\[
+  (\mathrm{d}X^{-1})X + X^{-1}\,\mathrm{d}X = 0,
+\]
+再在两边右乘 $X^{-1}$ 即可得证。
+
+\begin{supnote}[补充理解：三大核心矩阵微分公式与一元微积分的类比]
+第 7 节的三条非平凡法则均是一元微积分法则在非交换矩阵代数中的直接推广：
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \textbf{乘积法则}：一元 $\mathrm{d}(xy) = y\,\mathrm{d}x + x\,\mathrm{d}y$ 变为 $\mathrm{d}(XY) = (\mathrm{d}X)Y + X\,\mathrm{d}Y$，须严格保持左右次序。
+  \item \textbf{逆矩阵微分}：一元 $\mathrm{d}(x^{-1}) = -x^{-2}\,\mathrm{d}x$ 变为式 (32) $\mathrm{d}X^{-1} = -X^{-1}(\mathrm{d}X)X^{-1}$，$\mathrm{d}X$ 夹在两个 $X^{-1}$ 之间。
+  \item \textbf{对数行列式微分}：一元 $\mathrm{d}\log x = x^{-1}\,\mathrm{d}x$ 变为式 (31) $\mathrm{d}\log |X| = \tr(X^{-1}\,\mathrm{d}X)$。当 $X = \operatorname{diag}(\lambda_1, \dots, \lambda_n)$（$\lambda_i > 0$）时，$\log |X| = \sum_{i} \log \lambda_i$，取微分即得 $\sum_{i} \lambda_i^{-1}\,\mathrm{d}\lambda_i = \tr(X^{-1}\,\mathrm{d}X)$。
+\end{itemize}
+多元正态对数似然同时包含 $-\frac{n}{2}\log |\Omega|$ 与二次型中的 $\Omega^{-1}$，因此式 (31) 与式 (32) 是第 13--14 节及线性混合效应模型 ML / REML 推导的核心工具。
+\end{supnote}
+
+只要（且仅当）采用正确的矩阵导数定义，向量微积分中的所有结论都可推广到矩阵微积分。特别地，向量函数的第一识别定理（命题 11）此时变为
+\begin{equation}
+  \mathrm{d}\operatorname{vec} F(X) = A(X)\,\mathrm{d}\operatorname{vec} X \iff DF(X) = A(X). \tag{Magnus 33}
+\end{equation}
+% @fix: 原文 p.13 矩阵链式法则两式漏印 \operatorname{vec}，原印 $\mathrm{d}Z = A(Y)B(X)\,\mathrm{d}X$、$\mathrm{d}Z = A(Y)\,\mathrm{d}Y$、$\mathrm{d}Y = B(X)\,\mathrm{d}X$→$\mathrm{d}\operatorname{vec} Z = A(Y)B(X)\,\mathrm{d}\operatorname{vec} X$、$\mathrm{d}\operatorname{vec} Z = A(Y)\,\mathrm{d}\operatorname{vec} Y$、$\mathrm{d}\operatorname{vec} Y = B(X)\,\mathrm{d}\operatorname{vec} X$（据紧邻上式 (33) 与第 3 节式 (9) 补正）
+链式法则同样成立。更确切地说，若 $Z = F(Y)$ 且 $Y = G(X)$，从而 $Z = F(G(X))$，则\yizhu{原书此处两式均漏印 $\operatorname{vec}$，印作 $\mathrm{d}Z = A(Y)B(X)\,\mathrm{d}X$ 与 $\mathrm{d}Z = A(Y)\,\mathrm{d}Y$、$\mathrm{d}Y = B(X)\,\mathrm{d}X$，按上式 (33) 及上下文改。}
+\[
+  \mathrm{d}\operatorname{vec} Z = A(Y)B(X)\,\mathrm{d}\operatorname{vec} X,
+\]
+其中 $A(Y)$ 与 $B(X)$ 由
+\[
+  \mathrm{d}\operatorname{vec} Z = A(Y)\,\mathrm{d}\operatorname{vec} Y, \qquad \mathrm{d}\operatorname{vec} Y = B(X)\,\mathrm{d}\operatorname{vec} X
+\]
+定义，与命题 12 相同。
+
+第 5 节对向量函数讨论的约束优化，可以简便而优雅地推广到矩阵约束的情形。若约束为矩阵 $G$（而非向量 $g$），变量为矩阵 $X$（而非向量 $x$），则定义一个与 $G = (g_{ij})$ 同维的乘子矩阵 $L = (\lambda_{ij})$。此时的 Lagrange 函数为
+\begin{equation}
+  \mathcal{L}(X) = f(X) - \tr L^{\T}G(X), \tag{Magnus 34}
+\end{equation}
+这里用到了命题 1 证明中的事实：
+\[
+  \tr L^{\T}G = \sum_{i} \sum_{j} \lambda_{ij} g_{ij}.
+\]
+若约束矩阵 $G$ 为对称矩阵，则 Lagrange 乘子矩阵也可取为对称矩阵。
+
+% @fix: 原文 p.13 习题 18 目标函数原印 $f(x)$→$f(X)$（据约束 $G(X) = 0$ 与下文 $\mathcal{L}(X) = f(X) - \tr LG(X)$ 改）
+\paragraph{习题 18}
+考虑优化问题\yizhu{原书此处目标函数印作 $f(x)$，按约束 $G(X) = 0$ 及下文 $\mathcal{L}(X) = f(X) - \tr LG(X)$ 改。}
+\[
+  \begin{aligned}
+    \text{最小化} &\quad f(X) \\
+    \text{满足约束} &\quad G(X) = 0.
+  \end{aligned}
+\]
+若对所有 $X$ 均有 $G(X)$ 对称，则 Lagrange 函数为
+\[
+  \mathcal{L}(X) = f(X) - \tr LG(X),
+\]
+其中可假定 $L$ 为对称矩阵。
+
+\paragraph{解}
+由于 $G$ 对称，有
+\[
+  \tr L^{\T}G = \tr L^{\T}G^{\T} = \tr(GL)^{\T} = \tr GL = \tr LG,
+\]
+于是 $\tr L^{\T}G = \tr L_{*}G$，其中 $L_{*} = (L + L^{\T})/2$ 为对称矩阵。
+
+由 Lagrange 函数 (34) 可得微分
+\begin{equation}
+  \mathrm{d}\mathcal{L}(X) = \mathrm{d}f(X) - \tr L^{\T}\,\mathrm{d}G(X), \tag{Magnus 35}
+\end{equation}
+令该微分等于 $0$，即得一阶条件
+\begin{equation}
+  \frac{\partial f(X)}{\partial(\operatorname{vec} X)^{\T}} = (\operatorname{vec} L)^{\T}\frac{\partial\operatorname{vec} G(X)}{\partial(\operatorname{vec} X)^{\T}}, \qquad G(X) = 0, \tag{Magnus 36}
+\end{equation}
+其中利用了命题 5 以及如下恒等式：
+\[
+  \tr L^{\T}\,\mathrm{d}G(X) = (\operatorname{vec} L)^{\T}\,\mathrm{d}\operatorname{vec} G(X) = (\operatorname{vec} L)^{\T}\frac{\partial\operatorname{vec} G(X)}{(\partial\operatorname{vec} X)^{\T}}\,\mathrm{d}\operatorname{vec} X.
+\]
+
+\compsub{Magnus 第 8 节}{四道习题：一阶导数}
+
+\paragraph{习题 19}
+求标量函数 $f(X) = \tr X^{\T}AX$ 的导数。
+
+\paragraph{解}
+其微分为
+\begin{align*}
+  \mathrm{d}f(X) &= \mathrm{d}(\tr X^{\T}AX) = \tr\mathrm{d}(X^{\T}AX) \\
+  &= \tr(\mathrm{d}X)^{\T}AX + \tr X^{\T}A\,\mathrm{d}X = \tr X^{\T}(A + A^{\T})\,\mathrm{d}X \\
+  &= \tr C^{\T}\,\mathrm{d}X = (\operatorname{vec} C)^{\T}\,\mathrm{d}\operatorname{vec} X,
+\end{align*}
+其中用到命题 5，并令 $C = (A + A^{\T})X$。因此导数为 $Df(X) = (\operatorname{vec} C)^{\T}$。
+
+\paragraph{习题 20}
+求标量函数 $f(X) = \log |X^{\T}X|$ 的导数，其中 $X$ 列满秩。
+
+\paragraph{解}
+由微分
+\begin{align*}
+  \mathrm{d}f(X) &= \mathrm{d}\log |X^{\T}X| = \tr(X^{\T}X)^{-1}\,\mathrm{d}(X^{\T}X) \\
+  &= \tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}X + \tr(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X = 2\tr(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X \\
+  &= 2\tr C^{\T}\,\mathrm{d}X = 2(\operatorname{vec} C)^{\T}\,\mathrm{d}\operatorname{vec} X,
+\end{align*}
+其中 $C = X(X^{\T}X)^{-1}$，可得 $Df(X) = 2(\operatorname{vec} C)^{\T}$。
+
+\begin{supderiv}[补充推导：迹的转置与循环化简（习题 19--20）]
+对习题 19，利用式 (1)（$\tr M^{\T} = \tr M$）将含 $(\mathrm{d}X)^{\T}$ 的项转为含 $\mathrm{d}X$ 的统一形式：
+\begin{align*}
+  \tr\bigl((\mathrm{d}X)^{\T}AX\bigr)
+  &= \tr\bigl(((\mathrm{d}X)^{\T}AX)^{\T}\bigr) = \tr\bigl(X^{\T}A^{\T}\,\mathrm{d}X\bigr),
+    \tag*{\small （式 (1) 转置不变性）}\\
+  \tr\bigl(C^{\T}\,\mathrm{d}X\bigr)
+  &= (\operatorname{vec} C)^{\T}\operatorname{vec}(\mathrm{d}X)
+   = (\operatorname{vec} C)^{\T}\,\mathrm{d}\operatorname{vec} X.
+    \tag*{\small （命题 5 与 $\operatorname{vec}$ 和 $\mathrm{d}$ 可交换）}
+\end{align*}
+对习题 20，因 $(X^{\T}X)^{-1}$ 对称，联合转置不变性与命题 1 循环不变性化简首项：
+\begin{align*}
+  \tr\bigl((X^{\T}X)^{-1}(\mathrm{d}X)^{\T}X\bigr)
+  &= \tr\bigl(((X^{\T}X)^{-1}(\mathrm{d}X)^{\T}X)^{\T}\bigr)
+    \tag*{\small （式 (1)）}\\
+  &= \tr\bigl(X^{\T}(\mathrm{d}X)(X^{\T}X)^{-1}\bigr)
+    \tag*{\small （$(X^{\T}X)^{-1}$ 对称）}\\
+  &= \tr\bigl((X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X\bigr),
+    \tag*{\small （命题 1 循环置换）}
+\end{align*}
+与第二项合并即得 $2\tr\bigl((X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X\bigr)$。
+\end{supderiv}
+
+\paragraph{习题 21}
+设 $f_{k}(X) = \tr X^{k}$（$k = 1, 2, \ldots$），求其导数。
+
+\paragraph{解}
+有
+\begin{align*}
+  \mathrm{d}f_{k}(X) &= \tr(\mathrm{d}X)X^{k-1} + \tr X(\mathrm{d}X)X^{k-2} + \cdots + \tr X^{k-1}\,\mathrm{d}X \\
+  &= k\tr X^{k-1}\,\mathrm{d}X = k\bigl(\operatorname{vec}(X^{\T})^{k-1}\bigr)^{\T}\,\mathrm{d}\operatorname{vec} X.
+\end{align*}
+由此得 $Df_{k}(X) = k\bigl(\operatorname{vec}(X^{\T})^{k-1}\bigr)^{\T}$。特别地，
+\[
+  Df_{1}(X) = D\tr X = (\operatorname{vec} I)^{\T}, \qquad Df_{2}(X) = D\tr X^{2} = 2(\operatorname{vec} X^{\T})^{\T}.
+\]
+
+\paragraph{习题 22}
+求矩阵方程 $F(X) = AX^{-1}B$ 的导数，其中 $X$ 非奇异。
+
+\paragraph{解}
+由于
+\[
+  \mathrm{d}F(X) = A(\mathrm{d}X^{-1})B = -AX^{-1}(\mathrm{d}X)X^{-1}B,
+\]
+利用命题 6 可得
+\[
+  \mathrm{d}\operatorname{vec} F(X) = -\bigl((X^{-1}B)^{\T} \otimes (AX^{-1})\bigr)\,\mathrm{d}\operatorname{vec} X,
+\]
+再由矩阵的第一识别定理 (33)，导数为
+\[
+  DF(X) = \frac{\partial\operatorname{vec} F(X)}{\partial(\operatorname{vec} X)^{\T}} = -(X^{-1}B)^{\T} \otimes (AX^{-1}).
+\]
+
+\compsub{Magnus 第 9 节}{二阶微分}
+
+二阶微分就是一阶微分的微分，即 $\mathrm{d}^{2}f = \mathrm{d}(\mathrm{d}f)$。高阶微分的定义与此类似，但很少用到。
+
+\paragraph{习题 23}
+设 $f(x) = x^{\T}Ax$。证明：$\mathrm{d}^{2}f(x) = (\mathrm{d}x)^{\T}(A + A^{\T})\,\mathrm{d}x$。
+
+\paragraph{解}
+由习题 11 可知 $\mathrm{d}f(x) = x^{\T}(A + A^{\T})\,\mathrm{d}x$。于是，
+\begin{align*}
+  \mathrm{d}^{2}f(x) &= \mathrm{d}\bigl(x^{\T}(A + A^{\T})\,\mathrm{d}x\bigr) = (\mathrm{d}x)^{\T}(A + A^{\T})\,\mathrm{d}x + x^{\T}(A + A^{\T})\,\mathrm{d}^{2}x \\
+  &= (\mathrm{d}x)^{\T}(A + A^{\T})\,\mathrm{d}x,
+\end{align*}
+因为 $\mathrm{d}^{2}x = 0$。
+
+\paragraph{习题 24}
+为什么 $\mathrm{d}^{2}x = 0$？
+
+\paragraph{解}
+若 $f$ 是 $x$ 的函数，则 $\mathrm{d}x$ 是与恒等函数相联系的微分 $\mathrm{d}x(u) = u$ 的简写，见第 4.1 节。恒等函数的一阶导数为 $1$（若 $f$ 是一元标量函数），二阶导数为 $0$，故 $\mathrm{d}^{2}x = 0$。更简单地说，若 $f$ 是 $x$ 的函数且 $x$ 是“终点”，则 $\mathrm{d}^{2}x = 0$；但如果 $x$ 只是中间变量，实际上 $x = x(t)$，那么 $\mathrm{d}^{2}x$ 不为 $0$（除非 $x$ 是 $t$ 的线性函数）。第 10 节将进一步展开并精确阐述这一关系。
+
+一阶微分导出了一阶导数（有时称为 \emph{Jacobian 矩阵}），二阶微分则导出了二阶导数（称为 \emph{Hessian 矩阵}）。需要强调的是，Hessian 矩阵的概念仅对\emph{标量}函数有用，而不适用于向量函数或矩阵函数。遇到向量函数 $f$ 时，应分别考虑 $f$ 各个分量的 Hessian 矩阵；遇到矩阵函数 $F$ 时，应分别考虑 $F$ 各个元素的 Hessian 矩阵。
+
+因此，设 $f$ 为标量函数，并令
+\begin{equation}
+  \mathrm{d}f(x) = a(x)^{\T}\,\mathrm{d}x, \qquad \mathrm{d}a(x) = (Hf(x))\,\mathrm{d}x, \tag{Magnus 37}
+\end{equation}
+其中
+\[
+  a(x)^{\T} = \frac{\partial f(x)}{\partial x^{\T}}, \qquad Hf(x) = \frac{\partial a(x)}{\partial x^{\T}} = \frac{\partial}{\partial x^{\T}}\left(\frac{\partial f(x)}{\partial x^{\T}}\right)^{\T}.
+\]
+于是，Hessian 矩阵 $Hf(x)$ 的第 $(i, j)$ 元素可通过先计算 $a_{j}(x) = \partial f(x)/\partial x_{j}$、再计算 $(Hf(x))_{ij} = \partial a_{j}(x)/\partial x_{i}$ 得到。Hessian 矩阵包含所有二阶偏导数 $\partial^{2}f(x)/\partial x_{i}\partial x_{j}$，且若 $f$ 二阶可微，则它是\emph{对称的}。
+
+Hessian 矩阵通常写作
+\begin{equation}
+  Hf(x) = \frac{\partial^{2}f(x)}{\partial x\,\partial x^{\T}}, \tag{Magnus 38}
+\end{equation}
+其中右端只是一种记号，其确切含义由下式给出：
+\begin{equation}
+  \frac{\partial^{2}f(x)}{\partial x\,\partial x^{\T}} = \frac{\partial}{\partial x^{\T}}\left(\frac{\partial f(x)}{\partial x^{\T}}\right)^{\T}. \tag{Magnus 39}
+\end{equation}
+由式 (37) 并利用 $Hf(x)$ 的对称性，可得二阶微分为
+\begin{equation}
+  \mathrm{d}^{2}f(x) = (\mathrm{d}a)^{\T}\,\mathrm{d}x = (\mathrm{d}x)^{\T}(Hf(x))\,\mathrm{d}x, \tag{Magnus 40}
+\end{equation}
+这表明 $f$ 的二阶微分是关于 $\mathrm{d}x$ 的二次型。
+
+现在假设已求得 $\mathrm{d}^{2}f(x) = (\mathrm{d}x)^{\T}B(x)\,\mathrm{d}x$。由 Hessian 矩阵的定义，又有 $\mathrm{d}^{2}f(x) = (\mathrm{d}x)^{\T}Hf(x)\,\mathrm{d}x$。因此，对所有 $\mathrm{d}x$ 均有
+\[
+  (\mathrm{d}x)^{\T}\bigl(Hf(x) - B(x)\bigr)\,\mathrm{d}x = 0,
+\]
+其中 $Hf(x)$ 对称，而 $B(x)$ 未必对称。这是否意味着 $Hf(x) = B(x)$？并非如此，正如第 2.2 节所见。不过，它确实意味着
+\[
+  \bigl(Hf(x) - B(x)\bigr)^{\T} + \bigl(Hf(x) - B(x)\bigr) = 0,
+\]
+从而利用 $Hf(x)$ 的对称性可得 $Hf(x) = \bigl(B(x) + B(x)^{\T}\bigr)/2$。这就证明了如下结论。
+
+\paragraph{命题 13（第二识别定理）}
+\[
+  \mathrm{d}^{2}f(x) = (\mathrm{d}x)^{\T}B(x)\,\mathrm{d}x \iff Hf(x) = \frac{B(x) + B(x)^{\T}}{2}.
+\]
+
+第二识别定理表明，二阶微分与二阶导数之间存在一一对应，但前提是将二次型中的矩阵 $B(x)$ 对称化。因此，二阶微分能够识别二阶导数。
+
+\paragraph{习题 25}
+再次考虑二次函数 $f(x) = x^{\T}Ax$。在不把一阶微分写成最终形式的前提下，求其二阶微分。
+
+\paragraph{解}
+我们可以如习题 23 那样从 $\mathrm{d}f(x) = x^{\T}(A + A^{\T})\,\mathrm{d}x$ 出发，得到 $\mathrm{d}^{2}f(x) = (\mathrm{d}x)^{\T}(A + A^{\T})\,\mathrm{d}x$。该二次型中的矩阵已经对称，故直接得出 $Hf(x) = A + A^{\T}$。另一种做法——而且往往更快——是不必先将一阶微分整理为最终形式，直接对 $f$ 求两次微分。由
+\[
+  \mathrm{d}f(x) = (\mathrm{d}x)^{\T}Ax + x^{\T}A\,\mathrm{d}x,
+\]
+可得
+\[
+  \mathrm{d}^{2}f(x) = 2(\mathrm{d}x)^{\T}A\,\mathrm{d}x,
+\]
+由此立即识别出 Hessian 矩阵为 $Hf(x) = A + A^{\T}$。
+
+\begin{supderiv}[补充推导：直接二次微分与对称化（习题 25）]
+因 $x$ 为自变量，$\mathrm{d}^{2}x = 0$，对一阶微分再次取微分时 $\mathrm{d}x$ 视作常向量：
+\begin{align*}
+  \mathrm{d}^{2}f(x)
+  &= \mathrm{d}\bigl((\mathrm{d}x)^{\T}Ax + x^{\T}A\,\mathrm{d}x\bigr)
+   = (\mathrm{d}x)^{\T}A\,\mathrm{d}x + (\mathrm{d}x)^{\T}A\,\mathrm{d}x
+    \tag*{\small （仅对 $x$ 取微分，$\mathrm{d}^{2}x = 0$）}\\
+  &= (\mathrm{d}x)^{\T}(2A)\,\mathrm{d}x,
+    \tag*{\small （合并同类项）}\\
+  Hf(x)
+  &= \frac{2A + (2A)^{\T}}{2} = A + A^{\T}.
+    \tag*{\small （命题 13 对称化）}
+\end{align*}
+\end{supderiv}
+
+即使对于 $f(x) = x^{\T}Ax$ 这样简单的函数，使用微分的优势与简洁也十分清晰。若不用微分，则需要先证明 $\partial a^{\T}x/\partial x^{\T} = a^{\T}$ 与 $\partial x^{\T}Ax/\partial x^{\T} = x^{\T}(A + A^{\T})$，再利用式 (39) 得到
+\[
+  \frac{\partial^{2}x^{\T}Ax}{\partial x\,\partial x^{\T}} = \frac{\partial\bigl(x^{\T}(A + A^{\T})\bigr)^{\T}}{\partial x^{\T}} = \frac{\partial(A + A^{\T})x}{\partial x^{\T}} = A + A^{\T},
+\]
+这在如此简单的情形下尚且繁琐，在更复杂的情形中则难以施行。
+
+\compsub{Magnus 第 10 节}{二阶微分的链式法则}
+
+下面进一步分析习题 24 中首次提出的问题：为何有时 $\mathrm{d}^{2}x = 0$，而有时 $\mathrm{d}^{2}x \neq 0$。若 $f$ 是 $x$ 的函数且 $x$ 是所关注的自变量，则 $\mathrm{d}^{2}x = 0$；但如果 $f$ 是 $x$ 的函数，而 $x$ 又是 $t$ 的函数，则 $\mathrm{d}^{2}x$ 就不再等于零。
+
+更一般地，设 $z = f(y)$ 且 $y = g(x)$，从而 $z = f(g(x))$。于是，
+\[
+  \mathrm{d}z = A(y)\,\mathrm{d}y,
+\]
+且
+\begin{equation}
+  \mathrm{d}^{2}z = (\mathrm{d}A)\,\mathrm{d}y + A(y)\,\mathrm{d}^{2}y. \tag{Magnus 41}
+\end{equation}
+无论 $y$ 是否依赖于其他变量，上式均成立。若将 $z$ 视为 $y$ 的函数，则 $\mathrm{d}^{2}y = 0$；但若 $y$ 依赖于 $x$，则 $\mathrm{d}^{2}y$ 不为零，实际上有
+\[
+  \mathrm{d}y = B(x)\,\mathrm{d}x, \qquad \mathrm{d}^{2}y = (\mathrm{d}B)\,\mathrm{d}x.
+\]
+由此可得如下结论。
+
+\paragraph{命题 14（二阶微分的链式法则）}
+设 $z = f(y)$ 且 $y = g(x)$，从而 $z = f(g(x))$。则
+\[
+  \mathrm{d}^{2}z = (\mathrm{d}A)B(x)\,\mathrm{d}x + A(y)(\mathrm{d}B)\,\mathrm{d}x,
+\]
+其中 $A(y)$ 与 $B(x)$ 由
+\[
+  \mathrm{d}z = A(y)\,\mathrm{d}y, \qquad \mathrm{d}y = B(x)\,\mathrm{d}x
+\]
+定义。
+
+就个人习惯而言，我通常避免直接使用命题 14，而是如式 (41) 那样将 $\mathrm{d}^{2}z$ 用 $\mathrm{d}y$ 与 $\mathrm{d}^{2}y$ 表示出来，再由此继续推导。下面给出两个例子，一个使用命题 14，另一个不使用该命题。
+
+\paragraph{习题 26}
+设
+\[
+  f(y_{1}, y_{2}) = e^{y_{1}}\sin(y_{2}), \qquad y_{1} = x_{1}x_{2}^{2}, \qquad y_{2} = x_{1}^{2}x_{2}.
+\]
+利用命题 14 求其 Hessian 矩阵。
+
+\paragraph{解}
+由命题 14，有
+\[
+  \mathrm{d}^{2}f(x) = (\mathrm{d}a)^{\T}B(x)\,\mathrm{d}x + a(y)^{\T}(\mathrm{d}B)\,\mathrm{d}x,
+\]
+其中
+\[
+  a(y) = e^{y_{1}}\begin{pmatrix} \sin(y_{2}) \\ \cos(y_{2}) \end{pmatrix}, \qquad B(x) = \begin{pmatrix} x_{2}^{2} & 2x_{1}x_{2} \\ 2x_{1}x_{2} & x_{1}^{2} \end{pmatrix}.
+\]
+现在令
+\[
+  C(y) = e^{y_{1}}\begin{pmatrix} \sin(y_{2}) & \cos(y_{2}) \\ \cos(y_{2}) & -\sin(y_{2}) \end{pmatrix}
+\]
+及
+\[
+  D_{1}(x) = 2\begin{pmatrix} 0 & x_{2} \\ x_{2} & x_{1} \end{pmatrix}, \qquad D_{2}(x) = 2\begin{pmatrix} x_{2} & x_{1} \\ x_{1} & 0 \end{pmatrix},
+\]
+则可得
+\[
+  \mathrm{d}a = C(y)\,\mathrm{d}y = C(y)B(x)\,\mathrm{d}x
+\]
+与
+\[
+  \mathrm{d}B = (\mathrm{d}x_{1})D_{1}(x) + (\mathrm{d}x_{2})D_{2}(x).
+\]
+下面将 $\mathrm{d}x_{1}$ 与 $\mathrm{d}x_{2}$ 用 $\mathrm{d}x$ 表示，为此定义 $e_{1} = (1, 0)^{\T}$ 与 $e_{2} = (0, 1)^{\T}$。于是 $\mathrm{d}x_{1} = e_{1}^{\T}\,\mathrm{d}x$，$\mathrm{d}x_{2} = e_{2}^{\T}\,\mathrm{d}x$，从而
+\begin{align*}
+  \mathrm{d}^{2}f(x) &= (\mathrm{d}a)^{\T}B(x)\,\mathrm{d}x + a(y)^{\T}(\mathrm{d}B)\,\mathrm{d}x \\
+  &= (\mathrm{d}x)^{\T}B(x)C(y)B(x)\,\mathrm{d}x + a(y)^{\T}\bigl((\mathrm{d}x_{1})D_{1}(x) + (\mathrm{d}x_{2})D_{2}(x)\bigr)\,\mathrm{d}x \\
+  &= (\mathrm{d}x)^{\T}B(x)C(y)B(x)\,\mathrm{d}x + (\mathrm{d}x)^{\T}e_{1}a(y)^{\T}D_{1}(x)\,\mathrm{d}x + (\mathrm{d}x)^{\T}e_{2}a(y)^{\T}D_{2}(x)\,\mathrm{d}x \\
+  &= (\mathrm{d}x)^{\T}\bigl[B(x)C(y)B(x) + e_{1}a(y)^{\T}D_{1}(x) + e_{2}a(y)^{\T}D_{2}(x)\bigr]\,\mathrm{d}x.
+\end{align*}
+将标量 $e_{1}^{\T}\,\mathrm{d}x$ 与 $e_{2}^{\T}\,\mathrm{d}x$ 放在矩阵乘积中的何处需要多加留意。标量在矩阵乘积中可以置于任意位置，但这里要将这两个标量放到适当位置，使常规矩阵乘法规则仍然适用。
+
+将二阶微分整理成所需形式后，由命题 13 可得 Hessian 矩阵为
+\begin{align*}
+  Hf(x) &= B(x)C(y)B(x) + \frac{1}{2}\bigl(e_{1}a(y)^{\T}D_{1}(x) + D_{1}(x)a(y)e_{1}^{\T}\bigr) \\
+  &\quad + \frac{1}{2}\bigl(e_{2}a(y)^{\T}D_{2}(x) + D_{2}(x)a(y)e_{2}^{\T}\bigr).
+\end{align*}
+
+\begin{supderiv}[补充推导（选读）：二阶微分链式法则的维度核对（习题 26）]
+本例中 $a(y)$ 为 $2 \times 1$ 向量，$B(x)$、$C(y)$、$D_{1}(x)$、$D_{2}(x)$ 均为 $2 \times 2$ 对称矩阵。逐项核对首项与标量移位：
+\begin{align*}
+  (\mathrm{d}a)^{\T}B(x)\,\mathrm{d}x
+  &= \bigl(C(y)B(x)\,\mathrm{d}x\bigr)^{\T}B(x)\,\mathrm{d}x
+   = (\mathrm{d}x)^{\T}B(x)C(y)B(x)\,\mathrm{d}x,
+    \tag*{\small （$B(x), C(y)$ 对称）}\\
+  a(y)^{\T}\bigl((\mathrm{d}x_{k})D_{k}(x)\bigr)\,\mathrm{d}x
+  &= (\mathrm{d}x_{k})\,a(y)^{\T}D_{k}(x)\,\mathrm{d}x
+    \tag*{\small （标量 $\mathrm{d}x_{k}$ 移至最左）}\\
+  &= (\mathrm{d}x)^{\T}\bigl(e_{k}a(y)^{\T}D_{k}(x)\bigr)\,\mathrm{d}x \quad (k = 1, 2),
+    \tag*{\small （$\mathrm{d}x_{k} = (\mathrm{d}x)^{\T}e_{k}$，$2\times 1\cdot 1\times 2\cdot 2\times 2$）}
+\end{align*}
+再按命题 13 对括号内矩阵对称化：$B(x)C(y)B(x)$ 已对称，而 $\bigl(e_{k}a(y)^{\T}D_{k}(x)\bigr)^{\T} = D_{k}(x)a(y)e_{k}^{\T}$，即得最终 $Hf(x)$。
+\end{supderiv}
+
+\paragraph{习题 27}
+现在不使用命题 14，求上述函数的 Hessian 矩阵。
+
+\paragraph{解}
+有
+\[
+  \mathrm{d}f(y) = (\mathrm{d}e^{y_{1}})\sin(y_{2}) + e^{y_{1}}\,\mathrm{d}\sin(y_{2}) = e^{y_{1}}\sin(y_{2})\,\mathrm{d}y_{1} + e^{y_{1}}\cos(y_{2})\,\mathrm{d}y_{2},
+\]
+因此
+\begin{align*}
+  \mathrm{d}^{2}f(y) &= [\mathrm{d}e^{y_{1}}]\sin(y_{2})\,\mathrm{d}y_{1} + e^{y_{1}}[\mathrm{d}\sin(y_{2})]\,\mathrm{d}y_{1} + e^{y_{1}}\sin(y_{2})\,\mathrm{d}^{2}y_{1} \\
+  &\quad + [\mathrm{d}e^{y_{1}}]\cos(y_{2})\,\mathrm{d}y_{2} + e^{y_{1}}[\mathrm{d}\cos(y_{2})]\,\mathrm{d}y_{2} + e^{y_{1}}\cos(y_{2})\,\mathrm{d}^{2}y_{2} \\
+  &= e^{y_{1}}\sin(y_{2})(\mathrm{d}y_{1})^{2} + e^{y_{1}}\cos(y_{2})\,\mathrm{d}y_{1}\,\mathrm{d}y_{2} + e^{y_{1}}\sin(y_{2})\,\mathrm{d}^{2}y_{1} \\
+  &\quad + e^{y_{1}}\cos(y_{2})\,\mathrm{d}y_{1}\,\mathrm{d}y_{2} - e^{y_{1}}\sin(y_{2})(\mathrm{d}y_{2})^{2} + e^{y_{1}}\cos(y_{2})\,\mathrm{d}^{2}y_{2},
+\end{align*}
+这里需要强调，由于 $y_{1}$ 与 $y_{2}$ 依赖于 $x_{1}$ 与 $x_{2}$，$\mathrm{d}^{2}y_{1}$ 和 $\mathrm{d}^{2}y_{2}$ 均不为 $0$。实际上，
+\[
+  \mathrm{d}y_{1} = x_{2}^{2}\,\mathrm{d}x_{1} + 2x_{1}x_{2}\,\mathrm{d}x_{2}, \qquad \mathrm{d}^{2}y_{1} = 4x_{2}\,\mathrm{d}x_{1}\,\mathrm{d}x_{2} + 2x_{1}(\mathrm{d}x_{2})^{2},
+\]
+且
+\[
+  \mathrm{d}y_{2} = 2x_{1}x_{2}\,\mathrm{d}x_{1} + x_{1}^{2}\,\mathrm{d}x_{2}, \qquad \mathrm{d}^{2}y_{2} = 2x_{2}(\mathrm{d}x_{1})^{2} + 4x_{1}\,\mathrm{d}x_{1}\,\mathrm{d}x_{2}.
+\]
+将这些表达式代入 $\mathrm{d}^{2}f(y)$ 即得所求结果。
+
+\compsub{Magnus 第 11 节}{Hessian 矩阵}
+
+从向量微积分过渡到矩阵微积分时，需要对函数和变量规定排序方式。正如第 3 节所阐述的，我们将矩阵函数 $F(X)$ 视为向量函数 $f(x)$，其中 $f = \operatorname{vec} F$ 且 $x = \operatorname{vec} X$。在式 (33) 中已经得到了第一识别定理的推广：
+\[
+  \mathrm{d}\operatorname{vec} F(X) = A(X)\,\mathrm{d}\operatorname{vec} X \iff \frac{\partial\operatorname{vec} F(X)}{\partial(\operatorname{vec} X)^{\T}} = A(X).
+\]
+相应地，对于第二识别定理，可得
+\begin{equation}
+  \mathrm{d}^{2}f(X) = (\mathrm{d}\operatorname{vec} X)^{\T}B(X)\,\mathrm{d}\operatorname{vec} X \iff Hf(X) = \frac{B(X) + B(X)^{\T}}{2}. \tag{Magnus 42}
+\end{equation}
+如第 9 节所说明的，此处仅对标量函数给出 Hessian 矩阵，而不对向量函数或矩阵函数定义 Hessian 矩阵。
+
+第 2.5 节引入的交换矩阵在矩阵理论中有诸多应用，在从二阶微分识别 Hessian 矩阵时更是不可或缺。标量函数的二阶微分常呈迹的形式，即 $\tr A(\mathrm{d}X)^{\T}B\,\mathrm{d}X$ 或 $\tr A(\mathrm{d}X)B\,\mathrm{d}X$。因此，下面的结论十分重要。
+
+\paragraph{命题 15}
+设 $f$ 是关于 $n \times q$ 矩阵 $X$ 的二阶可微实值函数。则
+\[
+  \mathrm{d}^{2}f(X) = \tr A(\mathrm{d}X)^{\T}B\,\mathrm{d}X \iff Hf(X) = \frac{1}{2}(A^{\T} \otimes B + A \otimes B^{\T})
+\]
+且
+\[
+  \mathrm{d}^{2}f(X) = \tr A(\mathrm{d}X)B\,\mathrm{d}X \iff Hf(X) = \frac{1}{2}K_{qn}(A^{\T} \otimes B + B^{\T} \otimes A).
+\]
+
+\begin{proof}
+我们写出
+\begin{align*}
+  \tr A(\mathrm{d}X)^{\T}B\,\mathrm{d}X &= \tr(\mathrm{d}X)^{\T}B(\mathrm{d}X)A = (\operatorname{vec}\mathrm{d}X)^{\T}\operatorname{vec} B(\mathrm{d}X)A \\
+  &= (\operatorname{vec}\mathrm{d}X)^{\T}(A^{\T} \otimes B)\operatorname{vec}\mathrm{d}X = (\mathrm{d}\operatorname{vec} X)^{\T}(A^{\T} \otimes B)\,\mathrm{d}\operatorname{vec} X
+\end{align*}
+及
+\begin{align*}
+  \tr A(\mathrm{d}X)B\,\mathrm{d}X &= \tr(\mathrm{d}X)^{\T}B^{\T}(\mathrm{d}X)^{\T}A^{\T} = (\operatorname{vec}\mathrm{d}X)^{\T}\operatorname{vec} B^{\T}(\mathrm{d}X)^{\T}A^{\T} \\
+  &= (\operatorname{vec}\mathrm{d}X)^{\T}(A \otimes B^{\T})\operatorname{vec}\mathrm{d}X^{\T} = (\mathrm{d}\operatorname{vec} X)^{\T}(A \otimes B^{\T})K_{nq}\,\mathrm{d}\operatorname{vec} X,
+\end{align*}
+其中利用了命题 5、命题 6 以及交换矩阵的性质。结合恒等式
+\[
+  (A \otimes B^{\T})K_{nq} + K_{qn}(A^{\T} \otimes B) = K_{qn}(A^{\T} \otimes B + B^{\T} \otimes A),
+\]
+由命题 13 即得所要结论。
+\end{proof}
+
+\paragraph{习题 28}
+设 $\mathrm{d}^{2}f(X) = 2\tr A(\mathrm{d}X)A\,\mathrm{d}X$，且已知 $A$ 与 $X$ 均为 $n \times n$ 对称矩阵。证明：$Hf(X) = 2D_{n}^{\T}(A \otimes A)D_{n}$。
+
+\paragraph{解}
+由下式即得：
+\begin{align*}
+  \tr A(\mathrm{d}X)^{\T}A\,\mathrm{d}X &= (\mathrm{d}\operatorname{vec} X)^{\T}(A \otimes A)\,\mathrm{d}\operatorname{vec} X \\
+  &= (\mathrm{d}\operatorname{vech}(X))^{\T}D_{n}^{\T}(A \otimes A)D_{n}\,\mathrm{d}\operatorname{vech}(X).
+\end{align*}
+
+\begin{supderiv}[补充推导（选读）：命题 15 第二式与对称矩阵 Hessian（习题 28）]
+在命题 15 第二式中，$X$ 为 $n \times q$，须有 $A, B$ 为 $q \times n$ 矩阵使乘积有定义。先用式 (1) 转置迹内乘积，再对称化 $M = (A \otimes B^{\T})K_{nq}$：
+\begin{align*}
+  \tr A(\mathrm{d}X)B\,\mathrm{d}X
+  &= \tr\bigl((A(\mathrm{d}X)B\,\mathrm{d}X)^{\T}\bigr)
+   = \tr\bigl((\mathrm{d}X)^{\T}B^{\T}(\mathrm{d}X)^{\T}A^{\T}\bigr),
+    \tag*{\small （式 (1) 与乘积转置反序）}\\
+  M^{\T}
+  &= \bigl((A \otimes B^{\T})K_{nq}\bigr)^{\T}
+   = K_{nq}^{\T}(A^{\T} \otimes B) = K_{qn}(A^{\T} \otimes B),
+    \tag*{\small （命题 4 与命题 7）}\\
+  M
+  &= (A \otimes B^{\T})K_{nq} = K_{qn}(B^{\T} \otimes A),
+    \tag*{\small （命题 8，$B^{\T}$ 为 $n\times q$，$A$ 为 $q\times n$）}\\
+  Hf(X)
+  &= \frac{1}{2}(M + M^{\T}) = \frac{1}{2}K_{qn}(A^{\T} \otimes B + B^{\T} \otimes A).
+    \tag*{\small （式 (42) 第二识别定理）}
+\end{align*}
+对习题 28，因 $X$ 对称，故 $\mathrm{d}X = (\mathrm{d}X)^{\T}$ 且由式 (5) 有 $\mathrm{d}\operatorname{vec} X = D_{n}\,\mathrm{d}\operatorname{vech}(X)$。此处所求 Hessian 矩阵是针对对称矩阵的 $\frac{1}{2}n(n+1)$ 个独立自由元素 $\operatorname{vech}(X)$ 而言的；因 $A = A^{\T}$，$2D_{n}^{\T}(A \otimes A)D_{n}$ 已对称，无需再对称化。
+\end{supderiv}
+
+\compsub{Magnus 第 12 节}{四道习题：二阶导数}
+
+本节考察与第 8 节相同的函数，但此时求它们的二阶导数。
+
+\paragraph{习题 29（续习题 19）}
+求 $f(X) = \tr X^{\T}AX$ 的 Hessian 矩阵。
+
+\paragraph{解}
+已知 $\mathrm{d}f(X) = \tr C^{\T}\,\mathrm{d}X$，其中 $C = (A + A^{\T})X$。二阶微分为
+\[
+  \mathrm{d}^{2}f(X) = \mathrm{d}\tr X^{\T}(A + A^{\T})\,\mathrm{d}X = \tr(\mathrm{d}X)^{\T}(A + A^{\T})\,\mathrm{d}X.
+\]
+因此，Hessian 矩阵为 $Hf(X) = I_{q} \otimes (A + A^{\T})$。
+
+\paragraph{习题 30（续习题 20）}
+求 $f(X) = \log |X^{\T}X|$ 的 Hessian 矩阵，其中 $X$ 列满秩。
+
+\paragraph{解}
+由于 $\mathrm{d}f(X) = 2\tr C^{\T}\,\mathrm{d}X$，其中 $C = X(X^{\T}X)^{-1}$，二阶微分为
+\begin{align*}
+  \mathrm{d}^{2}f(X) &= 2\,\mathrm{d}\bigl(\tr(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X\bigr) \\
+  &= 2\tr\bigl(\mathrm{d}(X^{\T}X)^{-1}\bigr)X^{\T}\,\mathrm{d}X + 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}\,\mathrm{d}X \\
+  &= -2\tr(X^{\T}X)^{-1}(\mathrm{d}X^{\T}X)(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X + 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}\,\mathrm{d}X \\
+  &= -2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}X(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X \\
+  &\quad - 2\tr(X^{\T}X)^{-1}X^{\T}(\mathrm{d}X)(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X + 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}\,\mathrm{d}X \\
+  &= 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}M\,\mathrm{d}X - 2\tr(X^{\T}X)^{-1}X^{\T}(\mathrm{d}X)(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X \\
+  &= 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}M\,\mathrm{d}X - 2\tr C^{\T}(\mathrm{d}X)C^{\T}\,\mathrm{d}X,
+\end{align*}
+其中 $M = I_{n} - X(X^{\T}X)^{-1}X^{\T}$。上述推导中，第二个等号将 $(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X$ 视为三个矩阵的乘积，即 $(X^{\T}X)^{-1}$、$X^{\T}$ 与 $\mathrm{d}X$（常矩阵）；第三个等号使用了式 (32) 中逆矩阵的微分；第四个等号将 $\mathrm{d}X^{\T}X$ 拆分为 $(\mathrm{d}X)^{\T}X + X^{\T}\,\mathrm{d}X$。因此，由命题 15 可得
+\[
+  Hf(X) = 2(X^{\T}X)^{-1} \otimes M - 2K_{qn}(C \otimes C^{\T}).
+\]
+
+\paragraph{习题 31（续习题 21）}
+设 $f_{k}(X) = \tr X^{k}$（$k = 1, 2, \ldots$），求其 Hessian 矩阵。
+
+\paragraph{解}
+已知 $\mathrm{d}f_{k}(X) = k\tr X^{k-1}\,\mathrm{d}X$，特别地，$\mathrm{d}f_{1}(X) = \tr\mathrm{d}X$ 且 $\mathrm{d}f_{2}(X) = 2\tr X\,\mathrm{d}X$。因此 $\mathrm{d}^{2}f_{1}(X) = 0$，而对 $k \geq 2$，有
+\[
+  \mathrm{d}^{2}f_{k}(X) = k\tr(\mathrm{d}X^{k-1})\,\mathrm{d}X = k\sum_{j=0}^{k-2} \tr X^{j}(\mathrm{d}X)X^{k-2-j}\,\mathrm{d}X.
+\]
+由此得 $Hf_{1}(X) = 0$，且对 $k \geq 2$，有
+\[
+  Hf_{k}(X) = (k/2)\sum_{j=0}^{k-2} K_{n}\bigl((X^{\T})^{j} \otimes X^{k-2-j} + (X^{\T})^{k-2-j} \otimes X^{j}\bigr).
+\]
+
+\paragraph{习题 32（续习题 22）}
+求矩阵方程 $F(X) = AX^{-1}B$ 的 Hessian 矩阵，其中 $X$ 非奇异。
+
+\paragraph{解}
+已知 $\mathrm{d}F(X) = -AX^{-1}(\mathrm{d}X)X^{-1}B$。二阶微分为
+\begin{align*}
+  \mathrm{d}^{2}F(X) &= -A(\mathrm{d}X^{-1})(\mathrm{d}X)X^{-1}B - AX^{-1}(\mathrm{d}X)(\mathrm{d}X^{-1})B \\
+  &= 2AX^{-1}(\mathrm{d}X)X^{-1}(\mathrm{d}X)X^{-1}B.
+\end{align*}
+为求 $F$ 的第 $(s, t)$ 元素的 Hessian 矩阵，令
+\[
+  C_{ts} = X^{-1}Be_{t}e_{s}^{\T}AX^{-1},
+\]
+其中 $e_{s}$ 与 $e_{t}$ 为初等向量，分别在第 $s$ 个与第 $t$ 个位置取 $1$、其余位置取 $0$。于是，
+\[
+  \mathrm{d}^{2}F_{st}(X) = 2e_{s}^{\T}AX^{-1}(\mathrm{d}X)X^{-1}(\mathrm{d}X)X^{-1}Be_{t} = 2\tr C_{ts}(\mathrm{d}X)X^{-1}(\mathrm{d}X),
+\]
+因此
+\[
+  HF_{st}(X) = \frac{\partial^{2}F_{st}}{(\partial\operatorname{vec} X)(\partial\operatorname{vec} X)^{\T}} = K_{n}\bigl(C_{ts}^{\T} \otimes X^{-1} + (X^{\T})^{-1} \otimes C_{ts}\bigr).
+\]
+
+\begin{supderiv}[补充推导（选读）：残差投影阵化简与矩阵元素 Hessian（习题 30、32）]
+对习题 30，在 $\mathrm{d}^{2}f(X)$ 展开式中合并第一项与第三项（引入回归残差投影阵 $M = I_{n} - X(X^{\T}X)^{-1}X^{\T} = I_{n} - H$），再对两项分别套用命题 15：
+\begin{align*}
+  &2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}\,\mathrm{d}X - 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}X(X^{\T}X)^{-1}X^{\T}\,\mathrm{d}X \\
+  &\quad = 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}\bigl(I_{n} - X(X^{\T}X)^{-1}X^{\T}\bigr)\,\mathrm{d}X
+   = 2\tr(X^{\T}X)^{-1}(\mathrm{d}X)^{\T}M\,\mathrm{d}X,
+    \tag*{\small （合并同类项，定义 $M$）}\\
+  &H_{1} = 2\cdot\frac{1}{2}\bigl((X^{\T}X)^{-1}\otimes M + (X^{\T}X)^{-1}\otimes M\bigr) = 2(X^{\T}X)^{-1}\otimes M,
+    \tag*{\small （命题 15 第一式，两阵均对称）}\\
+  &H_{2} = -2\cdot\frac{1}{2}K_{qn}\bigl((C^{\T})^{\T}\otimes C^{\T} + (C^{\T})^{\T}\otimes C^{\T}\bigr) = -2K_{qn}(C\otimes C^{\T}).
+    \tag*{\small （命题 15 第二式，取 $A = B = C^{\T}$）}
+\end{align*}
+对习题 32，用初等向量提取第 $(s, t)$ 标量元素 $F_{st}(X) = e_{s}^{\T}F(X)e_{t}$，再利用标量等于自身迹与命题 1 循环置换：
+\begin{align*}
+  \mathrm{d}^{2}F_{st}(X)
+  &= e_{s}^{\T}\bigl(\mathrm{d}^{2}F(X)\bigr)e_{t}
+   = 2e_{s}^{\T}AX^{-1}(\mathrm{d}X)X^{-1}(\mathrm{d}X)X^{-1}Be_{t}
+    \tag*{\small （$e_{s}, e_{t}$ 为常向量）}\\
+  &= 2\tr\bigl((X^{-1}Be_{t})(e_{s}^{\T}AX^{-1})(\mathrm{d}X)X^{-1}(\mathrm{d}X)\bigr)
+   = 2\tr\bigl(C_{ts}(\mathrm{d}X)X^{-1}(\mathrm{d}X)\bigr),
+    \tag*{\small （标量取迹并循环移位）}\\
+  HF_{st}(X)
+  &= 2\cdot\frac{1}{2}K_{n}\bigl(C_{ts}^{\T}\otimes X^{-1} + (X^{-1})^{\T}\otimes C_{ts}\bigr).
+    \tag*{\small （命题 15 第二式，$q = n$）}
+\end{align*}
+\end{supderiv}

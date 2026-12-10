@@ -1,0 +1,233 @@
+差与 $\vect{x}_k$ 处误差的平方成正比：
+
+% @term: 原译“二阶收敛”→“二次收敛”
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries 二次收敛}\qquad \|\vect{x}_{k+1} - \vect{x}^*\| \le C \|\vect{x}_k - \vect{x}^*\|^2
+  \tag{6}
+\end{equation}
+\end{keybox}
+
+若 $\vect{x}_k$ 是接近于 $\vect{x}^*$ 的，则 $\vect{x}_{k+1}$ 会更接近。一个例子是在一维情形下计算 $x^* = \sqrt{4} = 2$。用 Newton 法解 $x^2 - 4 = 0$：
+\[
+  \text{最小化}\qquad F(x) = \frac{1}{3} x^3 - 4x,\qquad \text{有}\quad \nabla F(x) = x^2 - 4,\qquad H(x) = 2x
+\]
+\begin{align*}
+  &\text{Newton 法的一步：}\quad H(x_k)(\Delta x_k) = 2x_k (x_{k+1} - x_k) = -x_k^2 + 4 \\
+  &\text{则}\quad 2x_k x_{k+1} = x_k^2 + 4 \\
+  &\text{因此 Newton 法选择}\quad x_{k+1} = \frac{1}{2}\left(x_k + \frac{4}{x_k}\right)
+\end{align*}
+猜测这个平方根，除 4，再取二者的平均。我们可以从 2.5 开始，得到序列\yizhu{原书及中译本此处印作 $x_3 = 2.000000009$（小数点后 8 个 0）；按迭代式 $x_{k+1} = \frac{1}{2}(x_k + 4/x_k)$ 算得 $x_3 \approx 2.00000009$（小数点后 7 个 0，错误位依次在第 1、2、4、8 位，与下句一致），此处已改正。}：
+% @fix: [非官方勘误/算术错印] 原印“$x_3 = 2.000000009$”→“$x_3 = 2.00000009$”（英文原书 p.328 与中译本 p.275 均多印 1 个 0，按迭代式算得 $x_3 \approx 2.00000009$，与下句错误位按第 1、2、4、8 位倍增一致）
+\[
+  x_0 = 2.5,\qquad x_1 = 2.05,\qquad x_2 = 2.0006,\qquad x_3 = 2.00000009
+\]
+那个错误的数在每一步都被往右推了 2 倍。误差 $x_k - 2$ 被取平方：
+
+\begin{keybox}
+\[
+  x_{k+1} - 2 = \frac{1}{2}\left(x_k + \frac{4}{x_k}\right) - 2 = \frac{1}{2x_k}(x_k - 2)^2
+  \qquad
+  \|\vect{x}_{k+1} - \vect{x}^*\| \approx \frac{1}{4}\|\vect{x}_k - \vect{x}^*\|^2
+\]
+\end{keybox}
+
+平方误差解释了 Newton 法的速度（假设 $\vect{x}_k$ 很接近 $\vect{x}^*$）。
+
+在实践中 Newton 法能做得有多好？在开始时，$\vect{x}_0$ 不一定距离 $\vect{x}^*$ 近。并且不能信任在 $\vect{x}_0$ 处的二阶导数有多大用处，因此计算 Newton 步长 $\Delta\vect{x}_0 = \vect{x}_1 - \vect{x}_0$，但随后我们允许回溯：
+
+% @fix: 原译“减小步长 $\Delta\vect{x}$”→“按因子 $\beta$ 减小步长 $\Delta\vect{x}$”（英文原文：“reduce the step $\Delta x$ by the factor $\beta$”，原译漏译“by the factor $\beta$”致前文引入的 $\beta$ 无下文）
+选择 $\alpha < \frac{1}{2}$，$\beta < 1$，按因子 $\beta$ 减小步长 $\Delta\vect{x}$，直到确认新的 $\vect{x}_{k+1} = \vect{x}_k + t\Delta\vect{x}$，能使 $F(\vect{x})$ 有足够的下降：
+\begin{equation}
+  \text{减小 } t \text{ 直到 } F \text{ 值的下降满足}\qquad F(\vect{x}_k + t\Delta\vect{x}) \le F(\vect{x}_k) + \alpha t \nabla F^\T \Delta\vect{x}
+  \tag{7}
+\end{equation}
+
+\begin{supderiv}[补充推导：Newton 下降方向与 Armijo 回溯线搜索]
+当 $\mat{H}(\vect{x}_k)$ 正定且 $\nabla F(\vect{x}_k) \ne \mathbf{0}$ 时，检验 Newton 方向 $\Delta\vect{x}_k = -\mat{H}(\vect{x}_k)^{-1}\nabla F(\vect{x}_k)$ 的方向导数：
+\begin{align*}
+  \nabla F(\vect{x}_k)^\T \Delta\vect{x}_k
+  &= -\nabla F(\vect{x}_k)^\T \mat{H}(\vect{x}_k)^{-1}\nabla F(\vect{x}_k) < 0 \tag*{\small （正定矩阵的逆仍正定）}\\
+  F(\vect{x}_k + t\Delta\vect{x}_k)
+  &= F(\vect{x}_k) + t\nabla F(\vect{x}_k)^\T \Delta\vect{x}_k + o(t). \tag*{\small （沿方向 $\Delta\vect{x}_k$ 作一阶展开）}
+\end{align*}
+因 $\alpha \in (0, \frac{1}{2})$ 且方向导数为负，有 $t\nabla F^\T \Delta\vect{x}_k < \alpha t\nabla F^\T \Delta\vect{x}_k < 0$，故充分小的 $t > 0$ 必满足式 (7)（Armijo 充分下降条件）。实际迭代从 $t = 1$ 起按 $t \leftarrow \beta t$ 缩减，既在远初值处防止过冲，又在接近 $\vect{x}^*$ 时直接接受 $t = 1$ 以保留二次收敛。
+\end{supderiv}
+
+我们将在 6.4 节回到回溯法。一旦从 $\vect{x}_k$ 出发的搜索方向被确定之后，对 $\vect{x}_{k+1}$ 的选择在任何搜索方向上都是一个需要采取的安全步骤。或者可以固定一个小步长（这是超参数），并在训练大型神经网络时跳过这一步。
+
+总结：Newton 法最终是快的，因为它采用了 $F(\vect{x})$ 的二阶导数。但计算起来可能过于昂贵，特别是在高维空间中。3.1 节中的拟 Newton 法允许 Hessian 矩阵 $\mat{H}$ 从随着算法继续获得的信息逐步构建。通常神经网络太大，无法使用 $\mat{H}$。梯度下降法是经常采用的算法，将在 6.4 节和 6.5 节中展开讨论。
+
+\begin{supfig}{模拟化验数据 logistic 回归中的 Newton 法二次收敛与 Armijo 回溯}
+\supgraphic[0.92]{S08-2.pdf}
+基于模拟化验数据（$n = 200$），以标准化年龄与 BMI 预测收缩压高于中位数的二分类结局，极小化严格凸的 logistic 负对数似然。左图显示从边缘饱和区初值出发时，无回溯 Newton 步（$t = 1$）会大幅过冲，而 Armijo 回溯首步缩为 $t = 0.25$ 后稳步折向极大似然估计 $\hat{\vect{\beta}}_{\mathrm{MLE}}$；右图在对数坐标下对比误差衰减：回溯 Newton 在第 1 步后全程接受 $t = 1$ 并呈现急剧下弯的二次收敛，而梯度下降保持恒定斜率的线性收敛。
+\end{supfig}
+
+下面描述一种在 $\vect{x}^*$ 附近更好的折中方法。
+
+\subsection*{用于非线性最小二乘问题的 Levenberg--Marquardt 方法}
+
+最小二乘问题从一组 $m$ 个数据点 $(t_i, y_i)$ 开始，其目标是通过在拟合函数 $\widehat{Y}(t, \vect{p})$ 中选择参数 $\vect{p} = (p_1, \dots, p_n)$，尽可能好地拟合这 $m$ 个点。假设直线拟合 $\widehat{y} = C + Dt$ 的参数是通常的 $\vect{p} = (C, D)$，则平方误差的和取决于 $C$ 和 $D$：
+\begin{equation}
+  E(C, D) = (y_1 - C - Dt_1)^2 + \cdots + (y_m - C - Dt_m)^2
+  \tag{8}
+\end{equation}
+
+最小误差 $E$ 是在满足 $\partial E / \partial C = 0$，$\partial E / \partial D = 0$ 的 $\widehat{C}$ 与 $\widehat{D}$ 取得。这些方程是线性的，因为在拟合函数 $\widehat{y} = C + Dt$ 中 $C$ 和 $D$ 以线性形式出现。对 $m$ 个线性方程 $\mat{J}\vect{p} = \vect{y}$ 的最佳最小二乘解：
+
+\begin{keybox}
+\begin{align*}
+  \begin{array}{c}
+    m\text{ 个方程} \\
+    2\text{ 个未知量} \\
+    \text{没有解}
+  \end{array}
+  &\qquad
+  \mat{J}
+  \begin{bmatrix} C \\ D \end{bmatrix}
+  =
+  \begin{bmatrix}
+    1 & t_1 \\
+    \vdots & \vdots \\
+    1 & t_m
+  \end{bmatrix}
+  \begin{bmatrix} C \\ D \end{bmatrix}
+  =
+  \begin{bmatrix}
+    y_1 \\
+    \vdots \\
+    y_m
+  \end{bmatrix}
+  = \vect{y} \\[6pt]
+  \begin{array}{c}
+    2\text{ 个方程} \\
+    2\text{ 个未知量}
+  \end{array}
+  &\qquad
+  \mat{J}^\T \mat{J}
+  \begin{bmatrix} \widehat{C} \\ \widehat{D} \end{bmatrix}
+  = \mat{J}^\T \vect{y},\quad
+  \widehat{\vect{p}} = \begin{bmatrix} \widehat{C} \\ \widehat{D} \end{bmatrix}
+  \text{ 是最佳的参数}
+\end{align*}
+\end{keybox}
+
+这就是线性最小二乘问题。拟合函数 $\widehat{\vect{y}}$ 对 $C$ 和 $D$ 是线性的。$\mat{J}$ 通常称为 $\mat{A}$。但是，非线性最小二乘法拟合函数 $\widehat{\vect{y}}(\vect{p})$ 以非线性的方式依赖于 $n$ 个参数 $\vect{p} = (p_1, \dots, p_n)$。当最小化总误差 $E =$ 平方的和时，期待用 $n$ 个非线性方程来决定最佳的参数：
+\begin{equation}
+\begin{aligned}
+  E(\vect{p}) &= \sum_{i=1}^{m} (y_i - \widehat{y}_i)^2 = (\vect{y} - \widehat{\vect{y}}(\vect{p}))^\T (\vect{y} - \widehat{\vect{y}}(\vect{p})) \\
+  &= \vect{y}^\T \vect{y} - 2\vect{y}^\T \widehat{\vect{y}}(\vect{p}) + \widehat{\vect{y}}(\vect{p})^\T \widehat{\vect{y}}(\vect{p})
+\end{aligned}
+\tag{9}
+\end{equation}
+这是通过选择最佳参数 $\widehat{\vect{p}}$ 来最小化“平方损失”误差函数。
+
+实际的应用可以包括一个权重或白化矩阵 $\mat{W}$。通常 $\mat{W}$ 是一个对角元为逆方差 $1/\sigma_1^2, \dots, 1/\sigma_m^2$ 的对角矩阵。总误差 $E = (\vect{y} - \widehat{\vect{y}})^\T \mat{W} (\vect{y} - \widehat{\vect{y}})$ 及正规方程 $\mat{J}^\T \mat{W} \mat{J} \widehat{\vect{p}} = \mat{J}^\T \mat{W} \vect{y}$。这就对方差 $\sigma_i$较小的数据，\yizhu{原书及中译本此处将 $\sigma_i$ 泛称为方差；严格地说，$\sigma_i$ 是标准差，$\sigma_i^2$ 才是方差。}即那些更可靠的数据赋予更大的权重。为了简化起见，采用 $\mat{W} = \mat{I}$（单位权重）。
+
+% @fix: 原译“拟牛顿法”→“近似 Newton 法”（英文原文：“approximating Newton”，此处指下文 Gauss--Newton 近似，非 3.1 节的拟 Newton 法 quasi-Newton）
+% @fix: [非官方勘误/符号笔误] 式 (10) 原印“$\nabla E = 2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) = \mathbf{0}$”与“$\mat{J} = \partial\vect{y}/\partial\vect{p}$”→“$\nabla E = -2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) = \mathbf{0}$”与“$\mat{J} = \partial\widehat{\vect{y}}/\partial\vect{p}$”（英文原书 p.330 亦漏负号及 $\widehat{\vect{y}}$ 上标帽）
+我们的问题是最小化式 (9) 中的 $E(\vect{p})$，因此计算其梯度向量 $\partial E / \partial \vect{p} = \nabla E$。这个梯度对线性最小二乘问题是常数，但是 $\nabla E$ 对非线性问题依赖于 $\vect{p}$。\yizhu{原书及中译本此处将“Jacobian 矩阵 $\mat{J}$”误写为“梯度 $\nabla E$”；对线性最小二乘问题，常数矩阵是 $\mat{J} = \partial\widehat{\vect{y}}/\partial\vect{p}$（以及 Hessian 矩阵 $2\mat{J}^\T\mat{J}$），而梯度 $\nabla E(\vect{p}) = -2\mat{J}^\T(\vect{y} - \mat{J}\vect{p})$ 是 $\vect{p}$ 的线性函数，同样依赖于 $\vect{p}$。}下面描述最小化 $E$ 的算法（近似 Newton 法），但避免用到 $E$ 的二阶导数\yizhu{原书及中译本式 (10) 印作 $\nabla E = 2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) = \mathbf{0}$ 与 $\mat{J} = \partial\vect{y}/\partial\vect{p}$；对式 (9) 求导可知梯度前应有负号，且 Jacobian 矩阵是拟合函数 $\widehat{\vect{y}}(\vect{p})$ 对 $\vect{p}$ 的偏导，此处已补正。}。
+
+\begin{keybox}
+\begin{equation}
+  \nabla E = -2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) = \mathbf{0},\quad \text{其中 }\mat{J} = \frac{\partial \widehat{\vect{y}}}{\partial \vect{p}}\text{ 是在 }\widehat{\vect{p}}\text{ 处的 }m \times n\text{ Jacobian 矩阵}
+  \tag{10}
+\end{equation}
+\end{keybox}
+
+% @fix: [非官方勘误/符号笔误] 原印“$\mat{J}^\T \mat{J} \widehat{\vect{p}} = \mat{J}^\T \widehat{\vect{y}}$”→“$\mat{J}^\T \mat{J} \widehat{\vect{p}} = \mat{J}^\T \vect{y}$”（英文原书 p.330 亦误加帽号）
+% @fix: 原译“拟牛顿法”→“近似 Newton 法”（两处，含式 (12) 标签；英文原文分别为“approximate Newton's method”与“Newton (approximate)”，非 3.1 节的拟 Newton 法 quasi-Newton）
+% @fix: [非官方勘误/符号笔误] 式 (11) 原印“$\vect{p}_{n+1} - \vect{p}_n = -s\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))$”→“$\vect{p}_{n+1} - \vect{p}_n = s\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))$”（英文原书 p.330 因式 (10) 漏负号连带误印负号；沿负梯度下降应为正号，且与式 (14) 大 $\lambda$ 极限一致）
+当拟合函数 $\widehat{y} = C + Dt$ 关于参数 $\vect{p} = (C, D)$ 是线性时，$\mat{J}$ 是 $m \times 2$ 常数矩阵。误差最小的最小二乘方程是 $\nabla E = \mathbf{0}$。对线性情形，$\mat{J}^\T \mat{J} \widehat{\vect{p}} = \mat{J}^\T \vect{y}$。\yizhu{原书及中译本此处印作 $\mat{J}^\T \mat{J} \widehat{\vect{p}} = \mat{J}^\T \widehat{\vect{y}}$，右端应为数据向量 $\vect{y}$（与上文正规方程一致），此处已改正。}对非线性情形，用一阶方法（梯度下降法）与近似 Newton 法来解式 (10)\yizhu{原书及中译本式 (11) 右端印作 $-s\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))$，系承袭式 (10) 漏负号所致；沿负梯度 $-\nabla E = 2\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))$ 下降应取正号（与式 (14) 在 $\lambda$ 较大时的极限一致），此处已改正。}：
+\begin{align}
+  &\text{梯度下降法} & \vect{p}_{n+1} - \vect{p}_n &= s\mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) \tag{11} \\
+  &\text{近似 Newton 法} & \mat{J}^\T \mat{J} (\vect{p}_{n+1} - \vect{p}_n) &= \mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n)) \tag{12}
+\end{align}
+
+对称矩阵 $\mat{J}^\T \mat{J}$ 是对二阶导数矩阵 $\frac{1}{2}\mat{H}$（函数 $E$ 的 Hessian 矩阵）的一个近似。为了看到这一点，将一阶近似 $\widehat{\vect{y}}(\vect{p} + \Delta\vect{p}) \approx \widehat{\vect{y}}(\vect{p}) + \mat{J}\Delta\vect{p}$ 代入式 (9) 中的损失函数 $E$，可得：
+\begin{equation}
+  E(\vect{p} + \Delta\vect{p}) \approx (\vect{y} - \widehat{\vect{y}}(\vect{p}) - \mat{J}\Delta\vect{p})^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}) - \mat{J}\Delta\vect{p})
+  \tag{13}
+\end{equation}
+二阶项是 $\Delta\vect{p}^\T \mat{J}^\T \mat{J} \Delta\vect{p}$。因此，$2\mat{J}^\T \mat{J}$ 就像是一个 Hessian 矩阵。
+
+\begin{supderiv}[补充推导：展开式 (13) 导出 Gauss--Newton 近似 Hessian 与更新步]
+记残差向量 $\vect{r}(\vect{p}) = \vect{y} - \widehat{\vect{y}}(\vect{p})$，展开式 (13) 的近似平方误差：
+\begin{align*}
+  E(\vect{p} + \Delta\vect{p})
+  &\approx \bigl(\vect{r}(\vect{p}) - \mat{J}\Delta\vect{p}\bigr)^\T \bigl(\vect{r}(\vect{p}) - \mat{J}\Delta\vect{p}\bigr) \tag*{\small （代入一阶线性化近似）}\\
+  &= E(\vect{p}) - 2\vect{r}(\vect{p})^\T \mat{J}\Delta\vect{p} + \Delta\vect{p}^\T (\mat{J}^\T \mat{J})\Delta\vect{p}. \tag*{\small （展开内积并合并交叉项）}
+\end{align*}
+对照二阶 Taylor 展开 $E(\vect{p}) + \nabla E^\T \Delta\vect{p} + \frac{1}{2}\Delta\vect{p}^\T \mat{H}\Delta\vect{p}$，一阶项对应 $\nabla E = -2\mat{J}^\T \vect{r}(\vect{p})$，二次项对应 $\frac{1}{2}\mat{H} \approx \mat{J}^\T \mat{J}$，即 $\mat{H} \approx 2\mat{J}^\T \mat{J}$。令该近似二次模型关于 $\Delta\vect{p}$ 的梯度为零，即得式 (12)：$\mat{J}^\T \mat{J}\Delta\vect{p} = \mat{J}^\T \vect{r}(\vect{p})$。
+\end{supderiv}
+
+Levenberg 和 Marquardt 的关键想法是将梯度下降法与 Newton 更新规则（式 (11) 和式 (12)）结合成一个规则。它有一个参数 $\lambda$，小的 $\lambda$ 值将倾向于 Newton 法，而大的 $\lambda$ 值更倾向于梯度下降法。这是对非线性最小二乘问题的一种常用（与方便）的方法：
+
+\begin{keybox}
+\begin{equation}
+  \text{\bfseries Levenberg--Marquardt}\qquad (\mat{J}^\T \mat{J} + \lambda \mat{I})(\vect{p}_{n+1} - \vect{p}_n) = \mat{J}^\T (\vect{y} - \widehat{\vect{y}}(\vect{p}_n))
+  \tag{14}
+\end{equation}
+\end{keybox}
+
+从一个相当大的 $\lambda$ 开始。初始的 $\vect{p}_0$ 可能不是最佳选择 $\vect{p}^*$ 的邻近点。当问题是非线性且 $E$ 的 Hessian 矩阵依赖于 $\vect{p}$ 时，在距离最小化点 $\vect{p}^*$ 较远处不能信任 $\mat{J}^\T \mat{J}$ 的准确性。
+
+随着近似值 $\vect{p}_1, \vect{p}_2, \dots$ 趋近正确的值 $\vect{p}^*$ 时，矩阵 $\mat{J}^\T \mat{J}$ 变得可靠。令 $\lambda$ 趋于零。目标是得到快速收敛（近乎 Newton 法）至 $\nabla E(\vect{p}^*) = \mathbf{0}$ 的解与 $E(\vect{p})$ 的最小值。
+
+一个有用的变种是用对角矩阵 $\operatorname{diag}(\mat{J}^\T \mat{J})$ 来乘式 (14) 中的 $\lambda \mat{I}$，这使得 $\lambda$ 没有量纲。与所有的梯度下降法一样，程序必须在每一步检查误差函数的减小，并根据需要调整步长。一个良好的减小表明，$\lambda$ 能够被缩小，而且下一个迭代将更接近 Newton 法。
+
+那么是否 $\lambda = 0$ 时，这就是 Newton 法了？其实并不是这样（参见式 (13)）。
+
+二次项表明二阶导数矩阵（Hessian 矩阵）是 $2\mat{J}^\T \mat{J}$，但式 (13) 仅是一阶近似。对线性最小二乘法，一阶是精确的。在非线性问题中，情况并非如此。这里的正式名字是 Gauss--Newton 法。
+
+换言之，不能通过平方一阶导数来计算二阶导数。
+
+\begin{supderiv}[补充推导：非线性最小二乘的精确 Hessian 与 Fisher 得分法类比]
+对目标函数 $E(\vect{p}) = \sum_{i=1}^{m} \bigl(y_i - \widehat{y}_i(\vect{p})\bigr)^2$ 逐项求一阶与二阶偏导：
+\begin{align*}
+  \frac{\partial E}{\partial p_j}
+  &= -2\sum_{i=1}^{m} \bigl(y_i - \widehat{y}_i(\vect{p})\bigr)\frac{\partial \widehat{y}_i}{\partial p_j} \tag*{\small （链式法则）}\\
+  \frac{\partial^2 E}{\partial p_j \partial p_k}
+  &= 2\sum_{i=1}^{m}\frac{\partial \widehat{y}_i}{\partial p_j}\frac{\partial \widehat{y}_i}{\partial p_k}
+  - 2\sum_{i=1}^{m} \bigl(y_i - \widehat{y}_i(\vect{p})\bigr)\frac{\partial^2 \widehat{y}_i}{\partial p_j \partial p_k}. \tag*{\small （乘积求导法则）}
+\end{align*}
+写为矩阵形式即 $\mat{H}(\vect{p}) = 2\mat{J}^\T \mat{J} - 2\sum_{i=1}^{m} \bigl(y_i - \widehat{y}_i(\vect{p})\bigr)\nabla^2 \widehat{y}_i(\vect{p})$。Gauss--Newton 近似略去了第二项（含残差与拟合函数二阶导数的交叉项）：在残差较小时误差可忽略，且 $2\mat{J}^\T \mat{J}$ 恒半正定；这与广义线性模型中 Fisher 得分法用期望信息矩阵替代观测信息矩阵（对零均值残差项取期望使其消去）在结构上一致。
+\end{supderiv}
+
+然而 Levenberg--Marquardt 方法是一种增强的一阶方法，对非线性最小二乘问题特别有用。它是训练中等大小神经网络的一种方法。
+
+\begin{supfig}{Levenberg--Marquardt 阻尼过渡曲线与非线性最小二乘收敛对比}
+\supgraphic[0.92]{S08-3.pdf}
+以模拟化验数据年龄经平移缩放构造暴露变量 $t_i$，拟合双参数饱和模型 $\widehat{y}_i = p_1(1 - \mathrm{e}^{-p_2 t_i})$。左图展示从 $\vect{p}_0 = (2.0, 1.20)$ 出发，单步更新随阻尼 $\lambda$ 从 $\infty$ 连续降至 $0$ 的轨迹：大 $\lambda$ 贴合负梯度方向，$\lambda = 12$ 稳妥进入低误差谷底，$\lambda = 0$（Gauss--Newton）则过冲至低 $p_2$ 高误差区；右图对比三种算法的误差衰减：纯 Gauss--Newton 首步过冲继而发散，梯度下降进展缓慢，自适应 Levenberg--Marquardt 兼具初期稳定与后期快速收敛。
+\end{supfig}
+
+\begin{problemset}{习题 6.1}[其余习题见中译本第 277--278 页]
+  \prob{4}\recmark{} (1) 解释为什么两个凸集的交 $K_1 \cap K_2$ 是凸集？
+  \par\quad (2) 上面这个结论如何用来证明两个凸函数 $F_1$ 与 $F_2$ 的最大值 $F_3$ 是一个凸函数？应用正文中的定义：当其图上的点和图上方的点构成的集合是凸集合时，$F$ 是凸的。$F_3$ 的图的上方是什么集合？
+
+  \prob{6}\recmark{} 由下列函数的二阶导数，证明它们是凸的：
+  \par\quad (1) 熵 $x \log x$；
+  \par\quad (2) $\log(\mathrm{e}^x + \mathrm{e}^y)$；
+  \par\quad (3) $\ell^p$ 范数 $\|\vect{x}\|_p = (|x_1|^p + |x_2|^p)^{1/p}$，$p \ge 1$；
+  \par\quad (4) 对称矩阵 $\mat{S}$ 的 $\lambda_{\max}(\mat{S})$ 函数。
+
+  \prob{9}\recmark{} 假设 $f(x, y)$ 是光滑的凸函数，$f(0, 0) = f(1, 0) = f(0, 1) = 0$。
+  \par\quad (1) 对 $f\!\left(\frac{1}{2}, \frac{1}{2}\right)$，可以知道什么？
+  \par\quad (2) 关于导数 $a = \partial^2 f / \partial x^2$，$b = \partial^2 f / \partial x \partial y$，$c = \partial^2 f / \partial y^2$，又可以知道什么？
+
+  % @fix: 原译“平方函数”→“二次函数”（英文原文：“that quadratic”，指式 (5) 中的二阶二次近似函数，非平方函数）
+  \prob{11}\recmark{} 证明式 (5) 是对的：Newton 法中的 $\Delta\vect{x}$ 使该二次函数最小。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在流行病学队列研究中，设二分类结局 $y_i \in \{0, 1\}$（$i = 1, \dots, n$），协变量向量 $\vect{x}_i \in \mathbf{R}^p$ 组成设计矩阵 $\mat{X} \in \mathbf{R}^{n \times p}$。logistic 回归通过最小化负对数似然函数
+\[
+  F(\vect{\beta}) = -\sum_{i=1}^{n} \Bigl[y_i \vect{x}_i^\T \vect{\beta} - \log\bigl(1 + \mathrm{e}^{\vect{x}_i^\T \vect{\beta}}\bigr)\Bigr]
+\]
+估计系数 $\vect{\beta} \in \mathbf{R}^p$，记拟合概率 $p_i(\vect{\beta}) = (1 + \mathrm{e}^{-\vect{x}_i^\T \vect{\beta}})^{-1}$，对角权重矩阵 $\mat{W}(\vect{\beta}) = \operatorname{diag}\bigl(p_i(\vect{\beta})(1 - p_i(\vect{\beta}))\bigr)$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 推导 $F(\vect{\beta})$ 的梯度 $\nabla F(\vect{\beta})$ 与 Hessian 矩阵 $\mat{H}(\vect{\beta}) = \mat{X}^\T \mat{W}(\vect{\beta})\mat{X}$，利用本节二阶导数判据证明 $F(\vect{\beta})$ 在 $\mathbf{R}^p$ 上恒为凸函数，并给出其为严格凸函数的充分条件（就 $\mat{X}$ 的秩说明）。
+  \item 将 $\nabla F(\vect{\beta}_k)$ 与 $\mat{H}(\vect{\beta}_k)$ 代入式 (4) 的 Newton 更新方程，整理出 $\vect{\beta}_{k+1}$ 的线性方程组形式，说明每一步迭代等价于以 $\mat{W}(\vect{\beta}_k)$ 为权重的加权最小二乘问题（即迭代加权最小二乘 IRLS）。
+  \item 当数据存在高度共线性或完全分离致使 $\mat{H}(\vect{\beta}_k)$ 病态时，在目标函数中加入 $\ell^2$ 惩罚项 $\frac{\lambda}{2}\|\vect{\beta}\|_2^2$（$\lambda > 0$）。写出带惩罚目标的 Hessian 矩阵与 Newton 更新方程，并与式 (14) 的 Levenberg--Marquardt 阻尼项对照，说明 $\lambda \mat{I}$ 对目标函数凸性与线性方程组数值稳定性的作用。
+\end{enumerate}
+\end{selftest}

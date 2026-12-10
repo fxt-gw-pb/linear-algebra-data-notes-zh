@@ -1,0 +1,400 @@
+\compstart{Ding 第 5 章（5.1--5.2 节）}{正态线性模型：推断与预测}{Normal Linear Model: Inference and Prediction}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应 Ding 原书 5.1--5.2 节，5.3 节起不收）：}本节承接 Ding 第 4 章，在 Gauss--Markov 模型上叠加误差独立同分布正态假设，建立 $(\hat{\beta}, \hat{\varepsilon})$ 与 $(\hat{Y}, \hat{\varepsilon})$ 的联合正态及独立性、$\hat{\sigma}^{2}/\sigma^{2}$ 的尺度化卡方分布（定理 5.1、5.2），进而导出标量参数 $c^{\T}\beta$ 的 $t$ 枢轴量（定理 5.3）与向量参数 $C\beta$ 的 $F$ 枢轴量及联合置信域（定理 5.4）。原书 5.3 节预测区间与 5.4 节 R 示例未收，需要时可查阅原书；二次型分布结论依赖卷一后续 Ding 附录 B.3--B.4（定理 B.5、B.10）。记号沿用 Ding 第 4 章（$X_{n\times p}$、$\beta$、$Y$、$H$、$\hat{\varepsilon}$ 对应 Strang 2.2 节的 $A_{m\times n}$、$x$、$b$、$P$、$e$），矩阵 $C \in \mathbb{R}^{l \times p}$ 在本节表示线性假设的对比矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 1 章 1.4--1.5 节（PDF 第 5--20 页）与卷二 Roback 第 3 章 3.5 节（PDF 第 30--49 页）综述正态二次型与 $\chi^{2}, t, F$ 分布；Dobson 第 6 章 6.2--6.4 节（PDF 第 91--139 页）直接展开正态线性模型推断与方差分析（ANOVA）；Dobson 第 5 章 5.4--5.7 节（PDF 第 73--90 页）将 Wald 型二次型检验推广至 GLM 渐近推断；《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）给出回归系数的 $t$ 检验、置信域与嵌套模型 $F$ 检验；《生存分析译注》第 3 章 VI 节（PDF 第 90 页）采用同构的 Wald 区间估计思路；Bishop《深度学习：基础与概念》6.4 节（第 6 章印刷页 149--177 页）与 Prince《理解深度学习》5.1--5.2 节（第 3--5 章印刷页 24--73 页）讨论正态噪声下最小二乘与极大似然的等价性（对应本节习题 5.1）。
+
+\textbf{对应课堂视频：}本节为配套译读，MIT 18.065（2018 年春）无对应单讲视频；最小二乘正交投影基础可回顾第 9 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 9 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录，目前含第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+在 Ding 第 4 章的假设 4.1（Gauss--Markov 模型）下，已求得 OLS 估计量 $\hat{\beta} = (X^{\T}X)^{-1}X^{\T}Y$ 的前两阶矩：
+\begin{align*}
+  \E(\hat{\beta}) &= \beta, \\
+  \Cov(\hat{\beta}) &= \sigma^{2}(X^{\T}X)^{-1},
+\end{align*}
+并证明了 $\hat{\sigma}^{2} = \hat{\varepsilon}^{\T}\hat{\varepsilon} / (n - p)$ 是 $\sigma^{2}$ 的无偏估计量，其中 $\hat{\varepsilon} = Y - X\hat{\beta}$ 为残差向量。Gauss--Markov 定理进一步保证 OLS 估计量是最佳线性无偏估计量（BLUE）。尽管这些结果刻画了 OLS 估计量的优良性质，却未能完全确定其分布，因而不足以开展统计推断。
+
+本章将在分布假设更强的正态线性模型下，推导 $(\hat{\beta}, \hat{\sigma}^{2})$ 的联合分布。
+
+\paragraph{假设 5.1（正态线性模型）}
+假定
+\[
+  Y \sim \mathrm{N}(X\beta, \sigma^{2}I_{n}),
+\]
+或等价地，
+\[
+  y_{i} \overset{\mathrm{ind}}{\sim} \mathrm{N}(x_{i}^{\T}\beta, \sigma^{2}), \qquad (i = 1, \ldots, n),
+\]
+其中设计矩阵 $X$ 为固定矩阵且其列向量线性无关，未知参数为 $(\beta, \sigma^{2})$。
+
+正态线性模型也可写作协变量的线性函数与误差项之和：
+\[
+  Y = X\beta + \varepsilon, \qquad \varepsilon \sim \mathrm{N}(0, \sigma^{2}I_{n}),
+\]
+或等价地写作
+\[
+  y_{i} = x_{i}^{\T}\beta + \varepsilon_{i}, \qquad \varepsilon_{i} \overset{\mathrm{iid}}{\sim} \mathrm{N}(0, \sigma^{2}) \qquad (i = 1, \ldots, n).
+\]
+
+假设 5.1 蕴含假设 4.1。在 Gauss--Markov 模型的基础上，它进一步要求误差项服从独立同分布（IID）的正态分布。假设 5.1 较强，但它是统计学中的经典基准模型：借助这一假设，不仅能推导出简洁的公式，还能为众多统计软件包中线性回归函数的输出结果提供理论依据。
+
+更有趣的是，尽管假设 5.1 较强，本章推导出的统计推断方法对多种假设违背仍具有稳健性。\footnote{另一个例子见 Zhang 等（2025），他们讨论了即使误差项之间存在未知形式的相关性，本章的 $t$ 检验依然具有稳健性。}Ding 第 6 章将讨论当误差项不服从正态分布时本章 $t$ 检验的稳健性，并进一步放宽假设 5.1，提出对异方差性尤其稳健的修正方法。
+
+\compsub{Ding 5.1}{OLS 系数与方差估计量的联合分布}
+
+首先通过 $(\hat{\beta}, \hat{\varepsilon})$ 的联合分布，给出关于 $(\hat{\beta}, \hat{\sigma}^{2})$ 联合分布的主定理。
+
+\paragraph{定理 5.1}
+在假设 5.1 下，有
+\[
+  \begin{pmatrix}
+    \hat{\beta} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  \sim \mathrm{N}\left\{
+    \begin{pmatrix}
+      \beta \\
+      0
+    \end{pmatrix},
+    \sigma^{2}
+    \begin{pmatrix}
+      (X^{\T}X)^{-1} & 0 \\
+      0 & I_{n} - H
+    \end{pmatrix}
+  \right\},
+\]
+且
+\[
+  \hat{\sigma}^{2}/\sigma^{2} \sim \chi_{n-p}^{2}/(n-p).
+\]
+因此，
+\[
+  \hat{\beta} \indep \hat{\varepsilon}, \qquad \hat{\beta} \indep \hat{\sigma}^{2}.
+\]
+
+\begin{proof}[定理 5.1 的证明]
+首先，
+\begin{align*}
+  \begin{pmatrix}
+    \hat{\beta} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  &= \begin{pmatrix}
+    (X^{\T}X)^{-1}X^{\T}Y \\
+    (I_{n} - H)Y
+  \end{pmatrix} \\
+  &= \begin{pmatrix}
+    (X^{\T}X)^{-1}X^{\T} \\
+    I_{n} - H
+  \end{pmatrix} Y
+\end{align*}
+是 $Y$ 的线性变换，因此二者联合正态。它们的均值与方差已在 Ding 第 4 章中验证，只需证明二者的协方差为零：
+\begin{align*}
+  \Cov(\hat{\beta}, \hat{\varepsilon})
+  &= (X^{\T}X)^{-1}X^{\T}\Cov(Y)(I_{n} - H)^{\T} \\
+  &= \sigma^{2}(X^{\T}X)^{-1}X^{\T}(I_{n} - H^{\T}) \\
+  &= 0,
+\end{align*}
+最后一步成立，因为由引理 4.1 有 $(I_{n} - H)X = 0$。联合正态且协方差为零，由此即得 $\hat{\beta} \indep \hat{\varepsilon}$。
+
+其次，由于 $\hat{\sigma}^{2} = \mathrm{RSS}/(n - p) = \hat{\varepsilon}^{\T}\hat{\varepsilon}/(n - p)$ 是 $\hat{\varepsilon}$ 的二次函数，因此它与 $\hat{\beta}$ 独立。只需证明它服从尺度化卡方分布。由于 $\hat{\varepsilon}/\sigma$ 服从正态分布，且其协方差矩阵为投影矩阵 $I_{n} - H$，由 Ding 附录 B 的定理 B.10 即得此结论。
+\end{proof}
+
+\begin{supderiv}[补充推导：$\hat{\beta}$ 与 $\hat{\sigma}^{2}$ 独立性及卡方分布的细节]
+先补全协方差归零的转置步骤与独立性依据：
+\begin{align*}
+  X^{\T}(I_{n} - H^{\T})
+  &= X^{\T}(I_{n} - H)^{\T} = \bigl\{(I_{n} - H)X\bigr\}^{\T} = 0,
+    \tag*{\small （转置运算律及引理 4.1 中 $(I_{n} - H)X = 0$）}\\
+  \Cov(\hat{\beta}, \hat{\varepsilon}) = 0
+  &\implies \hat{\beta} \indep \hat{\varepsilon}
+    \implies \hat{\beta} \indep \hat{\sigma}^{2}.
+    \tag*{\small （联合正态下零协方差推独立，见定理 B.5；可测函数保持独立性）}
+\end{align*}
+再令标准化残差 $Z = \hat{\varepsilon}/\sigma$，确认其满足 Ding 附录 B 定理 B.10(3) 的条件：
+\begin{align*}
+  \E(Z) &= 0, \quad
+  \Cov(Z) = \sigma^{-2}\Cov(\hat{\varepsilon}) = I_{n} - H,
+    \tag*{\small （代入定理 4.2，$\hat{\varepsilon}$ 为正态线性变换故 $Z \sim \mathrm{N}(0, I_{n} - H)$）}\\
+  \rank(I_{n} - H) &= \tr(I_{n} - H) = n - \tr(H) = n - p,
+    \tag*{\small （对称幂等矩阵特征值仅取 $0$ 或 $1$，秩等于迹，且 $\tr(H) = p$）}\\
+  \frac{(n - p)\hat{\sigma}^{2}}{\sigma^{2}}
+  &= \frac{\hat{\varepsilon}^{\T}\hat{\varepsilon}}{\sigma^{2}} = Z^{\T}Z \sim \chi_{n-p}^{2}.
+    \tag*{\small （应用 Ding 附录 B 定理 B.10(3)）}
+\end{align*}
+\end{supderiv}
+
+第二个定理给出 $(\hat{Y}, \hat{\varepsilon})$ 的联合分布。Ding 第 4 章已给出二者的均值与协方差矩阵；由于它们均为 $Y$ 的线性变换，二者联合正态且相互独立。
+
+\paragraph{定理 5.2}
+在假设 5.1 下，有
+\[
+  \begin{pmatrix}
+    \hat{Y} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  \sim \mathrm{N}\left\{
+    \begin{pmatrix}
+      X\beta \\
+      0
+    \end{pmatrix},
+    \sigma^{2}
+    \begin{pmatrix}
+      H & 0 \\
+      0 & I_{n} - H
+    \end{pmatrix}
+  \right\},
+\]
+因此
+\[
+  \hat{Y} \indep \hat{\varepsilon}.
+\]
+
+至此，关于 $\hat{Y}$ 与 $\hat{\varepsilon}$ 已有以下三条性质：
+\begin{enumerate}[label=(P\arabic*)]
+  \item 在 Ding 第 3 章中，由 OLS 的性质得到 $Y = \hat{Y} + \hat{\varepsilon}$ 且 $\hat{Y} \perp \hat{\varepsilon}$，这是一条不依赖任何假设的纯线性代数事实。
+  \item 在 Ding 第 4 章中，定理 4.2 保证了在假设 4.1 下 $\hat{Y}$ 与 $\hat{\varepsilon}$ 不相关。
+  \item 现在，定理 5.2 进一步保证了在假设 5.1 下 $\hat{Y} \indep \hat{\varepsilon}$。
+\end{enumerate}
+
+第一条结论 (P1) 说明 $\hat{Y}$ 与 $\hat{\varepsilon}$ 正交；第二条结论 (P2) 说明 $\hat{Y}$ 与 $\hat{\varepsilon}$ 不相关；第三条结论 (P3) 说明 $\hat{Y}$ 与 $\hat{\varepsilon}$ 独立。这三条结论分别在不同的假设下成立。
+
+\compsub{Ding 5.2}{枢轴量与统计推断}
+
+\paragraph{5.2.1\quad 标量参数}
+首先考虑对 $c^{\T}\beta$ 的统计推断，这是 $\beta$ 的一个一维线性函数，其中 $c \in \mathbb{R}^{p}$。例如，取 $c = e_{j} \equiv (0, \ldots, 1, \ldots, 0)^{\T}$（仅第 $j$ 个分量为 $1$），则 $c^{\T}\beta = \beta_{j}$ 是 $\beta$ 的第 $j$ 个分量，用于度量 $x_{ij}$ 对 $y_{i}$ 的平均影响。常见统计软件包都会报告 $\beta$ 各分量的统计推断结果。有时我们也关心两个协变量系数之差 $\beta_{j} - \beta_{j'}$，它对应于 $c = (0, \ldots, 0, 1, 0, \ldots, 0, -1, 0, \ldots, 0)^{\T} = e_{j} - e_{j'}$。
+
+由定理 5.1 可得
+\[
+  c^{\T}\hat{\beta} \sim \mathrm{N}\{c^{\T}\beta, \sigma^{2}c^{\T}(X^{\T}X)^{-1}c\}.
+\]
+然而，由于 $\sigma^{2}$ 未知，上式不能直接用于推断。将 $\sigma^{2}$ 替换为 $\hat{\sigma}^{2}$ 后，标准化量
+\[
+  T_{c} = \frac{c^{\T}\hat{\beta} - c^{\T}\beta}{\sqrt{\hat{\sigma}^{2}c^{\T}(X^{\T}X)^{-1}c}}
+\]
+不再服从 $\mathrm{N}(0, 1)$。事实上，它服从 $t$ 分布，如下面的定理 5.3 所示。
+
+\paragraph{定理 5.3}
+在假设 5.1 下，对任意固定向量 $c \in \mathbb{R}^{p}$，有
+\[
+  T_{c} \sim t_{n-p}.
+\]
+
+\begin{proof}[定理 5.3 的证明]
+由定理 5.1，使用真实 $\sigma^{2}$ 的标准化量服从
+\[
+  \frac{c^{\T}\hat{\beta} - c^{\T}\beta}{\sqrt{\sigma^{2}c^{\T}(X^{\T}X)^{-1}c}} \sim \mathrm{N}(0, 1),
+\]
+同时 $\hat{\sigma}^{2}/\sigma^{2} \sim \chi_{n-p}^{2}/(n-p)$，且二者相互独立。由此可得
+\begin{align*}
+  T_{c}
+  &= \frac{c^{\T}\hat{\beta} - c^{\T}\beta}{\sqrt{\hat{\sigma}^{2}c^{\T}(X^{\T}X)^{-1}c}} \\
+  &= \frac{c^{\T}\hat{\beta} - c^{\T}\beta}{\sqrt{\sigma^{2}c^{\T}(X^{\T}X)^{-1}c}} \Big/ \sqrt{\frac{\hat{\sigma}^{2}}{\sigma^{2}}} \\
+  &\sim \frac{\mathrm{N}(0, 1)}{\sqrt{\chi_{n-p}^{2}/(n-p)}},
+\end{align*}
+其中 $\mathrm{N}(0, 1)$ 与 $\chi_{n-p}^{2}$ 分别表示相互独立的标准正态随机变量与 $\chi_{n-p}^{2}$ 随机变量。根据 Ding 原书附录 B 中 $t$ 分布的定义，即得 $T_{c} \sim t_{n-p}$。
+\end{proof}
+
+在定理 5.3 中，左端的 $T_{c}$ 依赖于观测数据与未知真实参数，而右端的 $t_{n-p}$ 只依赖于 $X$ 的维数 $(n, p)$，既不依赖数据，也不依赖真实参数。正因如此，将左端的量称为\term{枢轴量}{pivotal quantity}。借助 $t_{n-p}$ 随机变量的分位数，可通过如下概率等式将数据与真实参数联系起来：
+\[
+  \Pr\left\{
+    \left|\frac{c^{\T}\hat{\beta} - c^{\T}\beta}{\sqrt{\hat{\sigma}^{2}c^{\T}(X^{\T}X)^{-1}c}}\right|
+    \leq t_{1-\alpha/2, n-p}
+  \right\} = 1 - \alpha,
+\]
+其中 $0 < \alpha < 1$ 为任意常数，$t_{1-\alpha/2, n-p}$ 为 $t_{n-p}$ 分布的 $1 - \alpha/2$ 分位数。当 $n - p$ 较大（例如大于 $30$）时，$t_{n-p}$ 的 $1 - \alpha/2$ 分位数接近 $\mathrm{N}(0, 1)$ 的对应分位数。特别地，当 $n - p$ 较大时，$t_{97.5\%, n-p} \approx 1.96$，即 $\mathrm{N}(0, 1)$ 的 $97.5\%$ 分位数，也是 $95\%$ 置信区间的临界值。
+
+定义
+\[
+  \widehat{\mathrm{se}}_{c} = \sqrt{\hat{\sigma}^{2}c^{\T}(X^{\T}X)^{-1}c},
+\]
+常称其为 $c^{\T}\hat{\beta}$ 的（估计）标准误。利用 $\widehat{\mathrm{se}}_{c}$ 的定义，上述概率等式可等价地改写为
+\[
+  \Pr\left\{
+    c^{\T}\hat{\beta} - t_{1-\alpha/2, n-p}\widehat{\mathrm{se}}_{c}
+    \leq c^{\T}\beta
+    \leq c^{\T}\hat{\beta} + t_{1-\alpha/2, n-p}\widehat{\mathrm{se}}_{c}
+  \right\} = 1 - \alpha.
+\]
+我们采用
+\[
+  c^{\T}\hat{\beta} \pm t_{1-\alpha/2, n-p}\widehat{\mathrm{se}}_{c}
+\]
+作为 $c^{\T}\beta$ 的 $1 - \alpha$ 置信区间。由置信区间与假设检验的对偶性，还可构造关于 $c^{\T}\beta$ 的水平 $\alpha$ 检验：更确切地说，对给定常数 $d$，若上述置信区间不包含 $d$，则拒绝原假设 $c^{\T}\beta = d$。
+
+一个重要特例是取 $c = e_{j}$，此时 $c^{\T}\beta = \beta_{j}$。常见统计软件包（例如 R）都会报告点估计量 $\hat{\beta}_{j}$、标准误 $\widehat{\mathrm{se}}_{j} = \sqrt{\hat{\sigma}^{2}[(X^{\T}X)^{-1}]_{jj}}$、$t$ 统计量 $T_{j} = \hat{\beta}_{j} / \widehat{\mathrm{se}}_{j}$，以及检验 $\beta_{j}$ 是否为零的双侧 $P$ 值 $\Pr(|t_{n-p}| \geq |T_{j}|)$。Ding 原书 5.4 节给出了一些例子。
+
+\begin{supfig}{正态线性模型下 $(\hat{\beta}, \hat{\sigma}^{2})$ 的独立性与 $t_{n-p}$ 分布的重尾效应（模拟化验数据）}
+\supgraphic[0.92]{D02-2.pdf}
+左图固定模拟化验数据设计矩阵（$n = 40$、$p = 4$，截距与中心化年龄、BMI、总胆固醇），在正态误差（$\sigma = 10\,\mathrm{mmHg}$）下重复抽样 $1200$ 次：$\hat{\beta}_{1}$ 与 $\hat{\sigma}^{2}$ 散点呈无趋势云团，各分箱条件均值紧贴真实方差 $\sigma^{2} = 100$（样本相关 $r = 0.00$），印证定理 5.1 中 $\hat{\beta} \indep \hat{\sigma}^{2}$。右图对比 $t_{5}$、$t_{30}$ 与 $\mathrm{N}(0, 1)$ 密度：以随机量 $\hat{\sigma}$ 替代未知 $\sigma$ 使小自由度下尾部显著加厚（$t_{0.975, 5} = 2.57$ 远大于 $z_{0.975} = 1.96$），而 $n - p = 30$ 时已贴近正态。
+\end{supfig}
+
+\paragraph{5.2.2\quad 向量参数}
+下面考虑对 $C\beta$ 的统计推断，这是 $\beta$ 的多维线性函数，其中 $C \in \mathbb{R}^{l \times p}$。若 $l = 1$，则退化为一维情形。若
+\[
+  C = \begin{pmatrix}
+    c_{1}^{\T} \\
+    \vdots \\
+    c_{l}^{\T}
+  \end{pmatrix}
+\]
+且 $l > 1$，则
+\[
+  C\beta = \begin{pmatrix}
+    c_{1}^{\T}\beta \\
+    \vdots \\
+    c_{l}^{\T}\beta
+  \end{pmatrix}
+\]
+对应于 $l$ 个参数 $c_{1}^{\T}\beta, \ldots, c_{l}^{\T}\beta$ 的联合取值。
+
+\paragraph{例 5.1}
+若
+\[
+  C = \begin{pmatrix}
+    0 & 1 & 0 & \cdots & 0 \\
+    0 & 0 & 1 & \cdots & 0 \\
+    \vdots & \vdots & \vdots & \cdots & \vdots \\
+    0 & 0 & 0 & \cdots & 1
+  \end{pmatrix},
+\]
+则
+\[
+  C\beta = \begin{pmatrix}
+    \beta_{2} \\
+    \vdots \\
+    \beta_{p}
+  \end{pmatrix}
+\]
+包含除第一个系数（多数情况下为截距项）以外的全部系数。多数统计软件包都会报告 $(\beta_{2}, \ldots, \beta_{p})$ 联合显著性的检验结果。Ding 原书 5.4 节给出了一些例子。
+
+\paragraph{例 5.2}
+另一类常见应用是在按 $X = (X_{1}, X_{2})$ 分块的回归中检验 $\beta_{2} = 0$，其中 $X_{1}$ 与 $X_{2}$ 分别为 $n \times k$ 与 $n \times l$ 矩阵：
+\[
+  Y = X_{1}\beta_{1} + X_{2}\beta_{2} + \varepsilon,
+\]
+% @fix: Ding 原源码 L324--L329 印作 $C = (0_{l\times k}\ I_{l})(\beta_{1}^{\T}, \beta_{2}^{\T})^{\T}$→$C = (0_{l\times k}\ I_{l})$（右端误乘参数向量，按上下文改）
+其中\yizhu{原书此处印作 $C = \bigl(\begin{smallmatrix} 0_{l\times k} & I_{l} \end{smallmatrix}\bigr)\bigl(\begin{smallmatrix} \beta_{1} \\ \beta_{2} \end{smallmatrix}\bigr)$，右端误乘了参数向量，按上下文改。}
+\[
+  C = \begin{pmatrix}
+    0_{l\times k} & I_{l}
+  \end{pmatrix},
+\]
+因此
+\[
+  C\beta = \begin{pmatrix}
+    0_{l\times k} & I_{l}
+  \end{pmatrix}
+  \begin{pmatrix}
+    \beta_{1} \\
+    \beta_{2}
+  \end{pmatrix}
+  = \beta_{2}.
+\]
+关于这种分块回归，将在 Ding 第 7 章与 Ding 原书第 8 章作更详细的讨论。
+
+现在聚焦于推断 $C\beta$ 的一般问题。为避免退化，假定 $C$ 不含冗余行，具体表述如下。
+
+\paragraph{假设 5.2}
+$C$ 的行向量线性无关。
+
+由定理 5.1 可得
+\[
+  C\hat{\beta} - C\beta \sim \mathrm{N}\{0, \sigma^{2}C(X^{\T}X)^{-1}C^{\T}\},
+\]
+% @fix: Ding 原源码 L355 脚注漏印加号，原印 $u_{1}c_{1} + \cdots u_{l}c_{l}$→$u_{1}c_{1} + \cdots + u_{l}c_{l}$（按上下文改）
+进而由 Ding 附录 B 的定理 B.10，标准化后的二次型服从卡方分布：\footnote{严格来说，需要证明 $\sigma^{2}C(X^{\T}X)^{-1}C^{\T}$ 为正定矩阵。因为 $X$ 的列线性无关，$X^{\T}X$ 非退化，从而为正定矩阵。由于 $u^{\T}C(X^{\T}X)^{-1}C^{\T}u \geq 0$，要证明 $C(X^{\T}X)^{-1}C^{\T}$ 非退化，只需证明 $u^{\T}C(X^{\T}X)^{-1}C^{\T}u = 0$ 必推出 $u = 0$。由 $u^{\T}C(X^{\T}X)^{-1}C^{\T}u = 0$ 可知 $C^{\T}u = u_{1}c_{1} + \cdots + u_{l}c_{l} = 0$；又因 $C$ 的行线性无关，必有 $u = 0$。证毕。【译注】原书脚注此处漏印加号，印作 $u_{1}c_{1} + \cdots u_{l}c_{l}$，按上下文改。}
+\[
+  (C\hat{\beta} - C\beta)^{\T}\{\sigma^{2}C(X^{\T}X)^{-1}C^{\T}\}^{-1}(C\hat{\beta} - C\beta) \sim \chi_{l}^{2}.
+\]
+同样地，在 $\sigma^{2}$ 未知时上式不能直接使用。将 $\sigma^{2}$ 替换为无偏估计量 $\hat{\sigma}^{2}$ 并引入缩放因子 $l$，可构造服从 $F$ 分布的枢轴量，总结为下面的定理 5.4。
+
+\paragraph{定理 5.4}
+在假设 5.1 与假设 5.2 下，$F$ 统计量
+\[
+  F_{C} = \frac{(C\hat{\beta} - C\beta)^{\T}\{C(X^{\T}X)^{-1}C^{\T}\}^{-1}(C\hat{\beta} - C\beta)}{l\hat{\sigma}^{2}}
+\]
+服从自由度为 $l$ 与 $n - p$ 的 $F$ 分布：
+\[
+  F_{C} \sim F_{l, n-p}.
+\]
+
+\begin{proof}[定理 5.4 的证明]
+与定理 5.3 的证明类似，应用定理 5.1 可得
+\begin{align*}
+  F_{C}
+  &= \frac{(C\hat{\beta} - C\beta)^{\T}\{\sigma^{2}C(X^{\T}X)^{-1}C^{\T}\}^{-1}(C\hat{\beta} - C\beta)/l}{\hat{\sigma}^{2}/\sigma^{2}} \\
+  &\sim \frac{\chi_{l}^{2}/l}{\chi_{n-p}^{2}/(n-p)},
+\end{align*}
+其中 $\chi_{l}^{2}$ 与 $\chi_{n-p}^{2}$ 分别表示相互独立的 $\chi_{l}^{2}$ 与 $\chi_{n-p}^{2}$ 随机变量。根据 Ding 原书附录 B 中 $F$ 分布的定义，即得 $F_{C} \sim F_{l, n-p}$。
+\end{proof}
+
+\begin{supderiv}[补充推导：$\Sigma_{C}$ 的正定性与白化导出 $\chi_{l}^{2}$ 分布]
+记 $\Sigma_{C} = \sigma^{2}C(X^{\T}X)^{-1}C^{\T}$。由于 $X$ 列满秩，$X^{\T}X \succ 0$，其逆矩阵 $(X^{\T}X)^{-1} \succ 0$（正定对称阵特征值全正，取倒数后仍全正）。对任意 $u \in \mathbb{R}^{l}$，令 $v = C^{\T}u \in \mathbb{R}^{p}$，则
+\begin{align*}
+  u^{\T}C(X^{\T}X)^{-1}C^{\T}u
+  &= v^{\T}(X^{\T}X)^{-1}v \geq 0,
+    \tag*{\small （$(X^{\T}X)^{-1} \succ 0$ 保证二次型非负）}\\
+  v^{\T}(X^{\T}X)^{-1}v = 0
+  &\implies C^{\T}u = v = 0 \implies u = 0,
+    \tag*{\small （正定阵二次型为零必得 $v = 0$；由假设 5.2 知 $C$ 行满秩）}
+\end{align*}
+故 $\Sigma_{C} \succ 0$，其对称正定平方根逆阵 $\Sigma_{C}^{-1/2}$ 存在。作白化变换 $W = \Sigma_{C}^{-1/2}(C\hat{\beta} - C\beta)$：
+\begin{align*}
+  \E(W) &= 0, \quad
+  \Cov(W) = \Sigma_{C}^{-1/2}\Sigma_{C}\Sigma_{C}^{-1/2} = I_{l},
+    \tag*{\small （正态线性变换仍正态，故 $W \sim \mathrm{N}(0, I_{l})$）}\\
+  (C\hat{\beta} - C\beta)^{\T}\Sigma_{C}^{-1}(C\hat{\beta} - C\beta)
+  &= W^{\T}W = \sum_{j=1}^{l} W_{j}^{2} \sim \chi_{l}^{2}.
+    \tag*{\small （$l$ 个独立标准正态变量平方和，即定理 B.10(1)）}
+\end{align*}
+\end{supderiv}
+
+定理 5.4 启发我们构造 $C\beta$ 的如下置信域：
+\[
+  \left\{
+    r : (C\hat{\beta} - r)^{\T}\{C(X^{\T}X)^{-1}C^{\T}\}^{-1}(C\hat{\beta} - r)
+    \leq l\hat{\sigma}^{2} f_{1-\alpha, l, n-p}
+  \right\},
+\]
+其中 $f_{1-\alpha, l, n-p}$ 是 $F_{l, n-p}$ 分布的上 $\alpha$ 分位数。由置信域与假设检验的对偶性，同样可构造关于 $C\beta$ 的水平 $\alpha$ 检验。多数统计软件包都会自动报告基于例 5.1 中 $F$ 统计量的 $P$ 值。
+
+最后指出，定理 5.3 与定理 5.4 中的统计量称为 Wald 型统计量。
+
+\begin{supnote}[补充理解：联合 $F$ 置信椭球与逐分量 $t$ 置信矩形]
+记正定矩阵 $M = \{C(X^{\T}X)^{-1}C^{\T}\}^{-1}$。定理 5.4 给出的置信域 $\{r \in \mathbb{R}^{l} : (C\hat{\beta} - r)^{\T}M(C\hat{\beta} - r) \leq l\hat{\sigma}^{2}f_{1-\alpha, l, n-p}\}$ 是以 $C\hat{\beta}$ 为中心的 $l$ 维椭球，其主轴方向由 $M$ 的特征向量决定，半轴长度与特征值平方根成反比。与之对比，对 $C\beta$ 的 $l$ 个分量分别构造 $1 - \alpha$ 水平 $t$ 置信区间所围成的是轴平行矩形，既忽略了估计量间的相关性，联合覆盖概率也不等于 $1 - \alpha$。当协变量高度相关时，协方差矩阵 $C(X^{\T}X)^{-1}C^{\T}$ 非对角元素绝对值较大，椭球显著倾斜并拉长，与矩形产生大面积错位，因而可能出现各单变量 $t$ 检验均不显著、而联合 $F$ 检验高度显著（或相反）的情形。
+\end{supnote}
+
+\begin{supfig}{联合 $F$ 置信椭圆与逐分量 $t$ 置信矩形的对比（模拟化验数据）}
+\supgraphic[0.92]{D02-3.pdf}
+基于模拟化验数据（$n = 120$，标准化协变量，正态误差 $\sigma = 10\,\mathrm{mmHg}$）比较 $95\%$ 联合 $F$ 置信椭圆与逐分量 $95\%$ $t$ 置信矩形。左图为低相关的年龄与总胆固醇（$r = 0.25$），椭圆接近正立，与矩形形态吻合，原点同在两者之外（$F = 6.60$，$P = 0.0019$；单变量 $P$ 值为 $0.029$ 与 $0.026$）。右图为强相关的总胆固醇与 LDL-C（$r = 0.85$，调整年龄），估计量负相关使椭圆沿负斜率方向强烈拉长，原点落于矩形之内却在椭圆之外：两项单变量 $t$ 检验均不拒绝（$P = 0.67$ 与 $0.091$），而联合 $F$ 检验高度显著（$F = 7.36$，$P = 0.00098$）。
+\end{supfig}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书第 5 章]
+  \prob{5.1}\recmark{} \textbf{极大似然估计量与 OLS。}在正态线性模型下，证明 $\beta$ 的极大似然估计量即 OLS 估计量，而 $\sigma^{2}$ 的极大似然估计量为 $\tilde{\sigma}^{2} = \mathrm{RSS}/n$。比较 $\hat{\sigma}^{2}$ 与 $\tilde{\sigma}^{2}$ 估计 $\sigma^{2}$ 时的均方误差。
+  \par\smallskip\noindent
+  注：均方误差的定义分别为 $\E\{(\hat{\sigma}^{2} - \sigma^{2})^{2}\}$ 与 $\E\{(\tilde{\sigma}^{2} - \sigma^{2})^{2}\}$。
+
+  \prob{5.6}\recmark{} \textbf{多水平处理的方差分析（ANOVA）。}设 $x_{i}$ 为完全随机试验中 $J$ 个处理水平的指示向量，例如当个体 $i$ 接受处理水平 $j$ 时，$x_{i} = e_{j} = (0, \ldots, 1, \ldots, 0)^{\T}$（仅第 $j$ 个分量为 $1$；$j = 1, \ldots, J$）。设 $y_{i}$ 为个体 $i$ 的结局（$i = 1, \ldots, n$）。记 $\mathcal{T}_{j}$ 为接受处理 $j$ 的个体指标集合，$n_{j} = |\mathcal{T}_{j}|$ 为其样本量，$\bar{y}_{j} = n_{j}^{-1}\sum_{i \in \mathcal{T}_{j}} y_{i}$ 为处理 $j$ 下结局的样本均值，定义总均值为 $\bar{y} = n^{-1}\sum_{i=1}^{n} y_{i}$。在正态线性模型 $Y = X\beta + \varepsilon$ 中，可通过检验原假设
+  \[
+    H_{0} : \beta_{1} = \cdots = \beta_{J}
+  \]
+  来判断处理对结局是否存在任何效应。这是检验 $C\beta = 0$ 的一个特例。
+
+  求矩阵 $C$，并证明相应的 $F$ 统计量等于
+  \[
+    F = \frac{\sum_{j=1}^{J} n_{j}(\bar{y}_{j} - \bar{y})^{2}/(J - 1)}{\sum_{j=1}^{J}\sum_{i \in \mathcal{T}_{j}} (y_{i} - \bar{y}_{j})^{2}/(n - J)} \sim F_{J-1, n-J}.
+  \]
+  \par\smallskip\noindent
+  注：（1）这就是 Fisher 的 $F$ 统计量。（2）在这一线性模型设定中，$X$ 不包含全 $1$ 列。（3）矩阵 $C$ 的选取不唯一，但最终的 $F$ 公式唯一。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在一项三臂降压药物随机对照试验中，$n$ 名高血压患者分配至对照组（$0$）与低、高剂量治疗组（$1, 2$），样本量分别为 $n_{0}, n_{1}, n_{2}$（$n_{0} + n_{1} + n_{2} = n$）。以随访收缩压 $Y \in \mathbb{R}^{n}$ 为结局，用组别指示列与已中心化的基线收缩压 $z \in \mathbb{R}^{n}$ 建立线性协方差分析（ANCOVA）模型 $Y = X\beta + \varepsilon$，其中 $X = (D_{0}, D_{1}, D_{2}, z) \in \mathbb{R}^{n \times 4}$ 列满秩，$D_{j} \in \{0, 1\}^{n}$ 为第 $j$ 组指示向量（不含额外全 $1$ 列），$\beta = (\mu_{0}, \mu_{1}, \mu_{2}, \gamma)^{\T}$。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 在假设 5.1（$\varepsilon \sim \mathrm{N}(0, \sigma^{2}I_{n})$）下，写出残差向量 $\hat{\varepsilon} = (I_{n} - H)Y$ 的均值与协方差矩阵，证明 $\hat{\sigma}^{2} = \hat{\varepsilon}^{\T}\hat{\varepsilon}/(n - 4)$ 为 $\sigma^{2}$ 的无偏估计量且满足 $(n - 4)\hat{\sigma}^{2}/\sigma^{2} \sim \chi_{n-4}^{2}$，并说明为何 $\hat{\beta} \indep \hat{\sigma}^{2}$。
+  \item 记高、低剂量相对对照组的疗效差为 $\theta = (\mu_{1} - \mu_{0}, \mu_{2} - \mu_{0})^{\T} = C\beta$。写出对应的 $2 \times 4$ 矩阵 $C$ 并验证其行满秩；仅在假设 4.1（Gauss--Markov 模型）下，证明 $C\hat{\beta}$ 在所有满足 $\E(AY) = C\beta$ 的线性无偏估计量 $AY$ 中具有最小协方差矩阵（按半正定序）。
+  \item 在假设 5.1 下，构造检验原假设 $H_{0} : \mu_{0} = \mu_{1} = \mu_{2}$ 的 $F$ 统计量并写出其精确分布；写出决定 $\theta$ 的 $95\%$ 联合置信椭圆形状与主轴方向的正定矩阵，并说明在不含基线协变量（即模型简化为 $X = (D_{0}, D_{1}, D_{2})$）时，为何 $\hat{\mu}_{1} - \hat{\mu}_{0}$ 与 $\hat{\mu}_{2} - \hat{\mu}_{0}$ 的联合置信椭圆主轴仍相对坐标轴倾斜。
+\end{enumerate}
+\end{selftest}

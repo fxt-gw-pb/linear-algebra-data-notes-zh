@@ -1,0 +1,426 @@
+\compstart{Ding 第 3 章}{多协变量的普通最小二乘法}{Ordinary Least Squares with Multiple Covariates}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（配套 Ding 原书第 3 章）：}承接 Strang 1.5 与 2.2 节，在纯代数框架下导出多协变量 OLS 正规方程与解 $\hat{\beta} = (X^{\T}X)^{-1}X^{\T}Y$、列空间 $\mathcal{C}(X)$ 正交投影与定理 3.2 勾股分解，并刻画帽子矩阵 $H = X(X^{\T}X)^{-1}X^{\T}$ 的对称幂等性、$\rank(H) = \tr(H) = p$ 及分组分块对角结构。记号对照：$X$、$\beta$、$Y$、$\hat{Y} = HY$、$\hat{\varepsilon}$ 与 $H$ 分别对应 Strang 记号的 $A$、$x$、$b$、$p = Pb$、$e$ 与 $P$（区别于 Strang 1.5 节中的反射矩阵 $H$）。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 2.4 节（PDF 第 21--43 页）与 6.2--6.4 节（PDF 第 91--139 页）用于哑变量编码与正态线性模型投影；《统计学习要素（ESL）译注版》卷一 2.3、3.2 节（PDF 第 12、52 页起）建构最小二乘几何，7.6 节（PDF 第 209 页起）以 $\tr(H)$ 定义有效参数个数；《因果推断译注版》卷一 Ding 4.4、6.2 节（PDF 第 61、73 页起）用于随机试验回归调整，卷四 24.3 节（PDF 第 10 页起）用于正交投影；《生存分析译注版》第 3 章延伸（PDF 第 118 页）讨论哑变量设计矩阵。
+
+\textbf{对应课堂视频：}本章为配套译读，MIT 18.065（2018 年春）无单讲对应；投影与最小二乘基础见第 3、9 讲（B 站双语合集 \texttt{BV1b4411j7V3} 第 3、9 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录）。
+\end{guidebox}
+
+本章给出普通最小二乘法（OLS）的代数结果，这些结果均不依赖任何随机性假设。
+
+\compsub{Ding 3.1}{OLS 公式}
+
+回顾前文定义的结局向量与协变量矩阵：
+\[
+  Y = \begin{pmatrix}
+    y_{1} \\
+    y_{2} \\
+    \vdots \\
+    y_{n}
+  \end{pmatrix},
+  \qquad
+  X = \begin{pmatrix}
+    x_{11} & x_{12} & \cdots & x_{1p} \\
+    x_{21} & x_{22} & \cdots & x_{2p} \\
+    \vdots & \vdots &        & \vdots \\
+    x_{n1} & x_{n2} & \cdots & x_{np}
+  \end{pmatrix}.
+\]
+视具体需要，常将 $X$ 写成行向量或列向量的组合：
+\[
+  X = \begin{pmatrix}
+    x_{1}^{\T} \\
+    x_{2}^{\T} \\
+    \vdots \\
+    x_{n}^{\T}
+  \end{pmatrix}
+  = (X_{1}, \ldots, X_{p}),
+\]
+其中 $x_{i}^{\T} = (x_{i1}, \ldots, x_{ip})$ 为个体 $i$ 的协变量行向量，$X_{j} = (x_{1j}, \ldots, x_{nj})^{\T}$ 为所有个体第 $j$ 个协变量构成的列向量。
+
+我们希望寻找数据的“最佳”线性拟合 $(x_{i}, \hat{y}_{i})_{i=1}^{n}$，其中
+\[
+  \hat{y}_{i} = x_{i}^{\T}\hat{\beta} = \hat{\beta}_{1} x_{i1} + \cdots + \hat{\beta}_{p} x_{ip},
+\]
+这里的“最佳”是指满足
+\begin{align}
+  \hat{\beta}
+  &= \arg\min_{b \in \mathbb{R}^{p}} n^{-1}\sum_{i=1}^{n} (y_{i} - x_{i}^{\T} b)^{2} \tag{Ding 3.1} \\
+  &= \arg\min_{b \in \mathbb{R}^{p}} n^{-1}\|Y - X b\|^{2}, \tag{Ding 3.2}
+\end{align}
+其中 $\hat{\beta} = (\hat{\beta}_{1}, \ldots, \hat{\beta}_{p})^{\T}$ 称为 OLS 系数，$\hat{y}_{i}$ 称为拟合值，$\hat{\varepsilon}_{i} = y_{i} - \hat{y}_{i}$ 称为残差。
+
+式 (3.1) 中的目标函数是关于 $b$ 的二次函数，当 $b$ 趋于无穷大时该函数也趋于无穷大，因而必存在极小值点 $\hat{\beta}$，满足一阶条件
+\[
+  -\frac{2}{n}\sum_{i=1}^{n} x_{i}(y_{i} - x_{i}^{\T}\hat{\beta}) = 0,
+\]
+化简得
+\begin{equation}
+  \sum_{i=1}^{n} x_{i}(y_{i} - x_{i}^{\T}\hat{\beta}) = 0, \tag{Ding 3.3}
+\end{equation}
+等价地，写成矩阵形式为
+\begin{equation}
+  X^{\T}(Y - X\hat{\beta}) = 0. \tag{Ding 3.4}
+\end{equation}
+式 (3.3) 与式 (3.4) 称为 OLS 的\term{正规方程}{normal equation}，由此推出下面的核心定理：
+
+\paragraph{定理 3.1}
+若 $X^{\T}X = \sum_{i=1}^{n} x_{i}x_{i}^{\T}$ 非退化，则式 (3.1) 与式 (3.2) 所定义的 OLS 系数为
+\begin{align*}
+  \hat{\beta}
+  &= \left(\sum_{i=1}^{n} x_{i}x_{i}^{\T}\right)^{-1}\left(\sum_{i=1}^{n} x_{i}y_{i}\right) \\
+  &= (X^{\T}X)^{-1}X^{\T}Y.
+\end{align*}
+
+\begin{supderiv}[补充推导：目标函数求导与严格凸性]
+记 $f(b) = n^{-1}\sum_{i=1}^{n}(y_{i} - x_{i}^{\T}b)^{2}$。对分量 $b_{j}$ 求偏导：
+\begin{align*}
+  \frac{\partial f(b)}{\partial b_{j}}
+  &= \frac{1}{n}\sum_{i=1}^{n} 2(y_{i} - x_{i}^{\T}b)\,\frac{\partial(y_{i} - x_{i}^{\T}b)}{\partial b_{j}}
+    \tag*{\small （链式法则）}\\
+  &= -\frac{2}{n}\sum_{i=1}^{n} x_{ij}(y_{i} - x_{i}^{\T}b).
+    \tag*{\small （$x_{i}^{\T}b$ 对 $b_{j}$ 求导得 $x_{ij}$）}
+\end{align*}
+排成列向量即得 $\nabla f(b) = -\frac{2}{n}X^{\T}(Y - Xb)$，令其为零得式 (3.3)--(3.4)。再对 $b_{k}$ 求导得 Hessian 矩阵：
+\begin{align*}
+  \frac{\partial^{2} f(b)}{\partial b_{j}\partial b_{k}}
+  &= \frac{2}{n}\sum_{i=1}^{n} x_{ij}x_{ik} = \frac{2}{n}(X^{\T}X)_{jk},
+    \tag*{\small （二阶偏导写为矩阵元）}\\
+  \alpha^{\T}\nabla^{2} f(b)\alpha
+  &= \frac{2}{n}\alpha^{\T}X^{\T}X\alpha = \frac{2}{n}\|X\alpha\|^{2} \geq 0.
+    \tag*{\small （半正定二次型）}
+\end{align*}
+当 $X^{\T}X$ 非退化时对非零 $\alpha$ 严格大于零，$f(b)$ 严格凸，一阶条件给出唯一极小值。
+\end{supderiv}
+
+\emph{关于定理 3.1 中两种等价形式的说明。}OLS 系数两种形式的等价性源于
+\[
+  X^{\T}X = (x_{1}, \ldots, x_{n}) \begin{pmatrix}
+    x_{1}^{\T} \\
+    x_{2}^{\T} \\
+    \vdots \\
+    x_{n}^{\T}
+  \end{pmatrix}
+  = \sum_{i=1}^{n} x_{i}x_{i}^{\T},
+\]
+以及
+\[
+  X^{\T}Y = (x_{1}, \ldots, x_{n}) \begin{pmatrix}
+    y_{1} \\
+    y_{2} \\
+    \vdots \\
+    y_{n}
+  \end{pmatrix}
+  = \sum_{i=1}^{n} x_{i}y_{i}.
+\]
+视具体讨论需要，这两种形式在后文中都很有用。
+
+\emph{关于定理 3.1 条件的说明。}定理 3.1 要求 $X^{\T}X$ 非退化，即对任意非零向量 $\alpha = (\alpha_{1}, \ldots, \alpha_{p})^{\T} \in \mathbb{R}^{p}$，必有
+\[
+  \alpha^{\T}X^{\T}X\alpha = \|X\alpha\|^{2} \neq 0,
+\]
+这等价于
+\[
+  X\alpha = \alpha_{1}X_{1} + \cdots + \alpha_{p}X_{p} \neq 0,
+\]
+即 $X$ 的各列\term{线性无关}{linearly independent}。\footnote{本书在不同语境下涉及英文中不同的“independence”概念，有时容易引起混淆。在线性代数中，若一组向量的任意非零线性组合均不为零，则称它们\emph{线性无关}（linearly independent），参见 Ding 附录 A；在概率论中，若两个随机变量的联合密度可分解为边际分布的乘积，则称它们\emph{独立}（independent），参见 Ding 附录 B。}这实质上排除了设计矩阵 $X$ 中的冗余列：若 $X_{1}$ 可由其余列线性表示，即存在 $(c_{2}, \ldots, c_{p})$ 使得 $X_{1} = c_{2}X_{2} + \cdots + c_{p}X_{p}$，则 $X^{\T}X$ 退化。
+
+除非另有说明，全书均假定如下条件成立。
+
+\paragraph{条件 3.1}
+$X$ 的列向量线性无关。
+
+\begin{supderiv}[补充推导：$X^{\T}X$ 非退化与列线性无关的等价性]
+证对称阵 $X^{\T}X$ 非退化、$\forall\alpha \neq 0$ 有 $\|X\alpha\|^{2} \neq 0$ 与 $X$ 列线性无关等价。
+
+（1）$X^{\T}X$ 非退化 $\Rightarrow$ 逆否证 $\alpha^{\T}X^{\T}X\alpha = 0 \Rightarrow \alpha = 0$：
+\begin{align*}
+  \alpha^{\T}X^{\T}X\alpha = 0
+  &\implies \|X\alpha\|^{2} = 0 \implies X\alpha = 0
+    \tag*{\small （欧氏范数性质）}\\
+  &\implies X^{\T}X\alpha = 0 \implies \alpha = 0.
+    \tag*{\small （左乘 $X^{\T}$ 及非退化）}
+\end{align*}
+（2）$\forall\alpha \neq 0,\ \|X\alpha\|^{2} \neq 0 \Rightarrow X\alpha = \sum_{j=1}^{p}\alpha_{j}X_{j} \neq 0$，即列线性无关。
+
+（3）$X$ 列线性无关 $\Rightarrow X^{\T}X$ 非退化：
+\begin{align*}
+  X^{\T}X\alpha = 0
+  &\implies \alpha^{\T}X^{\T}X\alpha = \|X\alpha\|^{2} = 0
+    \tag*{\small （左乘 $\alpha^{\T}$）}\\
+  &\implies X\alpha = 0 \implies \alpha = 0.
+    \tag*{\small （列线性无关）}
+\end{align*}
+故三者等价，且条件 3.1 下 $X^{\T}X$ 对称正定。
+\end{supderiv}
+
+\compsub{Ding 3.2}{OLS 的几何解释}
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.78]{ding3-1.png}   % 源码原图：src/ding/source/figures/olsgeometry.png
+  \caption*{\textbf{Ding 图 3.1}\quad OLS 的几何解释}
+\end{figure}
+
+OLS 具有清晰的几何解释。Ding 图 3.1 展示了 $n = 3$、$p = 2$ 时的几何情形。对任意 $b = (b_{1}, \ldots, b_{p})^{\T} \in \mathbb{R}^{p}$ 与 $X = (X_{1}, \ldots, X_{p}) \in \mathbb{R}^{n \times p}$，
+\[
+  Xb = (X_{1}, \ldots, X_{p}) \begin{pmatrix}
+    b_{1} \\
+    \vdots \\
+    b_{p}
+  \end{pmatrix}
+  = b_{1}X_{1} + \cdots + b_{p}X_{p}
+\]
+表示设计矩阵 $X$ 列向量的线性组合。因此，OLS 问题就是寻找 $X$ 列向量的最佳线性组合来逼近响应向量 $Y$。回顾 $X$ 列向量的全体线性组合构成 $X$ 的列空间，记作\footnote{线性代数基础知识可复习 Ding 附录 A。}
+\[
+  \mathcal{C}(X) = \{b_{1}X_{1} + \cdots + b_{p}X_{p} : b_{1}, \ldots, b_{p} \in \mathbb{R}\}.
+\]
+于是，OLS 问题就是在 $\mathcal{C}(X)$ 中寻找距离 $Y$ 最近的向量。从几何上看，该向量必为 $Y$ 在 $\mathcal{C}(X)$ 上的投影。由投影的性质，残差向量 $\hat{\varepsilon} = Y - X\hat{\beta}$ 必与 $\mathcal{C}(X)$ 正交，等价地，残差向量与 $X_{1}, \ldots, X_{p}$ 均正交。这一几何直观表明
+\[
+  X_{1}^{\T}\hat{\varepsilon} = 0, \ldots, X_{p}^{\T}\hat{\varepsilon} = 0.
+\]
+写成矩阵形式为
+\[
+  X^{\T}\hat{\varepsilon}
+  = \begin{pmatrix}
+    X_{1}^{\T}\hat{\varepsilon} \\
+    \vdots \\
+    X_{p}^{\T}\hat{\varepsilon}
+  \end{pmatrix}
+  = 0,
+\]
+这等价于
+\[
+  X^{\T}(Y - X\hat{\beta}) = 0,
+\]
+即正规方程 (3.4)。以上论证给出了定理 3.1 中 OLS 公式的几何推导。
+
+在 Ding 图 3.1 中，由于三角形 ABC 是直角三角形，拟合向量 $\hat{Y} = X\hat{\beta}$ 与残差向量 $\hat{\varepsilon}$ 正交，且由勾股定理可得
+\[
+  \|Y\|^{2} = \|X\hat{\beta}\|^{2} + \|\hat{\varepsilon}\|^{2}.
+\]
+
+下面的定理陈述了一个代数事实，由此可得到 OLS 公式的另一种证明。该定理本质上就是 Ding 图 3.1 中直角三角形 BCD 的勾股定理。
+
+\paragraph{定理 3.2}
+对任意 $b \in \mathbb{R}^{p}$，均有如下分解：
+\[
+  \|Y - Xb\|^{2} = \|Y - X\hat{\beta}\|^{2} + \|X(\hat{\beta} - b)\|^{2},
+\]
+从而 $\|Y - Xb\|^{2} \geq \|Y - X\hat{\beta}\|^{2}$，且等号成立当且仅当 $b = \hat{\beta}$。
+
+\begin{proof}[定理 3.2 的证明]
+对 $\|Y - Xb\|^{2}$ 作如下分解：
+\begin{align*}
+  \|Y - Xb\|^{2}
+  &= (Y - Xb)^{\T}(Y - Xb) \\
+  &= (Y - X\hat{\beta} + X\hat{\beta} - Xb)^{\T}(Y - X\hat{\beta} + X\hat{\beta} - Xb) \\
+  &= (Y - X\hat{\beta})^{\T}(Y - X\hat{\beta}) + (X\hat{\beta} - Xb)^{\T}(X\hat{\beta} - Xb) \\
+  &\quad + (Y - X\hat{\beta})^{\T}(X\hat{\beta} - Xb) + (X\hat{\beta} - Xb)^{\T}(Y - X\hat{\beta}).
+\end{align*}
+第一项等于 $\|Y - X\hat{\beta}\|^{2}$，第二项等于 $\|X(\hat{\beta} - b)\|^{2}$。只需证明最后两项为零。由这两项的对称性，仅需证明最后一项为零。由 OLS 的正规方程 (3.4)，即有
+\[
+  (X\hat{\beta} - Xb)^{\T}(Y - X\hat{\beta})
+  = (\hat{\beta} - b)^{\T} X^{\T}(Y - X\hat{\beta})
+  = 0. \qedhere
+\]
+\end{proof}
+
+本节最后讨论截距项在 OLS 中的作用。
+
+\emph{截距项在 OLS 中的作用。}在大多数应用中，$X$ 包含一列 $1_{n} = (1, \ldots, 1)^{\T}$。在此情形下，有
+\[
+  1_{n}^{\T}\hat{\varepsilon} = 0,
+\]
+因而
+\[
+  n^{-1}\sum_{i=1}^{n}\hat{\varepsilon}_{i} = 0.
+\]
+也就是说，只要 OLS 中包含截距项，残差便自动中心化，其均值为 $0$。
+
+\begin{supfig}{OLS 目标函数的二次型分解与截距项的残差中心化作用（模拟化验数据）}
+\supgraphic[0.92]{D01-1.pdf}
+基于模拟化验数据（$n = 200$，收缩压为结局）。左图展示定理 3.2 分解：列满秩时沿年龄斜率偏离 $t$ 使目标函数在最小均方残差 $225.39$ 之上按二次项 $n^{-1}\|X(\hat{\beta}-b)\|^{2}$ 抬升并具唯一极小值；加入冗余列后沿零空间移动则呈平底。右图对比年龄回归：含截距时残差均值严格为 $0.00$；省略截距后残差均值偏离至 $+2.76\text{ mmHg}$ 且呈负向趋势。
+\end{supfig}
+
+\compsub{Ding 3.3}{OLS 中的投影矩阵}
+
+Ding 3.2 节的几何解释也表明，$\hat{Y} = X\hat{\beta}$ 是如下问题的解：
+\[
+  \hat{Y} = \arg\min_{v \in \mathcal{C}(X)} \|Y - v\|^{2}.
+\]
+由定理 3.1，有 $\hat{Y} = X\hat{\beta} = HY$，其中
+\[
+  H = X(X^{\T}X)^{-1}X^{\T}
+\]
+是一个 $n \times n$ 矩阵。将其称为\term{帽子矩阵}{hat matrix}，因为它左乘 $Y$ 时相当于给 $Y$ 戴上一顶“帽子”。在代数上，可以证明 $H$ 是一个投影矩阵\footnote{投影矩阵的定义与性质可复习 Ding 附录 A。}，因为
+\begin{align*}
+  H^{2}
+  &= X(X^{\T}X)^{-1}X^{\T}X(X^{\T}X)^{-1}X^{\T} \\
+  &= X(X^{\T}X)^{-1}X^{\T} \\
+  &= H,
+\end{align*}
+且
+\begin{align*}
+  H^{\T}
+  &= \{X(X^{\T}X)^{-1}X^{\T}\}^{\T} \\
+  &= X(X^{\T}X)^{-1}X^{\T} \\
+  &= H.
+\end{align*}
+$H$ 的秩等于它的迹，因此
+\begin{align*}
+  \rank(H) = \tr(H)
+  &= \tr\{X(X^{\T}X)^{-1}X^{\T}\} \\
+  &= \tr\{(X^{\T}X)^{-1}X^{\T}X\} \\
+  &= \tr(I_{p}) \\
+  &= p.
+\end{align*}
+
+\begin{supderiv}[补充推导：$\rank(H) = \tr(H)$ 与迹的循环不变性]
+设 $Hv = \lambda v$（$v \neq 0$）：
+\begin{align*}
+  \lambda^{2} v &= H(Hv) = H^{2}v = Hv = \lambda v
+    \tag*{\small （幂等性 $H^{2} = H$）}\\
+  (\lambda^{2} - \lambda)v &= 0 \implies \lambda \in \{0, 1\}.
+    \tag*{\small （$v \neq 0$）}
+\end{align*}
+因 $H$ 实对称，有正交分解 $H = Q\Lambda Q^{\T}$；记特征值 $1$ 的重数为 $r$：
+\begin{align*}
+  \rank(H) &= \rank(Q\Lambda Q^{\T}) = \rank(\Lambda) = r,
+    \tag*{\small （正交相似保秩）}\\
+  \tr(H) &= \tr(Q\Lambda Q^{\T}) = \tr(\Lambda Q^{\T}Q) = \tr(\Lambda) = r,
+    \tag*{\small （迹循环不变性与 $Q^{\T}Q = I_{n}$）}
+\end{align*}
+故 $\rank(H) = \tr(H)$。其中对任意 $A \in \mathbb{R}^{m \times k}$、$B \in \mathbb{R}^{k \times m}$：
+\begin{align*}
+  \tr(AB) &= \sum_{i=1}^{m}\sum_{j=1}^{k} a_{ij}b_{ji}
+    \tag*{\small （迹与乘法定义）}\\
+  &= \sum_{j=1}^{k}\sum_{i=1}^{m} b_{ji}a_{ij} = \tr(BA).
+    \tag*{\small （交换求和次序）}
+\end{align*}
+取 $A = X$、$B = (X^{\T}X)^{-1}X^{\T}$ 即得 $\tr(H) = \tr(I_{p}) = p$。
+\end{supderiv}
+
+投影矩阵 $H$ 具有以下几何解释。
+
+\paragraph{命题 3.1}
+投影矩阵 $H = X(X^{\T}X)^{-1}X^{\T}$ 满足：
+\begin{enumerate}[label=(G\arabic*)]
+  \item $Hv = v$ 当且仅当 $v \in \mathcal{C}(X)$；
+  \item $Hw = 0$ 当且仅当 $w \perp \mathcal{C}(X)$。
+\end{enumerate}
+
+回顾 $\mathcal{C}(X)$ 为 $X$ 的列空间。(G1) 表明，将 $\mathcal{C}(X)$ 中的任意向量投影到 $\mathcal{C}(X)$ 上不会改变该向量；(G2) 表明，将与 $\mathcal{C}(X)$ 正交的任意向量投影到 $\mathcal{C}(X)$ 上得到零向量。
+
+\begin{proof}[命题 3.1 的证明]
+首先证明 (G1)。若 $v \in \mathcal{C}(X)$，则存在某个 $b$ 使得 $v = Xb$，从而
+\[
+  Hv = X(X^{\T}X)^{-1}X^{\T}Xb = Xb = v.
+\]
+反之，若 $v = Hv$，则 $v = X(X^{\T}X)^{-1}X^{\T}v = Xb$，其中 $b = (X^{\T}X)^{-1}X^{\T}v$，这保证了 $v \in \mathcal{C}(X)$。
+
+接下来证明 (G2)。若 $w \perp \mathcal{C}(X)$，则 $w$ 与 $X$ 的所有列向量正交，即 $X_{j}^{\T}w = 0 \quad (j = 1, \ldots, p)$。写成矩阵形式为 $X^{\T}w = 0$，从而
+\[
+  Hw = X(X^{\T}X)^{-1}X^{\T}w = 0.
+\]
+反之，若 $Hw = X(X^{\T}X)^{-1}X^{\T}w = 0$，则 $w^{\T}X(X^{\T}X)^{-1}X^{\T}w = 0$。在条件 3.1 下，$(X^{\T}X)^{-1}$ 为正定矩阵，故 $X^{\T}w = 0$，从而 $w \perp \mathcal{C}(X)$。
+\end{proof}
+
+\begin{supderiv}[补充推导：命题 3.1(G2) 的正定性与初等证法]
+（1）记 $S = X^{\T}X$，条件 3.1 下 $S$ 对称正定。对非零 $u \in \mathbb{R}^{p}$，令 $\alpha = S^{-1}u \neq 0$：
+\begin{align*}
+  u^{\T}(X^{\T}X)^{-1}u
+  &= (S\alpha)^{\T} S^{-1} (S\alpha)
+    \tag*{\small （代入 $u = S\alpha$）}\\
+  &= \alpha^{\T} X^{\T}X\alpha = \|X\alpha\|^{2} > 0,
+    \tag*{\small （$S$ 对称及条件 3.1）}
+\end{align*}
+故 $(X^{\T}X)^{-1}$ 正定，由 $(X^{\T}w)^{\T}(X^{\T}X)^{-1}(X^{\T}w) = 0$ 得 $X^{\T}w = 0$。
+
+（2）初等证法：对 $Hw = 0$ 直接左乘 $X^{\T}$，
+\begin{align*}
+  0 = X^{\T}Hw
+  &= X^{\T}X(X^{\T}X)^{-1}X^{\T}w
+    \tag*{\small （代入 $H$ 定义）}\\
+  &= I_{p} X^{\T}w = X^{\T}w,
+    \tag*{\small （逆阵抵消）}
+\end{align*}
+即得 $w \perp \mathcal{C}(X)$。
+\end{supderiv}
+
+记 $H = (h_{ij})_{1 \leq i, j \leq n}$，$\hat{y} = (\hat{y}_{1}, \ldots, \hat{y}_{n})^{\T}$，则有另一条基本恒等式：
+\begin{align*}
+  \hat{y}_{i}
+  &= \sum_{j=1}^{n} h_{ij}y_{j} \\
+  &= h_{ii}y_{i} + \sum_{j \neq i} h_{ij}y_{j}.
+\end{align*}
+上式表明，预测值 $\hat{y}_{i}$ 是所有个体结局的线性组合，其系数取决于 $H$。此外，若 $X$ 包含截距列 $1_{n} = (1, \ldots, 1)^{\T}$，则
+\begin{equation}
+  H 1_{n} = 1_{n}, \tag{Ding 3.5}
+\end{equation}
+由此推出
+\begin{equation}
+  \sum_{j=1}^{n} h_{ij} = 1 \quad (i = 1, \ldots, n), \tag{Ding 3.6}
+\end{equation}
+因而 $\hat{y}_{i}$ 是所有个体结局的加权平均。尽管这些权重之和为 $1$，其中仍可能有部分权重为负。请读者自行确认式 (3.5) 与式 (3.6) 的结论，参见 Ding 原书习题 3.6。
+
+一般情况下，帽子矩阵的形式较为复杂；但当协变量为表示分组的哑变量时，它具有更显式的形式。下面给出两个例子。
+
+\paragraph{例 3.1}
+在包含 $n_{1}$ 个处理组个体与 $n_{0}$ 个对照组个体的处理-对照试验中，矩阵 $X$ 包含常数列 $1$ 和表示处理的哑变量：
+\[
+  X = \begin{pmatrix}
+    1_{n_{1}} & 1_{n_{1}} \\
+    1_{n_{0}} & 0_{n_{0}}
+  \end{pmatrix}.
+\]
+可以证明，
+\[
+  H = \diag\{n_{1}^{-1} 1_{n_{1}} 1_{n_{1}}^{\T},\, n_{0}^{-1} 1_{n_{0}} 1_{n_{0}}^{\T}\}.
+\]
+
+\paragraph{例 3.2}
+在一项试验中，设有 $n_{j}$ 个个体接受处理水平 $j$（$j = 1, \ldots, J$），协变量矩阵 $X$ 包含表示各处理水平的 $J$ 个哑变量：
+\[
+  X = \diag\{1_{n_{1}}, \ldots, 1_{n_{J}}\}.
+\]
+可以证明，
+\[
+  H = \diag\{n_{1}^{-1} 1_{n_{1}} 1_{n_{1}}^{\T}, \ldots, n_{J}^{-1} 1_{n_{J}} 1_{n_{J}}^{\T}\}.
+\]
+
+例 3.1 与例 3.2 的证明留作习题 3.7。
+
+\begin{supfig}{帽子矩阵的行权重分布与分组哑变量的分块对角结构（模拟化验数据）}
+\supgraphic[0.92]{D01-2.pdf}
+取模拟化验数据前 $n = 45$ 人。左图展示含截距与年龄回归的行权重 $h_{ij}$（每行和恒为 $1$）：均值附近个体（$58$ 岁）权重平缓贴近 $1/n$，高龄个体（$80$ 岁）自身权重达 $h_{ii} = 0.13$ 并在 $17$ 名年轻个体处取负权重（最低 $-0.07$）。右图按 BMI 分三组（$25$、$15$、$5$ 人）构造例 3.2 的哑变量设计，帽子矩阵呈分块对角且各块常值为 $1/n_{j}$，满足 $\tr(H) = \rank(H) = 3$。
+\end{supfig}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书第 3 章]
+  \prob{3.4}\recmark{} \textbf{OLS 的不变性。}下面的定理 3.3 陈述了 OLS 的不变性，试证明定理 3.3。
+  \par\smallskip\noindent\textbf{定理 3.3}\quad
+  假定 $X^{\T}X$ 非退化，$\Gamma$ 为 $p \times p$ 非退化矩阵，定义 $\tilde{X} = X\Gamma$。将 $Y$ 对 $X$ 作 OLS 拟合，得到系数 $\hat{\beta}$、拟合值 $\hat{Y}$ 与残差 $\hat{\varepsilon}$；将 $Y$ 对 $\tilde{X}$ 作 OLS 拟合，得到系数 $\tilde{\beta}$、拟合值 $\tilde{Y}$ 与残差 $\tilde{\varepsilon}$。则有
+  \[
+    \hat{\beta} = \Gamma \tilde{\beta}, \quad
+    \hat{Y} = \tilde{Y}, \quad
+    \hat{\varepsilon} = \tilde{\varepsilon}.
+  \]
+  注：从线性代数的视角看，当 $\Gamma$ 为非退化矩阵时，$X$ 与 $X\Gamma$ 具有相同的列空间：
+  \[
+    \{Xb : b \in \mathbb{R}^{p}\} = \{X\Gamma c : c \in \mathbb{R}^{p}\}.
+  \]
+  因此，$Y$ 在这一共同列空间上的投影必然唯一。
+
+  \prob{3.7}\recmark{} \textbf{特殊帽子矩阵。}验证例 3.1 与例 3.2 中的帽子矩阵公式。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在一项三臂临床试验中，共有 $n = n_{1} + n_{2} + n_{3}$ 名高血压患者分别接受安慰剂、低剂量与高剂量治疗，结局向量 $Y \in \mathbb{R}^{n}$ 为随访期末收缩压。记 $D_{1}, D_{2}, D_{3} \in \mathbb{R}^{n}$ 为对应三组的指示列向量（属于第 $j$ 组取 $1$，否则取 $0$），$1_{n} = (1, \ldots, 1)^{\T}$ 为全 $1$ 列向量。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 若构造含截距与全部三组指示变量的设计矩阵 $X_{\mathrm{full}} = (1_{n}, D_{1}, D_{2}, D_{3})$，说明为何 $X_{\mathrm{full}}$ 违反条件 3.1 且 $X_{\mathrm{full}}^{\T}X_{\mathrm{full}}$ 退化（即所谓哑变量陷阱）。
+  \item 比较无截距分组编码 $X_{\mathrm{cell}} = (D_{1}, D_{2}, D_{3})$ 与以安慰剂为参照组的编码 $X_{\mathrm{ref}} = (1_{n}, D_{2}, D_{3})$：写出非退化矩阵 $\Gamma \in \mathbb{R}^{3 \times 3}$ 使 $X_{\mathrm{ref}} = X_{\mathrm{cell}}\Gamma$，据此说明两模型具有相同的帽子矩阵 $H$、拟合值 $\hat{Y}$ 与残差 $\hat{\varepsilon}$；并说明尽管 $X_{\mathrm{cell}}$ 未显式列出 $1_{n}$，其残差仍满足全局均值与各组内均值均为零。
+  \item 若在 $X_{\mathrm{ref}}$ 中再加入一列基线收缩压向量 $Z \in \mathbb{R}^{n}$，设扩充后的 $n \times 4$ 矩阵 $\tilde{X} = (X_{\mathrm{ref}}, Z)$ 列线性无关，对应帽子矩阵为 $\tilde{H}$、残差为 $\tilde{\varepsilon} = (I_{n} - \tilde{H})Y$。求 $\rank(\tilde{H})$ 与 $\tr(\tilde{H})$，并利用列空间包含关系比较 $\|\tilde{\varepsilon}\|^{2}$ 与 $\|\hat{\varepsilon}\|^{2}$ 的大小。
+\end{enumerate}
+\end{selftest}

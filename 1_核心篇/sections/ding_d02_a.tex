@@ -1,0 +1,446 @@
+\compstart{Ding 第 4 章}{Gauss--Markov 模型与定理}{Gauss--Markov Model and Gauss--Markov Theorem}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应 Ding 原书第 4 章，接 Strang 2.2 节与 Ding 第 3 章）：}本章在纯代数 OLS 之上引入设计矩阵 $X$ 列满秩、球形误差 $\Cov(\varepsilon) = \sigma^{2}I_{n}$ 的 Gauss--Markov 模型，依次导出 $\hat{\beta}$、$\hat{Y}$ 与 $\hat{\varepsilon}$ 的均值与协方差矩阵（定理 4.1、4.2）、残差方差无偏估计量 $\hat{\sigma}^{2} = \mathrm{RSS}/(n - p)$（定理 4.3），并以半正定序证明 OLS 是最佳线性无偏估计量（BLUE，定理 4.4）。若 $X$ 秩亏（如无约束哑变量编码），$\beta$ 本身不可唯一识别，需借广义逆与可估函数 $c^{\T}\beta$ 讨论最优线性无偏估计，常规应用中使用 Strang 2.2 节的 Moore--Penrose 伪逆 $X^{+}$ 已够用（系统论述见吴密霞、王松桂《线性模型引论》第 2 版）。记号对照：$X \in \mathbb{R}^{n \times p}$、$\beta$、$Y$、帽子矩阵 $H$ 与残差 $\hat{\varepsilon}$ 分别对应 Strang 2.2 节的 $A$（$m \times n$）、$x$、$b$、投影矩阵 $P$ 与误差 $e$；4.4 节中的正定权阵 $\Sigma$ 不同于 Strang 的奇异值矩阵。
+
+\textbf{在统计与机器学习中用在哪里：}《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）专述线性回归与 Gauss--Markov 定理，卷一 3.4 节（PDF 第 72 页起）及 CASI 第 7 章（PDF 第 114 页起）讨论岭回归、lasso 与 James--Stein 估计如何在高维情形突破无偏限制以换取更低均方误差；《GLM / LMM 译注版》卷一 Dobson 第 6 章 6.2--6.3 节（PDF 第 91--139 页）用于正态线性模型与多重回归，卷三 Fitzmaurice 第 4 章（PDF 第 76--88 页）与第 8 章 8.6--8.7 节（PDF 第 155--194 页）将线性无偏最优推广至广义最小二乘与线性混合效应模型的 BLUP 收缩预测；《因果推断译注版》卷一 Ding 第 4 章 4.4 节（PDF 第 61 页起）与 Ding 第 6 章 6.2 节（PDF 第 73 页起）将线性回归用于完全随机试验的效应估计与回归调整。
+
+\textbf{对应课堂视频：}本章为配套译读，MIT 18.065（2018 年春）无对应单讲视频；最小二乘基础可回顾第 9 讲（B 站双语字幕合集 \texttt{BV1b4411j7V3} 第 9 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录，目前含第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+不引入任何随机性假设时，Ding 第 3 章中的 OLS 纯属代数结论。若要讨论 OLS 的统计性质，就必须引入统计建模假设。本章聚焦于 Gauss--Markov 模型。
+
+\compsub{Ding 4.1}{Gauss--Markov 模型}
+
+一个简单的出发点是下面这个设计矩阵 $X$ 固定、未知参数为 $(\beta, \sigma^{2})$ 的 Gauss--Markov 模型。
+
+\paragraph{假设 4.1（Gauss--Markov 模型）}
+设
+\[
+  Y = X\beta + \varepsilon,
+\]
+其中设计矩阵 $X$ 固定且列向量线性无关，随机误差项 $\varepsilon$ 的前二阶矩满足
+\begin{align*}
+  \E(\varepsilon) &= 0, \\
+  \Cov(\varepsilon) &= \sigma^{2}I_{n}.
+\end{align*}
+未知参数为 $(\beta, \sigma^{2})$。
+
+Gauss--Markov 模型假定 $Y$ 的均值为 $X\beta$，协方差矩阵为 $\sigma^{2}I_{n}$。在个体层面上，该模型也可写为
+\[
+  y_{i} = x_{i}^{\T}\beta + \varepsilon_{i} \qquad (i = 1, \ldots, n),
+\]
+其中各误差项互不相关，且均值为 $0$、方差为 $\sigma^{2}$。
+
+$X$ 为固定矩阵这一假设并非本质限制，因为即便将 $X$ 视为随机矩阵，也可以在给定 $X$ 的条件下展开分析。每个 $y_{i}$ 的均值均关于 $x_{i}$ 呈线性关系且共享同一系数向量 $\beta$，这可能是一项很强的假设；同样很强的还有各误差项具有相同方差 $\sigma^{2}$ 的\term{同方差性}{homoskedasticity}\footnote{本书不将其拼写为 \emph{homoscedasticity}，因为字母“k”更能体现方差的含义。McCulloch（1985）给出了颇具说服力的论证，亦见 Paloyo（2014）。}假设。暂且撇开对这些假设的质疑，下面在 Gauss--Markov 模型下推导 $\hat{\beta}$ 的性质。
+
+\compsub{Ding 4.2}{OLS 估计量的性质}
+
+首先推导 $\hat{\beta} = (X^{\T}X)^{-1}X^{\T}Y$ 的均值与协方差。
+
+\paragraph{定理 4.1}
+在假设 4.1 下，有
+\begin{align*}
+  \E(\hat{\beta}) &= \beta, \\
+  \Cov(\hat{\beta}) &= \sigma^{2}(X^{\T}X)^{-1}.
+\end{align*}
+
+\begin{proof}[定理 4.1 的证明]
+由于 $\E(Y) = X\beta$，有
+\begin{align*}
+  \E(\hat{\beta})
+  &= \E\{(X^{\T}X)^{-1}X^{\T}Y\} \\
+  &= (X^{\T}X)^{-1}X^{\T}\E(Y) \\
+  &= (X^{\T}X)^{-1}X^{\T}X\beta \\
+  &= \beta.
+\end{align*}
+由于 $\Cov(Y) = \sigma^{2}I_{n}$，有
+\begin{align*}
+  \Cov(\hat{\beta})
+  &= \Cov\{(X^{\T}X)^{-1}X^{\T}Y\} \\
+  &= (X^{\T}X)^{-1}X^{\T}\Cov(Y)X(X^{\T}X)^{-1} \\
+  &= \sigma^{2}(X^{\T}X)^{-1}X^{\T}X(X^{\T}X)^{-1} \\
+  &= \sigma^{2}(X^{\T}X)^{-1}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{supderiv}[补充推导：随机向量线性变换的协方差与 $(X^{\T}X)^{-1}$ 的对称性]
+设随机向量 $Y \in \mathbb{R}^{n}$ 的均值为 $\mu = \E(Y)$，固定矩阵 $B \in \mathbb{R}^{p \times n}$，则 $\E(BY) = B\mu$，且
+\begin{align*}
+  \Cov(BY)
+  &= \E\bigl[\{B(Y - \mu)\}\{B(Y - \mu)\}^{\T}\bigr]
+    \tag*{\small （协方差矩阵定义）}\\
+  &= B\,\E\bigl\{(Y - \mu)(Y - \mu)^{\T}\bigr\}B^{\T}
+    \tag*{\small （$(MN)^{\T} = N^{\T}M^{\T}$ 且固定矩阵可移出期望）}\\
+  &= B\Cov(Y)B^{\T}.
+    \tag*{\small （代入 $\Cov(Y)$ 定义）}
+\end{align*}
+在定理 4.1 中取 $B = (X^{\T}X)^{-1}X^{\T}$。由于 $X^{\T}X$ 对称且可逆，求逆与转置可交换顺序：
+\begin{align*}
+  \bigl\{(X^{\T}X)^{-1}\bigr\}^{\T}
+  &= \bigl\{(X^{\T}X)^{\T}\bigr\}^{-1} = (X^{\T}X)^{-1},
+    \tag*{\small （$(M^{-1})^{\T} = (M^{\T})^{-1}$ 且 $(X^{\T}X)^{\T} = X^{\T}X$）}\\
+  B^{\T}
+  &= \bigl\{(X^{\T}X)^{-1}X^{\T}\bigr\}^{\T} = X(X^{\T}X)^{-1},
+    \tag*{\small （乘积转置并代入上式）}
+\end{align*}
+代入 $\Cov(BY) = B\Cov(Y)B^{\T}$ 即得证明中的第二步。
+\end{supderiv}
+
+可以将响应向量分解为
+\[
+  Y = \hat{Y} + \hat{\varepsilon},
+\]
+其中拟合向量为
+\[
+  \hat{Y} = X\hat{\beta} = HY,
+\]
+残差向量为
+\[
+  \hat{\varepsilon} = Y - \hat{Y} = (I_{n} - H)Y.
+\]
+$H$ 与 $I_{n} - H$ 这两个矩阵至关重要，具有如下性质。
+
+\paragraph{引理 4.1}
+$H$ 与 $I_{n} - H$ 均为投影矩阵，且满足
+\begin{align*}
+  HX &= X, \\
+  (I_{n} - H)X &= 0.
+\end{align*}
+两者相互正交：
+\[
+  H(I_{n} - H) = (I_{n} - H)H = 0.
+\]
+
+引理 4.1 可由简单的线性代数直接推出，其证明留作 Ding 原书习题 4.1。该引理表明，$H$ 与 $I_{n} - H$ 分别是向 $X$ 的列空间及其补空间投影的投影矩阵。从代数上看，由 OLS 投影可知 $\hat{Y}$ 与 $\hat{\varepsilon}$ 正交，因为引理 4.1 推出
+\begin{align*}
+  \hat{Y}^{\T}\hat{\varepsilon}
+  &= Y^{\T}H^{\T}(I_{n} - H)Y \\
+  &= Y^{\T}H(I_{n} - H)Y \\
+  &= 0.
+\end{align*}
+这也与 Ding 图 3.1 中的几何图像一致。
+
+此外，还可以推导 $\hat{Y}$ 与 $\hat{\varepsilon}$ 的均值与协方差矩阵。
+
+\paragraph{定理 4.2}
+在假设 4.1 下，有
+\[
+  \E\begin{pmatrix}
+    \hat{Y} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  = \begin{pmatrix}
+    X\beta \\
+    0
+  \end{pmatrix}
+\]
+以及
+\[
+  \Cov\begin{pmatrix}
+    \hat{Y} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  = \sigma^{2}\begin{pmatrix}
+    H & 0 \\
+    0 & I_{n} - H
+  \end{pmatrix}.
+\]
+因此，$\hat{Y}$ 与 $\hat{\varepsilon}$ 不相关。
+
+请勿混淆关于 $\hat{Y}$ 与 $\hat{\varepsilon}$ 的以下两条陈述：
+\begin{enumerate}[label=(S\arabic*)]
+  \item $\hat{Y}$ 与 $\hat{\varepsilon}$ 正交。
+  \item $\hat{Y}$ 与 $\hat{\varepsilon}$ 不相关。
+\end{enumerate}
+两者的含义不同。陈述 (S1) 是 OLS 过程的代数事实，刻画的是两个向量 $\hat{Y}$ 与 $\hat{\varepsilon}$ 之间的关系，无需假定 Gauss--Markov 模型即成立；陈述 (S2) 则是随机性结论，刻画的是两个随机向量 $\hat{Y}$ 与 $\hat{\varepsilon}$ 之间的关系，依赖 Gauss--Markov 模型假设。
+
+\begin{proof}[定理 4.2 的证明]
+结论源于如下简单事实：
+\begin{align*}
+  \begin{pmatrix}
+    \hat{Y} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  &= \begin{pmatrix}
+    HY \\
+    (I_{n} - H)Y
+  \end{pmatrix} \\
+  &= \begin{pmatrix}
+    H \\
+    I_{n} - H
+  \end{pmatrix} Y
+\end{align*}
+是 $Y$ 的线性变换。
+
+其均值为
+\begin{align*}
+  \E\begin{pmatrix}
+    \hat{Y} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  &= \begin{pmatrix}
+    H \\
+    I_{n} - H
+  \end{pmatrix} \E(Y) \\
+  &= \begin{pmatrix}
+    H \\
+    I_{n} - H
+  \end{pmatrix} X\beta \\
+  &= \begin{pmatrix}
+    HX\beta \\
+    (I_{n} - H)X\beta
+  \end{pmatrix} \\
+  &= \begin{pmatrix}
+    X\beta \\
+    0
+  \end{pmatrix},
+\end{align*}
+其中最后一步利用了引理 4.1 中的 $HX = X$ 与 $(I_{n} - H)X = 0$。
+
+其协方差矩阵为
+\begin{align*}
+  \Cov\begin{pmatrix}
+    \hat{Y} \\
+    \hat{\varepsilon}
+  \end{pmatrix}
+  &= \begin{pmatrix}
+    H \\
+    I_{n} - H
+  \end{pmatrix} \Cov(Y) \begin{pmatrix}
+    H^{\T} & (I_{n} - H)^{\T}
+  \end{pmatrix} \\
+  &= \sigma^{2}\begin{pmatrix}
+    H \\
+    I_{n} - H
+  \end{pmatrix} \begin{pmatrix}
+    H & I_{n} - H
+  \end{pmatrix} \\
+  &= \sigma^{2}\begin{pmatrix}
+    H^{2} & H(I_{n} - H) \\
+    (I_{n} - H)H & (I_{n} - H)^{2}
+  \end{pmatrix} \\
+  &= \sigma^{2}\begin{pmatrix}
+    H & 0 \\
+    0 & I_{n} - H
+  \end{pmatrix},
+\end{align*}
+% @fix: Ding 原源码 L224 印作 $H^2=2$ → $H^{2} = H$（系明显印刷错误，据引理 4.1 与上式推导改）
+其中最后一步利用了引理 4.1 中的 $H^{2} = H$、\yizhu{Ding 原书此处印作 $H^{2} = 2$，系印刷错误，据引理 4.1 改。}$(I_{n} - H)^{2} = I_{n} - H$ 与 $H(I_{n} - H) = 0$。
+\end{proof}
+
+假定 Gauss--Markov 模型成立。尽管不同个体的原始响应与误差项彼此不相关，即
+\[
+  \Cov(y_{i}, y_{j}) = 0, \quad \Cov(\varepsilon_{i}, \varepsilon_{j}) = 0 \qquad (i \neq j),
+\]
+但由定理 4.2 可知，拟合值之间与残差之间却是相关的，满足
+\[
+  \Cov(\hat{y}_{i}, \hat{y}_{j}) = \sigma^{2}h_{ij}, \quad \Cov(\hat{\varepsilon}_{i}, \hat{\varepsilon}_{j}) = -\sigma^{2}h_{ij} \qquad (i \neq j).
+\]
+
+\compsub{Ding 4.3}{方差估计}
+
+定理 4.1 通过协方差矩阵刻画了 $\hat{\beta}$ 的不确定性。然而，由于 $\sigma^{2}$ 仍然未知，该结果尚不能直接使用。接下来的任务是基于观测数据估计 $\sigma^{2}$。$\sigma^{2}$ 是每个误差项 $\varepsilon_{i}$ 的方差，但 $\varepsilon_{i}$ 同样不可观测，其经验对应量是残差 $\hat{\varepsilon}_{i} = y_{i} - x_{i}^{\T}\hat{\beta}$。一个直观的想法是用
+\[
+  \tilde{\sigma}^{2} = \mathrm{RSS}/n
+\]
+来估计 $\sigma^{2}$，其中
+\[
+  \mathrm{RSS} = \sum_{i=1}^{n} \hat{\varepsilon}_{i}^{2}
+\]
+为残差平方和（RSS）。然而，定理 4.2 表明 $\hat{\varepsilon}_{i}$ 的均值为 $0$、方差为 $\sigma^{2}(1 - h_{ii})$，与原始误差项 $\varepsilon_{i}$ 的方差并不相同。因此，$\mathrm{RSS}$ 的期望为
+\begin{align*}
+  \E(\mathrm{RSS})
+  &= \sum_{i=1}^{n} \sigma^{2}(1 - h_{ii}) \\
+  &= \sigma^{2}\{n - \tr(H)\} \\
+  &= \sigma^{2}(n - p),
+\end{align*}
+由此推出下面的定理 4.3。
+
+\paragraph{定理 4.3}
+定义
+\[
+  \hat{\sigma}^{2} = \mathrm{RSS}/(n - p) = \sum_{i=1}^{n}\hat{\varepsilon}_{i}^{2}/(n - p).
+\]
+则在假设 4.1 下，有 $\E(\hat{\sigma}^{2}) = \sigma^{2}$。
+
+定理 4.3 表明 $\tilde{\sigma}^{2}$ 是 $\sigma^{2}$ 的有偏估计量，因为 $\E(\tilde{\sigma}^{2}) = \sigma^{2}(n - p)/n$。该估计量会低估 $\sigma^{2}$，但当样本量 $n$ 较大时，其偏倚很小。
+
+\begin{supderiv}[补充推导：$\E(\mathrm{RSS}) = \sigma^{2}(n - p)$ 的分项与矩阵迹推导]
+由定理 4.2 知 $\E(\hat{\varepsilon}_{i}) = 0$ 且 $\Var(\hat{\varepsilon}_{i}) = \sigma^{2}(1 - h_{ii})$，逐项展开得
+\begin{align*}
+  \E(\hat{\varepsilon}_{i}^{2})
+  &= \Var(\hat{\varepsilon}_{i}) + \{\E(\hat{\varepsilon}_{i})\}^{2} = \sigma^{2}(1 - h_{ii}),
+    \tag*{\small （二阶矩与方差关系，代入 $\E(\hat{\varepsilon}_{i}) = 0$）}\\
+  \E(\mathrm{RSS})
+  &= \sum_{i=1}^{n}\E(\hat{\varepsilon}_{i}^{2}) = \sigma^{2}\bigl\{n - \tr(H)\bigr\}
+    \tag*{\small （期望线性性与矩阵迹定义 $\tr(H) = \sum_{i=1}^{n} h_{ii}$）}\\
+  &= \sigma^{2}(n - p).
+    \tag*{\small （由 Ding 3.3 节 $\tr(H) = \tr(I_{p}) = p$）}
+\end{align*}
+亦可直接利用二次型期望（见 Ding 附录 B 定理 B.8）一步写出：
+\begin{align*}
+  \E(\hat{\varepsilon}^{\T}\hat{\varepsilon})
+  &= \E\bigl\{\tr(\hat{\varepsilon}\hat{\varepsilon}^{\T})\bigr\}
+    = \tr\bigl\{\Cov(\hat{\varepsilon})\bigr\}
+    \tag*{\small （标量等于其迹，再交换迹与期望，且 $\E(\hat{\varepsilon}) = 0$）}\\
+  &= \sigma^{2}\tr(I_{n} - H) = \sigma^{2}(n - p).
+    \tag*{\small （代入定理 4.2 与 $\tr(H) = p$）}
+\end{align*}
+OLS 拟合消耗 $p$ 个自由度，使残差落入 $n - p$ 维子空间，故分母取 $n - p$ 才得到无偏估计量 $\hat{\sigma}^{2}$。
+\end{supderiv}
+
+\compsub{Ding 4.4}{Gauss--Markov 定理}
+
+至此，讨论一直集中在 OLS 估计量上。该估计量固然直观，但最根本的问题尚未回答：为什么应当关注它？是否还存在更优的估计量？在 Gauss--Markov 模型下，答案是明确的：在所有线性无偏估计量中，OLS 估计量的协方差矩阵最小，因而是最优的。下面著名的 Gauss--Markov 定理定量刻画了这一结论，该定理以 Carl Friedrich Gauss 与 Andrey Markov 命名。\footnote{David 与 Neyman（1938）曾称之为“Markoff 定理”；Lehmann（1951）似乎最早使用了“Gauss--Markov 定理”这一名称。}正因如此，本书将相应模型称为 Gauss--Markov 模型；Monahan（2008）的教材也采用了这一名称。
+
+\paragraph{定理 4.4（Gauss--Markov 定理）}
+在假设 4.1 下，OLS 估计量 $\hat{\beta}$ 是 $\beta$ 的\term{最佳线性无偏估计量}{best linear unbiased estimator, BLUE}，即\footnote{若 $M_{1} - M_{2}$ 为半正定矩阵，则记作 $M_{1} \succeq M_{2}$；相关复习见 Ding 附录 A。}
+\[
+  \Cov(\tilde{\beta}) \succeq \Cov(\hat{\beta})
+\]
+对满足下列条件的任意估计量 $\tilde{\beta}$ 均成立：
+\begin{enumerate}[label=(\textup{C}\arabic*)]
+  \item $\tilde{\beta} = AY$，其中矩阵 $A \in \mathbb{R}^{p \times n}$ 不依赖于 $Y$；
+  \item 对任意 $\beta$，均有 $\E(\tilde{\beta}) = \beta$。
+\end{enumerate}
+
+在证明定理 4.4 之前，先厘清其含义与直接推论。这里并非将 OLS 估计量与任意估计量作比较，而是限定在“线性且无偏”的估计量类中。条件 (C1) 要求 $\tilde{\beta}$ 为线性估计量；更确切地说，它是响应向量 $Y$ 的线性变换，而矩阵 $A$ 可以是 $X$ 的任意复杂、甚至非线性的函数。条件 (C2) 要求无论真实参数 $\beta$ 取何值，$\tilde{\beta}$ 都是 $\beta$ 的无偏估计量。
+
+为何将估计量限定为线性的？事实上，线性估计量这一类相当宽泛，因为 $A$ 可以是 $X$ 的任意非线性函数，唯一的要求只是估计量关于 $Y$ 为线性。无偏性在许多问题中也是自然的要求。不过，在协变量众多的现代应用中，一些有偏估计量只要方差足够小，其表现就可能优于无偏估计量；这类估计量将在 Ding 原书第五部分讨论。
+
+我们基于协方差矩阵比较不同估计量，这是标量随机变量方差比较的自然推广。结论 $\Cov(\tilde{\beta}) \succeq \Cov(\hat{\beta})$ 意味着，对任意向量 $c \in \mathbb{R}^{p}$，均有
+\[
+  c^{\T}\Cov(\tilde{\beta})c \geq c^{\T}\Cov(\hat{\beta})c,
+\]
+等价于
+\begin{equation}
+  \Var(c^{\T}\tilde{\beta}) \geq \Var(c^{\T}\hat{\beta}). \tag{Ding 4.1}
+\end{equation}
+因此，对 OLS 估计量作任意线性变换所得结果的方差，均不超过对其他线性无偏估计量作同一线性变换后的方差。特别地，若取 $c = (0, \ldots, 1, \ldots, 0)^{\T}$（仅第 $j$ 个分量为 $1$），则不等式 (4.1) 推出
+\[
+  \Var(\tilde{\beta}_{j}) \geq \Var(\hat{\beta}_{j}) \qquad (j = 1, \ldots, p).
+\]
+因此，在所有分量上，OLS 估计量的方差均不超过其他估计量。
+
+下面证明定理 4.4。
+
+\begin{proof}[定理 4.4 的证明]
+首先须验证 OLS 估计量本身满足条件 (C1) 与 (C2)。取 $\hat{A} = (X^{\T}X)^{-1}X^{\T}$，则 $\hat{\beta} = \hat{A}Y$，且由定理 4.1 可知其无偏。
+
+第一步，无偏性要求对任意 $\beta$ 均有 $\E(\tilde{\beta}) = \beta$。在 Gauss--Markov 模型下，这要求对任意 $\beta$ 均有
+\[
+  \E(AY) = A\E(Y) = AX\beta = \beta.
+\]
+对任意 $\beta$ 均成立 $AX\beta = \beta$，意味着必然有
+\begin{equation}
+  AX = I_{p}. \tag{Ding 4.2}
+\end{equation}
+特别地，OLS 估计量满足 $\hat{A}X = (X^{\T}X)^{-1}X^{\T}X = I_{p}$。
+
+第二步，可将 $\tilde{\beta}$ 的协方差矩阵分解为
+\begin{align*}
+  \Cov(\tilde{\beta})
+  &= \Cov(\hat{\beta} + \tilde{\beta} - \hat{\beta}) \\
+  &= \Cov(\hat{\beta}) + \Cov(\tilde{\beta} - \hat{\beta})
+     + \Cov(\hat{\beta}, \tilde{\beta} - \hat{\beta})
+     + \Cov(\tilde{\beta} - \hat{\beta}, \hat{\beta}).
+\end{align*}
+最后两项实际上均为 $0$。由对称性，只需证明第三项为 $0$：
+\begin{align*}
+  \Cov(\hat{\beta}, \tilde{\beta} - \hat{\beta})
+  &= \Cov\{\hat{A}Y, (A - \hat{A})Y\} \\
+  &= \hat{A}\Cov(Y)(A - \hat{A})^{\T} \\
+  &= \sigma^{2}\hat{A}(A - \hat{A})^{\T} \\
+  &= \sigma^{2}(\hat{A}A^{\T} - \hat{A}\hat{A}^{\T}) \\
+  &= \sigma^{2}\{(X^{\T}X)^{-1}X^{\T}A^{\T} - (X^{\T}X)^{-1}X^{\T}X(X^{\T}X)^{-1}\} \\
+  &= \sigma^{2}\{(X^{\T}X)^{-1}I_{p} - (X^{\T}X)^{-1}\} \qquad \text{（由式 (4.2)）} \\
+  &= 0.
+\end{align*}
+上述协方差分解由此化简为
+\[
+  \Cov(\tilde{\beta}) = \Cov(\hat{\beta}) + \Cov(\tilde{\beta} - \hat{\beta}),
+\]
+从而
+\[
+  \Cov(\tilde{\beta}) - \Cov(\hat{\beta}) = \Cov(\tilde{\beta} - \hat{\beta}) \succeq 0. \qedhere
+\]
+\end{proof}
+
+\begin{supderiv}[补充推导：Gauss--Markov 定理证明中的三处矩阵细节]
+\begin{align*}
+  (AX - I_{p})\beta = 0 \ \ (\forall\,\beta \in \mathbb{R}^{p})
+  &\implies (AX - I_{p})e_{j} = 0 \ \ (j = 1, \ldots, p)
+    \tag*{\small （依次取 $\beta$ 为标准基向量 $e_{j}$，导出第 $j$ 列全零）}\\
+  &\implies AX = I_{p} \implies X^{\T}A^{\T} = I_{p}.
+    \tag*{\small （矩阵各列为零即零矩阵，两侧取转置）}
+\end{align*}
+对任意固定矩阵 $B, C \in \mathbb{R}^{p \times n}$ 及 $\mu = \E(Y)$，交叉协方差满足
+\begin{align*}
+  \Cov(BY, CY)
+  &= \E\bigl[B(Y - \mu)\{C(Y - \mu)\}^{\T}\bigr]
+    \tag*{\small （交叉协方差定义）}\\
+  &= B\,\E\bigl\{(Y - \mu)(Y - \mu)^{\T}\bigr\}C^{\T} = B\Cov(Y)C^{\T}.
+    \tag*{\small （提取固定矩阵并代入 $\Cov(Y)$ 定义）}
+\end{align*}
+最后，记 $d = \tilde{\beta} - \hat{\beta}$，对任意向量 $u \in \mathbb{R}^{p}$ 均有
+\begin{align*}
+  u^{\T}\Cov(d)u
+  &= \Var(u^{\T}d) \geq 0,
+    \tag*{\small （线性组合方差公式与方差非负性）}
+\end{align*}
+故任意随机向量的协方差矩阵必对称半正定，从而 $\Cov(\tilde{\beta} - \hat{\beta}) \succeq 0$。
+\end{supderiv}
+
+在证明过程中，实际上得到了两条更强的结论：
+\[
+  \Cov(\tilde{\beta} - \hat{\beta}, \hat{\beta}) = 0
+\]
+以及
+\[
+  \Cov(\tilde{\beta} - \hat{\beta}) = \Cov(\tilde{\beta}) - \Cov(\hat{\beta}).
+\]
+这两条结论仅在 $\hat{\beta}$ 为 BLUE 时成立，在比较任意两个一般估计量时并不成立。
+
+定理 4.4 优美但略显抽象。它在某种意义上说明，既然 OLS 估计量在所有线性无偏估计量中具有最小的协方差矩阵，只需关注它，而无需考虑其他估计量。然而，前文尚未提及 $\beta$ 的其他估计量，这使得定理 4.4 显得不够具体。由上述证明可知，线性无偏估计量 $\tilde{\beta} = AY$ 只需满足 $AX = I_{p}$，这仅对 $p \times n$ 矩阵 $A$ 施加了 $p^{2}$ 个约束；因此共有 $p(n - p)$ 个自由参数可供选择，一般情况下存在无穷多个线性无偏估计量。其中一类将在 Ding 第 19 章详加讨论的线性无偏估计量是加权最小二乘估计量：
+\[
+  \tilde{\beta} = (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}Y,
+\]
+其中 $\Sigma$ 为不依赖于 $Y$ 的正定矩阵，使得 $\Sigma$ 与 $X^{\T}\Sigma^{-1}X$ 均可逆。该估计量关于 $Y$ 为线性，且可证其对 $\beta$ 无偏：
+\begin{align*}
+  \E(\tilde{\beta})
+  &= \E\{(X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}Y\} \\
+  &= (X^{\T}\Sigma^{-1}X)^{-1}X^{\T}\Sigma^{-1}X\beta \\
+  &= \beta.
+\end{align*}
+$\Sigma$ 的不同选取对应不同的 $\tilde{\beta}$，但定理 4.4 指出，在 Gauss--Markov 模型下，取 $\Sigma = I_{n}$ 得到的 OLS 估计量具有最小的协方差矩阵。
+
+Gauss--Markov 定理的一项推广与若干应用见 Ding 原书习题 4.3--4.7。
+
+\begin{supfig}{Gauss--Markov 定理中半正定序的几何与方向方差含义（模拟化验数据）}
+\supgraphic[0.92]{D02-1.pdf}
+基于模拟化验数据中年龄与 BMI（均已标准化，$n = 120$）对收缩压的同方差线性模型（$\sigma = 12\,\mathrm{mmHg}$），比较 OLS（$\Sigma = I_{n}$）与采用误设对角权阵的加权最小二乘（WLS，同满足 $AX = I_{p}$ 而无偏）。左图给出二维斜率估计误差的 $95\%$ 协方差椭圆：OLS 椭圆完整落于 WLS 椭圆内部，直观呈现半正定序 $\Cov(\tilde{\beta}) \succeq \Cov(\hat{\beta})$；右图给出沿所有单位方向 $c_{\theta} = (\cos\theta, \sin\theta)^{\T}$ 的标准差曲线，OLS 全程低于 WLS，阴影区对应多余方差来源 $\Cov(\tilde{\beta} - \hat{\beta})$。
+\end{supfig}
+
+\begin{problemset}{Ding 习题（精选）}[其余习题见 Ding 原书第 4 章]
+  \prob{4.5}\recmark{} \textbf{无用回归变量的后果。}将协变量矩阵与参数分块为
+  \[
+    X = (X_{1}, X_{2}), \quad
+    \beta = \begin{pmatrix}
+      \beta_{1} \\
+      \beta_{2}
+    \end{pmatrix},
+  \]
+  其中 $X_{1} \in \mathbb{R}^{n \times k}$，$X_{2} \in \mathbb{R}^{n \times l}$，$\beta_{1} \in \mathbb{R}^{k}$，$\beta_{2} \in \mathbb{R}^{l}$，且 $k + l = p$。假定 Gauss--Markov 模型成立且 $\beta_{2} = 0$。设 $\hat{\beta}_{1}$ 为 $\hat{\beta} = (X^{\T}X)^{-1}X^{\T}Y$ 的前 $k$ 个分量，$\tilde{\beta}_{1} = (X_{1}^{\T}X_{1})^{-1}X_{1}^{\T}Y$ 为仅将 $Y$ 对 $X_{1}$ 作 OLS 拟合所得的系数。证明：
+  \[
+    \Cov(\hat{\beta}_{1}) \succeq \Cov(\tilde{\beta}_{1}).
+  \]
+
+  \prob{4.7}\recmark{} \textbf{预测的 Gauss--Markov 定理。}下面的定理 4.5 推广了定理 4.4，试证明定理 4.5。
+  \par\smallskip\noindent\textbf{定理 4.5（预测的 Gauss--Markov 定理）}\quad
+  在假设 4.1 下，均值 $X\beta$ 的 OLS 预测子 $\hat{Y} = X\hat{\beta}$ 是最佳线性无偏预测子，即对满足下列条件 (C1) 与 (C2) 的任意预测子 $\tilde{Y}$，均有 $\Cov(\tilde{Y}) \succeq \Cov(\hat{Y})$：
+  \begin{enumerate}[label=(\textup{C}\arabic*)]
+    \item $\tilde{Y} = \tilde{H}Y$，其中矩阵 $\tilde{H} \in \mathbb{R}^{n \times n}$ 不依赖于 $Y$；
+    \item 对任意 $\beta$，均有 $\E(\tilde{Y}) = X\beta$。
+  \end{enumerate}
+\end{problemset}

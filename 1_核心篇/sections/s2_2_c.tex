@@ -1,0 +1,148 @@
+\subsection*{加权的最小二乘}
+
+% @fix: 原译“我们通过选择权重来最小化误差”→“我们选择最小化误差”（英文原文：“By choosing to minimize the error”）
+我们选择最小化误差 $\|\vect{b} - \mat{A}\vect{x}\|^2$，隐含地假设所有的测量 $b_1, b_2, \dots, b_m$ 是同样可靠的。$b_i$ 中的误差有均值 $=$ 平均值 $= 0$，而且所有的方差是等同的。这个假设可能是错的。某些 $b_i$ 可能有较小的噪声和更高的精度。在 $m$ 次测量中的方差 $\sigma_1^2, \sigma_2^2, \dots, \sigma_m^2$ 不一定是相等的。在这种情况下，可以将最高的权重赋予那些最可靠的数据（具有最小方差的 $b$）。
+
+% @fix: 原译“见 5.1 节和 5.4 节协方差的描述”→“见 5.1 节方差和 5.4 节协方差的描述”（英文原文：“see Section V.1 for variances and V.4 for covariances”）
+一种自然的选择是用 $\sigma_k$ 来除第 $k$ 个方程，然后 $b_k / \sigma_k$ 有方差 1，所有的测量都被归一化到同样的单位方差。注意 $\sigma$ 是常用的表示方差平方根的符号（见 5.1 节方差和 5.4 节协方差的描述），这里 $\sigma$ 是方差\yizhu{原书此处泛称 $\sigma$ 为方差；严格地说，$\sigma$ 是标准差，$\sigma^2$ 才是方差。}，而不是 $\mat{A}$ 的奇异值。
+
+当测量值 $b_k$ 互相独立时，所有的协方差都是零。在方差-协方差矩阵 $\mat{C}$ 中仅有的非零项是在对角线上的 $\sigma_1^2, \sigma_2^2, \dots, \sigma_m^2$。因此权重 $1 / \sigma_k$ 已经有效地用矩阵 $\mat{C}^{-1/2}$ 乘以 $\mat{A}\vect{x} = \vect{b}$。
+
+当 $\mat{C}$ 在非对角线有非零项时，用 $\mat{C}^{-1/2}$ 相乘依然是一个正确的选择。
+
+% @term: 原译“漂白”→“白化”
+我们是在“白化”数据。那个要被最小化的量不是 $\|\vect{b} - \mat{A}\vect{x}\|^2$，这个误差应该用 $\mat{C}^{-1}$ 加权。
+\[
+  \text{加权最小二乘法最小化}\quad \|\mat{C}^{-1/2}(\vect{b} - \mat{A}\vect{x})\|^2 = (\vect{b} - \mat{A}\vect{x})^\T \mat{C}^{-1} (\vect{b} - \mat{A}\vect{x})
+\]
+求最佳解 $\hat{\vect{x}}$ 的正规方程 $\mat{A}^\T \mat{A} \hat{\vect{x}} = \mat{A}^\T \vect{b}$ 包括逆协方差矩阵 $\mat{C}^{-1}$：
+
+\begin{keybox}
+\begin{equation}
+  \text{加权的正规方程}\qquad \mat{A}^\T \mat{C}^{-1} \mat{A} \hat{\vect{x}} = \mat{A}^\T \mat{C}^{-1} \vect{b}
+  \tag{21}
+\end{equation}
+\end{keybox}
+
+\begin{supderiv}[补充推导：误差白化与广义最小二乘（GLS）正规方程]
+设误差 $\vect{e} = \vect{b} - \mat{A}\vect{x}$ 满足 $\E(\vect{e}) = \mathbf{0}$、$\Cov(\vect{e}) = \mat{C}$（对称正定），则逆平方根 $\mat{C}^{-1/2}$ 对称且满足 $\mat{C}^{-1/2}\mat{C}\mat{C}^{-1/2} = \mat{I}$。令 $\tilde{\mat{A}} = \mat{C}^{-1/2}\mat{A}$、$\tilde{\vect{b}} = \mat{C}^{-1/2}\vect{b}$、$\tilde{\vect{e}} = \mat{C}^{-1/2}\vect{e}$：
+\begin{align*}
+  \Cov(\tilde{\vect{e}})
+  &= \mat{C}^{-1/2}\Cov(\vect{e})(\mat{C}^{-1/2})^\T
+    \tag*{\small （随机向量线性变换的协方差公式）}\\
+  &= \mat{C}^{-1/2}\mat{C}\mat{C}^{-1/2} = \mat{I}
+    \tag*{\small （代入 $\Cov(\vect{e}) = \mat{C}$ 及 $\mat{C}^{-1/2}$ 对称性）}\\
+  \tilde{\mat{A}}^\T\tilde{\mat{A}}\hat{\vect{x}} = \tilde{\mat{A}}^\T\tilde{\vect{b}}
+  &\iff \mat{A}^\T\mat{C}^{-1}\mat{A}\hat{\vect{x}} = \mat{A}^\T\mat{C}^{-1}\vect{b}.
+    \tag*{\small （对白化方程写正规方程，并代入 $(\mat{C}^{-1/2})^\T\mat{C}^{-1/2} = \mat{C}^{-1}$）}
+\end{align*}
+左乘 $\mat{C}^{-1/2}$ 将相关且异方差误差白化为球形误差，式 (21) 在统计记号下即广义最小二乘（GLS）估计 $\hat{\vect{\beta}}_{\mathrm{GLS}} = (\mat{X}^\T\mat{\Sigma}^{-1}\mat{X})^{-1}\mat{X}^\T\mat{\Sigma}^{-1}\vect{Y}$。
+\end{supderiv}
+
+\begin{supfig}{异方差下的普通最小二乘与加权最小二乘对比（模拟数据）}
+\supgraphic[0.92]{S02-3.pdf}
+左图取模拟化验数据的年龄（$n = 200$）并设定随年龄增大的测量误差标准差 $\sigma_i$：OLS 受高方差观测牵引（斜率 $0.87$），WLS 按 $1/\sigma_i^2$ 赋予高精度观测更大权重，拟合斜率（$0.73$）更接近真值（$0.65$）。右图示两估计量的解析 $95\%$ 抽样置信椭圆：WLS 椭圆严格落于 OLS 椭圆内部，斜率方差缩减至原来的 $1 / 3.69$、椭圆面积缩小为 $1 / 2.13$。
+\end{supfig}
+
+\paragraph{例 2}
+假设 $x = b_1$，$x = b_2$ 是 $x$ 这个数的独立带噪声的测量，用它们的权 $1/\sigma$ 来乘以这些方程。
+
+用加权最小二乘法来解 $\mat{A}x = \begin{bmatrix} 1 \\ 1 \end{bmatrix} x = \begin{bmatrix} b_1 \\ b_2 \end{bmatrix}$。权重分别是 $1/\sigma_1$ 和 $1/\sigma_2$。
+
+方程变成 $x / \sigma_1 = b_1 / \sigma_1$，$x / \sigma_2 = b_2 / \sigma_2$：$\begin{bmatrix} 1/\sigma_1 \\ 1/\sigma_2 \end{bmatrix} x = \begin{bmatrix} b_1/\sigma_1 \\ b_2/\sigma_2 \end{bmatrix}$
+\begin{equation}
+  \text{加权的正规方程}\qquad \left[\frac{1}{\sigma_1^2} + \frac{1}{\sigma_2^2}\right] \hat{x} = \frac{b_1}{\sigma_1^2} + \frac{b_2}{\sigma_2^2}
+  \tag{22}
+\end{equation}
+在统计意义上 $x$ 的最佳估计是 $b_1$ 和 $b_2$ 的加权平均：
+\[
+  \hat{x} = \left(\frac{\sigma_1^2 \sigma_2^2}{\sigma_1^2 + \sigma_2^2}\right)\left(\frac{b_1}{\sigma_1^2} + \frac{b_2}{\sigma_2^2}\right) = \frac{\sigma_2^2 b_1 + \sigma_1^2 b_2}{\sigma_1^2 + \sigma_2^2}
+\]
+
+\begin{supnote}[补充理解：逆方差加权平均与固定效应 Meta 分析]
+记逆方差权重 $w_k = 1/\sigma_k^2$（$k = 1, 2$），例 2 的解可改写为 $\hat{x} = \frac{w_1 b_1 + w_2 b_2}{w_1 + w_2}$；推广至 $m$ 次独立测量即 $\hat{x} = \frac{\sum_{k=1}^m w_k b_k}{\sum_{k=1}^m w_k}$，且 $\Var(\hat{x}) = (\sum_{k=1}^m w_k)^{-1}$。方差越小（精度越高）的观测权重越大，与固定效应 Meta 分析合并各研究效应量的逆方差加权公式一致。
+\end{supnote}
+
+\begin{problemset}{习题 2.2}[其余习题见中译本第 116--119 页]
+  % @term: 原译“互相独立的列”→“线性无关的列”
+  \prob{5}\recmark{} 假设 $\mat{A}$ 有线性无关的列（秩 $r = n$；零空间 $=$ 零向量）。
+  \par\quad (1) 描述在 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$ 中的 $m \times n$ 矩阵 $\mat{\Sigma}$。在 $\mat{\Sigma}$ 中有多少个非零项？
+  \par\quad (2) 通过找到其逆矩阵来证明 $\mat{\Sigma}^\T \mat{\Sigma}$ 是可逆的。
+  \par\quad (3) 写出 $n \times m$ 矩阵 $(\mat{\Sigma}^\T \mat{\Sigma})^{-1}\mat{\Sigma}^\T$，并且确认其为 $\mat{\Sigma}^+$。
+  \par\quad (4) 将 $\mat{A} = \mat{U}\mat{\Sigma}\mat{V}^\T$ 代入 $(\mat{A}^\T \mat{A})^{-1}\mat{A}^\T$，并且确认这个矩阵为 $\mat{A}^+$。
+  \par 由 $\mat{A}^\T \mat{A} \hat{\vect{x}} = \mat{A}^\T \vect{b}$ 推导 $\mat{A}^+ = (\mat{A}^\T \mat{A})^{-1}\mat{A}^\T$，但是条件是 $\rank(\mat{A}) = n$。
+
+  % @fix: 原译“在 2.3 节”→“在 2.4 节”（英文原文：“On the last page 155 of Part II”，英 p.155 属 Section II.4 [英 pp.146--158]，非 II.3 [英 pp.138--145]）
+  \prob{11}\recmark{} 若有 $\mat{Q}^\T \mat{Q} = \mat{I}$，证明 $\mat{Q}^\T = \mat{Q}^+$。如果对可逆的 $\mat{R}$ 有 $\mat{A} = \mat{Q}\mat{R}$，证明 $\mat{Q}\mat{Q}^\T = \mat{A}\mat{A}^+$。在 2.4 节，这将是计算 SVD 的一个关键。
+
+  \par\medskip
+  这里专门介绍关于最小二乘法的最简单但最重要的应用：用一根直线来拟合数据。直线 $b = C + Dt$ 有 $n = 2$ 个参数 $C$ 和 $D$。在 $m$ 个不同的时刻 $t_i$ 被赋予 $m > 2$ 个测量 $b_i$。方程 $\mat{A}\vect{x} = \vect{b}$（不可解的），$\mat{A}^\T \mat{A} \hat{\vect{x}} = \mat{A}^\T \vect{b}$（可解的）如下：
+  \[
+    \mat{A}\vect{x} =
+    \begin{bmatrix}
+      1 & t_1 \\
+      1 & t_2 \\
+      \vdots & \vdots \\
+      1 & t_m
+    \end{bmatrix}
+    \begin{bmatrix}
+      C \\
+      D
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+      b_1 \\
+      b_2 \\
+      \vdots \\
+      b_m
+    \end{bmatrix},
+    \qquad
+    \mat{A}^\T \mat{A} \hat{\vect{x}} =
+    \begin{bmatrix}
+      m & \sum t_i \\
+      \sum t_i & \sum t_i^2
+    \end{bmatrix}
+    \begin{bmatrix}
+      \hat{C} \\
+      \hat{D}
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+      \sum b_i \\
+      \sum b_i t_i
+    \end{bmatrix}
+  \]
+
+  列空间 $\colsp(\mat{A})$ 是 $\mathbf{R}^m$ 中的一个二维平面。当且仅当 $m$ 个点 $(t_i, b_i)$ 实际上是在一条直线上时，向量 $\vect{b}$ 在这个列空间中。只有在这种情形下，$\mat{A}\vect{x} = \vect{b}$ 是可解的，这条直线是 $C + Dt$。$\vect{b}$ 总是被投影到在 $\colsp(\mat{A})$ 中最近的 $\vect{p}$。
+
+  % @fix: [非官方勘误/符号笔误] 原印“$\vect{e} = \mat{A}\hat{\vect{x}} - \vect{b}$”→“$\vect{e} = \vect{b} - \mat{A}\hat{\vect{x}}$”（英文原文亦印作“e = A\hat{x} - b”，与同句分量 $b_i - p_i$ 及全节定义 $\vect{e} = \vect{b} - \vect{p}$ 符号相反）
+  最佳的直线（最小二乘拟合）通过这些点 $(t_i, p_i)$。误差向量 $\vect{e} = \vect{b} - \mat{A}\hat{\vect{x}}$有分量 $b_i - p_i$，\yizhu{原书及中译本此处印作 $\vect{e} = \mat{A}\hat{\vect{x}} - \vect{b}$，与后半句“有分量 $b_i - p_i$”及本节其余处的定义 $\vect{e} = \vect{b} - \vect{p}$ 符号相反，已统一改正。}且 $\vect{e}$ 垂直于 $\vect{p}$。
+
+  % @fix: 原译“最小二乘递归问题”→“最小二乘回归问题”（英文原文：“least squares regression problem”）
+  % @fix: 原译“到这条线的垂直距离”→“到这条线的竖直距离”（英文原文：“vertical distances to the line”，指沿纵轴方向的距离而非正交垂距）
+  图 2.3 中，有两种重要的方法来描述这个最小二乘回归问题：一种方法是给出最佳的线 $b = \hat{C} + \hat{D}t$ 和误差 $e_i$（到这条线的竖直距离）；另一种方法是在 $m$ 维空间 $\mathbf{R}^m$ 中，给出数据向量 $\vect{b}$，$\vect{b}$ 到 $\colsp(\mat{A})$ 的投影 $\vect{p}$，以及误差向量 $\vect{e}$，这是一个直角三角形，有 $\|\vect{p}\|^2 + \|\vect{e}\|^2 = \|\vect{b}\|^2$。
+
+  习题 12--习题 22 用了 4 个数据点 $\vect{b} = (0, 8, 8, 20)$ 来得出关键的结论。
+
+  \begin{figure}[htbp]
+    \centering
+    \origfig[0.85]{fig2_3}   % crop: en-p150 0.10 0.49 0.90 0.745
+    % @fix: 原译“相拟合”→“相对应”（英文原文：“matches”）
+    \caption*{图 2.3\quad 在 $t\text{-}b$ 平面上的最接近的直线 $C + Dt$ 和 $\mathbf{R}^4$ 空间中的 $C\vect{a}_1 + D\vect{a}_2$ 相对应}
+  \end{figure}
+
+  \prob{12}\recmark{} 在 $\vect{t} = (0, 1, 3, 4)$ 时刻，$\vect{b} = (0, 8, 8, 20)$，建立并求解正规方程 $\mat{A}^\T \mat{A} \hat{\vect{x}} = \mat{A}^\T \vect{b}$。对于图 2.3 那条最佳的直线，得到其 4 个高度 $p_i$，4 个误差 $e_i$。求最小的平方误差 $E = e_1^2 + e_2^2 + e_3^2 + e_4^2$。
+
+  \prob{22}\recmark{} $t_i$ 和 $b_i$ 的平均值是 $\bar{t} = 2$，$\bar{b} = 9$。验证 $C + D\bar{t} = \bar{b}$，并给出解释。
+  \par\quad (1) 验证这条最佳的直线经过中心点 $(\bar{t}, \bar{b}) = (2, 9)$。
+  \par\quad (2) 解释为什么 $C + D\bar{t} = \bar{b}$ 来自 $\mat{A}^\T \mat{A} \hat{\vect{x}} = \mat{A}^\T \vect{b}$ 中的第一个方程。
+\end{problemset}
+
+\begin{selftest}[统计迁移题]
+在高血压队列研究中，以收缩压 $\vect{Y} \in \mathbf{R}^n$ 为响应变量建立线性回归模型 $\vect{Y} = \mat{X}\vect{\beta} + \vect{\varepsilon}$，设计矩阵 $\mat{X} \in \mathbf{R}^{n \times p}$ 包含截距项与若干人口学及血脂指标，误差满足 $\E(\vect{\varepsilon}) = \mathbf{0}$、$\Cov(\vect{\varepsilon}) = \mat{\Sigma}$（对称正定）。
+\begin{enumerate}[label=（\arabic*）,leftmargin=2.2em,itemsep=2pt,topsep=3pt]
+  \item 若模型同时纳入截距列 $\mathbf{1}_n$ 与某三分类基线指标的全部三个哑变量列 $\vect{d}_1, \vect{d}_2, \vect{d}_3$（满足 $\vect{d}_1 + \vect{d}_2 + \vect{d}_3 = \mathbf{1}_n$），证明 $\nullsp(\mat{X})$ 非平凡且 $\mat{X}^\T\mat{X}$ 不可逆；若改取 Moore--Penrose 伪逆解 $\hat{\vect{\beta}}^+ = \mat{X}^+\vect{Y}$，说明 $\hat{\vect{\beta}}^+$ 在全部最小二乘解中的几何约束，并判断拟合值 $\hat{\vect{Y}} = \mat{X}\hat{\vect{\beta}}^+$ 是否因加入零空间向量而改变。
+  \item 若为抑制总胆固醇与 LDL-C 高度共线性导致的系数波动，改最小化 $\|\vect{Y} - \mat{X}\vect{\beta}\|^2 + \delta^2\|\vect{\beta}\|^2$（$\delta > 0$）。设 $\mat{X} = \mat{U}\mat{\Sigma}_X\mat{V}^\T$ 为其奇异值分解，写出岭回归估计 $\hat{\vect{\beta}}_\delta$ 与拟合值 $\hat{\vect{Y}}_\delta = \mat{X}\hat{\vect{\beta}}_\delta$ 的奇异值展开式，并说明为何当奇异值 $\sigma_j \ll \delta$ 时对应主方向的估计方差被显著抑制。
+  \item 若各研究对象由不同精度仪器测量，误差独立但异方差（$\mat{\Sigma} = \operatorname{diag}(\sigma_1^2, \dots, \sigma_n^2)$），且去除冗余列后 $\mat{X}$ 列满秩。证明经白化变换 $\tilde{\mat{X}} = \mat{\Sigma}^{-1/2}\mat{X}$、$\tilde{\vect{Y}} = \mat{\Sigma}^{-1/2}\vect{Y}$ 后，对 $\tilde{\mat{X}} = \tilde{\mat{Q}}\tilde{\mat{R}}$ 实施精简 QR 分解所得三角方程 $\tilde{\mat{R}}\hat{\vect{\beta}} = \tilde{\mat{Q}}^\T\tilde{\vect{Y}}$ 的解恰为加权最小二乘正规方程 $\mat{X}^\T\mat{\Sigma}^{-1}\mat{X}\hat{\vect{\beta}} = \mat{X}^\T\mat{\Sigma}^{-1}\vect{Y}$ 的解。
+\end{enumerate}
+\end{selftest}

@@ -1,0 +1,267 @@
+\compstart{Ding 第 6 章}{OLS 的渐近推断：Eicker--Huber--White（EHW）稳健标准误}{Asymptotic Inference in OLS: Eicker--Huber--White (EHW) robust standard error}
+
+\begin{guidebox}[本节导读]
+\textbf{本节讲什么（对应 Ding 原书第 6 章）：}本章承接 Ding 第 11 章，放松 Ding 第 5 章的正态性与同方差假设，建立异方差线性模型下 OLS 的相合性（定理 6.1）、渐近正态性（定理 6.2）与 Eicker--Huber--White（EHW）三明治方差估计量的相合性（定理 6.3），并比较基于杠杆值 $h_{ii}$ 的有限样本修正（HC0--HC4）及同方差特例（定理 6.4）。记号对照：$X \in \mathbb{R}^{n \times p}$、$\beta$、$Y$、帽子矩阵 $H$ 与残差 $\hat{\varepsilon}$ 分别对应 Strang 2.2 节的 $A$（$m \times n$）、$x$、$b$、$P$ 与 $e$；$B_{n} = n^{-1}X^{\T}X$ 为面包矩阵，$M_{n} = n^{-1}\sum_{i=1}^{n}\sigma_{i}^{2}x_{i}x_{i}^{\T}$ 为夹心矩阵，极限定理见卷二 Ding 附录 C。
+
+\textbf{在统计与机器学习中用在哪里：}《GLM / LMM 译注版》卷一 Dobson 第 11 章 11.4、11.6 节（PDF 第 201--226 页）与卷三 Fitzmaurice 第 13 章 13.1--13.2 节（PDF 第 284--315 页）将三明治方差用于 GEE 稳健推断，Fitzmaurice 第 18 章 18.3、18.5 节（PDF 第 417--445 页）用于缺失数据 IPW-GEE；《生存分析译注版》第 8 章 VI 节（PDF 第 267 页）在复发事件模型中以稳健三明治方差处理个体内相关；《因果推断译注版》卷一 Ding 第 4 章 4.4 节（PDF 第 61 页起）与 Ding 第 6 章 6.2 节（PDF 第 73 页起）联系随机试验回归调整与 EHW/HC2 标准误，卷二 12.2 节（PDF 第 16 页起）用于 IPW 边际结构模型，卷四 24.2 节（PDF 第 5 页起）与 25.2 节（PDF 第 25 页起）用于高维双重 lasso 与去偏机器学习；《统计学习要素（ESL）译注版》卷一 3.2 节（PDF 第 52 页起）提供同方差基线，卷二 CASI 第 10 章 10.1 节（PDF 第 126 页起）介绍与 HC3 相通的刀切法标准误。
+
+\textbf{对应课堂视频：}本章为配套译读，MIT 18.065（2018 年春）无对应单讲视频；最小二乘基础可回顾第 9 讲（B 站双语合集 \texttt{BV1b4411j7V3} 第 9 集；人工精译版 \texttt{BV1vosD6YExr} 暂未收录，目前含第 1、5、6、7、8 讲）。
+\end{guidebox}
+
+Ding 第 5 章的结果依赖于正态线性模型假设，而该模型施加了很强的分布假定。若认为正态线性模型难以成立，Ding 第 5 章的结果在多大程度上依然可信？
+
+本章将表明，正态性假设并非那么关键，真正关键的是误差项的同方差性假设。理论分析将说明，若同方差性假设不成立，则必须将 OLS 的协方差估计量修正为
+\begin{equation}
+  \hat{V}_{\mathrm{EHW}} = (X^{\T}X)^{-1}(X^{\T}\hat{\Omega}X)(X^{\T}X)^{-1}, \tag{Ding 6.1}
+\end{equation}
+其中 $\hat{\Omega} = \diag\{\hat{\varepsilon}_{1}^{2}, \ldots, \hat{\varepsilon}_{n}^{2}\}$，$\hat{\varepsilon}_{i}$ 为残差。矩阵 $\hat{V}_{\mathrm{EHW}}$ 称为 Eicker--Huber--White（EHW）稳健协方差矩阵估计量。
+
+在深入理论推导之前，先给出若干数值例子。
+
+\compsub{Ding 6.1}{动机}
+
+\paragraph{6.1.1\quad 数值例子}
+第一个例子是理想的正态线性模型：
+\begin{lstlisting}[style=pkuinline,language=R,numbers=none]
+> library(car)
+> n     = 200
+> x     = runif(n, -2, 2)
+> beta  = 1
+> xbeta = x*beta
+> Simu1  = replicate(5000,
++                   {y = xbeta + rnorm(n)
++                   ols.fit = lm(y ~ x)
++                   c(summary(ols.fit)$coef[2, 1:2],
++                     sqrt(hccm(ols.fit)[2, 2]))
++                   })
+\end{lstlisting}
+
+上面从简单线性模型 $y_{i} = x_{i} + \varepsilon_{i}$ 生成结局，其中 $\varepsilon_{i} \overset{\mathrm{IID}}{\sim} \mathrm{N}(0, \sigma^{2} = 1)$。在数据的 5000 次重复模拟中，计算 $x_{i}$ 的 OLS 系数 $\hat{\beta}$，并报告两种标准误：一种是 Ding 第 5 章在正态线性模型下讨论的标准误，也是 R 中 \texttt{lm} 函数的默认选项；另一种是式 (6.1) 中 $\hat{V}_{\mathrm{EHW}}$ 的第 $(2, 2)$ 个元素的平方根，可通过 R 包 \texttt{car} 中的 \texttt{hccm} 函数计算。Ding 图 6.1 的 $(1, 1)$ 子图展示了该估计量的直方图，并报告了标准误（se0）以及两种估计标准误（se1 与 se2）。$\hat{\beta}$ 的分布围绕真实参数 1 呈对称钟形，两种估计标准误均接近真实标准误。
+
+为考察正态性的影响，将误差项改为独立同分布、均值和方差均为 1 的指数分布：
+\begin{lstlisting}[style=pkuinline,language=R,numbers=none]
+> Simu2  = replicate(5000,
++                   {y = xbeta + rexp(n)
++                   ols.fit = lm(y ~ x)
++                   c(summary(ols.fit)$coef[2, 1:2],
++                     sqrt(hccm(ols.fit)[2, 2]))
++                   })
+\end{lstlisting}
+
+Ding 图 6.1 的 $(1, 2)$ 子图对应这一情形。在非正态误差下，$\hat{\beta}$ 仍围绕真实参数 1 呈对称钟形，且估计标准误接近真实标准误。因此，误差项的正态性似乎并非保证正态线性模型推断程序有效的关键假设。
+
+\begin{supnote}[补充理解：截距项如何吸收非零误差均值]
+R 中 \texttt{lm(y \textasciitilde{} x)} 默认在设计矩阵中加入全 $1$ 截距列，故系数表与 \texttt{hccm} 输出协方差矩阵的第 2 个位置对应斜率 $\beta$。在 \texttt{Simu2} 中，指数误差满足 $\E(\varepsilon_{i}) = 1$，将模型改写为 $y_{i} = 1 + x_{i} + (\varepsilon_{i} - 1)$ 后，中心化误差 $\tilde{\varepsilon}_{i} = \varepsilon_{i} - 1$ 仍具零均值与单位方差，常数 $1$ 完全被截距项吸收，因此斜率估计 $\hat{\beta}$ 仍无偏且围绕真实值 $1$ 分布。
+\end{supnote}
+
+随后从方差依赖于 $x$ 的正态分布生成误差项：
+\begin{lstlisting}[style=pkuinline,language=R,numbers=none]
+> Simu3  = replicate(5000,
++                   {y = xbeta + rnorm(n, 0, abs(x))
++                   ols.fit = lm(y ~ x)
++                   c(summary(ols.fit)$coef[2, 1:2],
++                     sqrt(hccm(ols.fit)[2, 2]))
++                   })
+\end{lstlisting}
+
+Ding 图 6.1 的 $(2, 1)$ 子图对应这一情形。在异方差正态误差下，$\hat{\beta}$ 围绕真实参数 1 呈对称钟形，se2 接近 se0，但 se1 低估了 se0。因此，误差项的异方差性并未明显改变 OLS 估计量的正态性，尽管 Ding 第 5 章所讨论的统计推断已经失效。
+
+最后，生成异方差非正态误差项：
+\begin{lstlisting}[style=pkuinline,language=R,numbers=none]
+> Simu4  = replicate(5000,
++                   {y = xbeta + runif(n, -x^2, x^2)
++                   ols.fit = lm(y ~ x)
++                   c(summary(ols.fit)$coef[2, 1:2],
++                     sqrt(hccm(ols.fit)[2, 2]))
++                   })
+\end{lstlisting}
+Ding 图 6.1 的 $(2, 2)$ 子图对应这一情形，呈现与 $(2, 1)$ 子图相似的模式。因此，误差项的正态性并不关键，关键在于同方差性。
+
+\begin{figure}[htbp]
+  \centering
+  \compfig[0.95]{ding6-1.pdf}   % 源码原图：src/ding/source/figures/asymptoticinference_ggplot.pdf
+  \caption*{\textbf{Ding 图 6.1}\quad 5000 次重复模拟结果：“se0”表示 $\hat{\beta}$ 的真实标准误，“se1”表示基于同方差性假设的估计标准误，“se2”表示允许异方差性的 Eicker--Huber--White 标准误。图中密度曲线为均值 1、标准差 se0 的正态密度曲线。}
+\end{figure}
+
+\paragraph{6.1.2\quad 本章目标}
+本章仍保留线性假设，但放松对误差项的分布假定，采用如下异方差线性模型。
+
+\paragraph{假设 6.1（异方差线性模型）}
+模型为
+\[
+  y_{i} = x_{i}^{\T}\beta + \varepsilon_{i},
+\]
+% @fix: 原印 $X = (x_{1}^{\T}, \ldots, x_{n}^{\T})^{\T}$→$X = (x_{1}, \ldots, x_{n})^{\T}$（Ding 源码 L122 误多内层转置，据分块矩阵转置规则及 Ding 第 3 章 $X^{\T} = (x_{1}, \ldots, x_{n})$ 改）
+其中 $\varepsilon_{i}$ 相互独立，均值为零、方差为 $\sigma_{i}^{2}$（$i = 1, \ldots, n$）。设计矩阵 $X = (x_{1}, \ldots, x_{n})^{\T}$固定且各列向量线性无关，\yizhu{原书此处印作 $X = (x_{1}^{\T}, \ldots, x_{n}^{\T})^{\T}$，按分块矩阵转置规则及 Ding 第 3 章中 $X^{\T} = (x_{1}, \ldots, x_{n})$ 的记法改。}$(\beta, \sigma_{1}^{2}, \ldots, \sigma_{n}^{2})$ 为未知参数。
+
+在异方差线性模型下，误差项可具有不同的方差，因而一般不再独立同分布。这些方差可以是 $x_{i}$ 的函数，且方差 $\sigma_{i}^{2}$ 为 $n$ 个自由的未知数。同样，将 $x_{i}$ 视为固定值并非本质要求，因为若它们是随机的，对其取条件即可。
+
+不对误差项施加正态性假设，就无法确定 OLS 估计量的有限样本精确分布。本章采用渐近分析，假定样本量 $n$ 较大，使得相应的大数定律与中心极限定理（CLT）成立。
+
+后文的渐近分析将表明：若误差项同方差（即对所有 $i = 1, \ldots, n$ 均有 $\sigma_{i}^{2} = \sigma^{2}$），只要当 $n \rightarrow \infty$ 时 OLS 估计量的 CLT 成立，Ding 第 5 章基于正态线性模型讨论的统计推断仍然可信；若误差项异方差（即其方差不同），则必须将标准误修正为式 (6.1) 引入的 Eicker--Huber--White（EHW）异方差稳健标准误。下文给出技术细节。若读者不熟悉渐近分析，请先复习 Ding 附录 C 的基础知识。
+
+\compsub{Ding 6.2}{OLS 的相合性}
+
+在异方差线性模型下，由于误差项均值为零，OLS 估计量 $\hat{\beta}$ 仍是 $\beta$ 的无偏估计量。此外，可以证明，当 $n$ 较大且满足若干正则条件时，$\hat{\beta}$ 对 $\beta$ 具有相合性。下面先给出一个引理。
+
+\paragraph{引理 6.1}
+在假设 6.1 下，OLS 估计量具有如下表示：$\hat{\beta} - \beta = B_{n}^{-1}\xi_{n}$，其中
+\begin{align*}
+  B_{n} &= n^{-1}\sum_{i=1}^{n} x_{i}x_{i}^{\T}, \\
+  \xi_{n} &= n^{-1}\sum_{i=1}^{n} x_{i}\varepsilon_{i}.
+\end{align*}
+
+\begin{proof}[引理 6.1 的证明]
+由 $y_{i} = x_{i}^{\T}\beta + \varepsilon_{i}$，可得
+\begin{align*}
+  \hat{\beta}
+  &= B_{n}^{-1} n^{-1}\sum_{i=1}^{n} x_{i}y_{i} \\
+  &= B_{n}^{-1} n^{-1}\sum_{i=1}^{n} x_{i}(x_{i}^{\T}\beta + \varepsilon_{i}) \\
+  &= B_{n}^{-1} B_{n}\beta + B_{n}^{-1} n^{-1}\sum_{i=1}^{n} x_{i}\varepsilon_{i} \\
+  &= \beta + B_{n}^{-1}\xi_{n}.
+\end{align*}
+因此，$\hat{\beta} - \beta = B_{n}^{-1}\xi_{n}$。
+\end{proof}
+
+在引理 6.1 的表示中，$B_{n}$ 固定而 $\xi_{n}$ 随机。因为 $\E(\xi_{n}) = 0$，所以 $\E(\hat{\beta}) = \beta$，即 OLS 估计量无偏。此外，
+\begin{align*}
+  \Cov(\xi_{n})
+  &= \Cov\left(n^{-1}\sum_{i=1}^{n} x_{i}\varepsilon_{i}\right) \\
+  &= n^{-2}\sum_{i=1}^{n} \sigma_{i}^{2}x_{i}x_{i}^{\T} \\
+  &= M_{n}/n,
+\end{align*}
+其中
+\[
+  M_{n} = n^{-1}\sum_{i=1}^{n} \sigma_{i}^{2}x_{i}x_{i}^{\T}.
+\]
+因此，OLS 估计量的协方差矩阵为
+\[
+  \Cov(\hat{\beta}) = n^{-1}B_{n}^{-1}M_{n}B_{n}^{-1}.
+\]
+它呈三明治形式，这正解释了为何用 $B_{n}$ 表示“面包矩阵”（bread matrix）、用 $M_{n}$ 表示“夹心矩阵”（meat matrix）；素食者也可以将 $M_{n}$ 理解为“中间矩阵”（middle matrix）。
+
+\begin{supderiv}[补充推导：三明治协方差公式的逐项推导]
+在假设 6.1 下，$x_{1}, \ldots, x_{n}$ 固定且 $\varepsilon_{1}, \ldots, \varepsilon_{n}$ 相互独立，方差为 $\sigma_{i}^{2}$。先展开 $\xi_{n} = n^{-1}\sum_{i=1}^{n} x_{i}\varepsilon_{i}$ 的协方差：
+\begin{align*}
+  \Cov(\xi_{n})
+  &= n^{-2}\Cov\!\left(\sum_{i=1}^{n} x_{i}\varepsilon_{i}\right)
+    \tag*{\small （标量常数 $n^{-1}$ 提至协方差外取平方）}\\
+  &= n^{-2}\sum_{i=1}^{n} \Cov(x_{i}\varepsilon_{i})
+    \tag*{\small （$\varepsilon_{i}$ 相互独立，不同个体间交叉协方差均为零）}\\
+  &= n^{-2}\sum_{i=1}^{n} x_{i}\Var(\varepsilon_{i})x_{i}^{\T}
+    \tag*{\small （$x_{i}$ 为固定列向量，应用线性变换协方差公式）}\\
+  &= n^{-2}\sum_{i=1}^{n} \sigma_{i}^{2}x_{i}x_{i}^{\T} = M_{n}/n.
+    \tag*{\small （代入 $\Var(\varepsilon_{i}) = \sigma_{i}^{2}$ 与 $M_{n}$ 定义）}
+\end{align*}
+再由引理 6.1 的 $\hat{\beta} - \beta = B_{n}^{-1}\xi_{n}$ 求 $\Cov(\hat{\beta})$：
+\begin{align*}
+  \Cov(\hat{\beta})
+  &= \Cov(\hat{\beta} - \beta) = \Cov(B_{n}^{-1}\xi_{n})
+    \tag*{\small （平移常数向量 $\beta$ 不改变协方差）}\\
+  &= B_{n}^{-1}\Cov(\xi_{n})(B_{n}^{-1})^{\T}
+    \tag*{\small （随机向量线性变换的协方差公式）}\\
+  &= n^{-1}B_{n}^{-1}M_{n}B_{n}^{-1}.
+    \tag*{\small （$B_{n}$ 对称故 $B_{n}^{-1}$ 对称，代入 $\Cov(\xi_{n}) = M_{n}/n$）}
+\end{align*}
+记 $\Omega = \diag\{\sigma_{1}^{2}, \ldots, \sigma_{n}^{2}\}$，代入 $B_{n} = n^{-1}X^{\T}X$ 与 $M_{n} = n^{-1}X^{\T}\Omega X$ 后因子 $n^{-1}$ 恰好抵消，即得矩阵形式 $\Cov(\hat{\beta}) = (X^{\T}X)^{-1}(X^{\T}\Omega X)(X^{\T}X)^{-1}$。
+\end{supderiv}
+
+\begin{supfig}{异方差残差结构与经典 OLS、EHW 标准误分布对比（模拟化验数据）}
+\supgraphic[0.90]{D06-1.pdf}
+基于模拟化验数据的年龄（$n = 200$）构造两端高方差的收缩压线性模型。左图呈现单次抽样残差随年龄偏离均值而扩散的漏斗结构；右图汇总 $3000$ 次重复抽样的年龄斜率标准误估计：经典 OLS 标准误（均值 $0.1255$）严重低于解析真实标准误 $\mathrm{se}_{0} = 0.3004$，其 $95\%$ 置信区间覆盖率仅 $58.7\%$；EHW 的 HC0（均值 $0.2792$，覆盖率 $93.9\%$）与 HC3（均值 $0.2916$，覆盖率 $94.9\%$）则紧贴真实标准误。
+\end{supfig}
+
+直观而言，若 $B_{n}$ 与 $M_{n}$ 均有有限极限，则当 $n$ 增大时 $\hat{\beta}$ 的协方差趋于零，从而 $\hat{\beta}$ 将集中在其均值 $\beta$ 附近。这就是相合性的基本思想，下面给出其严格陈述。
+
+\paragraph{假设 6.2}
+$B_{n} \rightarrow B$ 且 $M_{n} \rightarrow M$，其中 $B$ 与 $M$ 均有限，且 $B$ 可逆。
+
+\paragraph{定理 6.1}
+在假设 6.1 与假设 6.2 下，依概率有 $\hat{\beta} \rightarrow \beta$。
+
+\begin{proof}[定理 6.1 的证明]
+只需证明依概率有 $\xi_{n} \rightarrow 0$。由于 $\xi_{n}$ 的均值为零、协方差矩阵为 $M_{n}/n$，由 Ding 附录 C 的命题 C.4 可得，它依概率收敛于零。
+\end{proof}
+
+\begin{supderiv}[补充推导：由 $\xi_{n} \to 0$ 推出 $\hat{\beta}$ 的相合性]
+首先验证 $\xi_{n}$ 依概率收敛到 $0$：对任意分量 $j \in \{1, \ldots, p\}$ 及任意 $\eta > 0$，由 $\E(\xi_{n,j}) = 0$ 与二阶矩马尔可夫不等式（Ding 附录 C 命题 C.4）得
+\begin{align*}
+  \Pr(|\xi_{n,j}| \geq \eta)
+  &\leq \frac{\E(\xi_{n,j}^{2})}{\eta^{2}} = \frac{\Var(\xi_{n,j})}{\eta^{2}}
+    \tag*{\small （马尔可夫不等式与零均值性质）}\\
+  &= \frac{(M_{n})_{jj}}{n\eta^{2}} \to 0,
+    \tag*{\small （由假设 6.2 知 $(M_{n})_{jj} \to M_{jj} < \infty$）}
+\end{align*}
+故 $\xi_{n} \to 0$ 依概率收敛。其次，矩阵求逆运算在可逆矩阵处连续，由假设 6.2 中确定性矩阵列 $B_{n} \to B$ 且 $B$ 可逆可得 $B_{n}^{-1} \to B^{-1}$。最后由连续映射定理（或 Slutsky 定理）：
+\begin{align*}
+  \hat{\beta} - \beta = B_{n}^{-1}\xi_{n} \to B^{-1}\cdot 0 = 0
+  \qquad \text{（依概率收敛）},
+    \tag*{\small （$B_{n}^{-1} \to B^{-1}$ 且 $\xi_{n} \to 0$ 依概率收敛）}
+\end{align*}
+即证得 OLS 估计量 $\hat{\beta}$ 对 $\beta$ 相合。
+\end{supderiv}
+
+\compsub{Ding 6.3}{OLS 估计量的渐近正态性}
+
+直观而言，$\xi_{n}$ 是若干独立项的样本平均，因此经典的 Lindeberg--Feller 定理（见 Ding 附录 C 的命题 C.8）保证了它在若干正则条件下满足 CLT。相应地，$\hat{\beta}$ 也满足均值为 $\beta$、协方差矩阵为 $n^{-1}B_{n}^{-1}M_{n}B_{n}^{-1}$ 的 CLT。本章的渐近结果需要较为繁琐的正则条件。这里为保证一般性而列出这些条件；若愿意假定协变量与误差项均以一个不依赖于 $n$ 的常数为界，这些条件便自动成立。这些一般性条件本质上是大数定律与 CLT 所需的矩条件。初次阅读本章或侧重应用统计时，不必在这些条件上过多纠结。
+
+该 CLT 依赖于一项关于如下高阶矩的附加条件：
+\[
+  d_{2+\delta, n} = n^{-1}\sum_{i=1}^{n} \|x_{i}\|^{2+\delta}\E(|\varepsilon_{i}|^{2+\delta}).
+\]
+
+\paragraph{定理 6.2}
+在假设 6.1 与假设 6.2 下，若存在不依赖于 $n$ 的 $\delta > 0$ 与 $C > 0$，使得 $d_{2+\delta, n} \leq C$，则依分布有
+\[
+  \sqrt{n}(\hat{\beta} - \beta) \rightarrow \mathrm{N}(0, B^{-1}MB^{-1}).
+\]
+
+\begin{proof}[定理 6.2 的证明]
+证明的关键是建立 $\xi_{n}$ 的 CLT，随后由 Slutsky 定理即可得到 $\hat{\beta}$ 的 CLT（复习见 Ding 附录 C）。定义
+\[
+  z_{n,i} = n^{-1/2} x_{i}\varepsilon_{i} \qquad (i = 1, \ldots, n),
+\]
+其均值为零且协方差有限。需要验证 Ding 附录 C 的命题 C.8 中 Lindeberg--Feller CLT 所需的两条条件。
+
+首先，Lyapunov 条件成立，因为
+\begin{align*}
+  \sum_{i=1}^{n} \E\left(\|z_{n,i}\|^{2+\delta}\right)
+  &= \sum_{i=1}^{n} \E\left(n^{-(2+\delta)/2}\|x_{i}\|^{2+\delta}|\varepsilon_{i}|^{2+\delta}\right) \\
+  &= n^{-\delta/2} \times n^{-1}\sum_{i=1}^{n} \|x_{i}\|^{2+\delta}\E(|\varepsilon_{i}|^{2+\delta}) \\
+  &= n^{-\delta/2} \times d_{2+\delta, n} \\
+  &\rightarrow 0,
+\end{align*}
+其中利用了 $d_{2+\delta, n}$ 以常数 $C$ 为界的假设。
+
+其次，
+\begin{align*}
+  \sum_{i=1}^{n} \Cov(z_{n,i})
+  &= n^{-1}\sum_{i=1}^{n} \sigma_{i}^{2}x_{i}x_{i}^{\T} \\
+  &= M_{n} \\
+  &\rightarrow M.
+\end{align*}
+因此，Lindeberg--Feller CLT 推出依分布有 $n^{-1/2}\sum_{i=1}^{n} x_{i}\varepsilon_{i} = \sum_{i=1}^{n} z_{n,i} \rightarrow \mathrm{N}(0, M)$。
+\end{proof}
+
+\begin{supderiv}[补充推导（选读）：Lyapunov 条件与渐近正态性收尾]
+先验证 Lyapunov 条件蕴含 Lindeberg 条件。对任意 $\eta > 0$，在事件 $\{\|z_{n,i}\| > \eta\}$ 上有 $(\|z_{n,i}\|/\eta)^{\delta} > 1$，且 $n^{-(2+\delta)/2} = n^{-\delta/2}n^{-1}$，于是
+\begin{align*}
+  \sum_{i=1}^{n} \E\!\left\{\|z_{n,i}\|^{2}\mathbf{1}(\|z_{n,i}\| > \eta)\right\}
+  &\leq \eta^{-\delta}\sum_{i=1}^{n} \E\!\left\{\|z_{n,i}\|^{2+\delta}\mathbf{1}(\|z_{n,i}\| > \eta)\right\}
+    \tag*{\small （在 $\|z_{n,i}\| > \eta$ 上乘以大于 $1$ 的 $(\|z_{n,i}\|/\eta)^{\delta}$）}\\
+  &\leq \eta^{-\delta}\sum_{i=1}^{n} \E\!\left(\|z_{n,i}\|^{2+\delta}\right)
+    \tag*{\small （去掉示性函数放大非负项）}\\
+  &= \eta^{-\delta} n^{-\delta/2} d_{2+\delta, n} \leq \eta^{-\delta} C n^{-\delta/2} \to 0,
+    \tag*{\small （利用 $n^{-(2+\delta)/2} = n^{-\delta/2}n^{-1}$、$d_{2+\delta, n} \leq C$ 与 $\delta > 0$）}
+\end{align*}
+故 Lindeberg 条件满足，由 Lindeberg--Feller 中心极限定理得 $n^{1/2}\xi_{n} = \sum_{i=1}^{n} z_{n,i} \to Z \sim \mathrm{N}(0, M)$ 依分布收敛。收尾步骤结合确定性极限 $B_{n}^{-1} \to B^{-1}$：
+\begin{align*}
+  \sqrt{n}(\hat{\beta} - \beta)
+  &= B_{n}^{-1}(n^{1/2}\xi_{n})
+    \tag*{\small （引理 6.1 两端同乘 $\sqrt{n}$）}\\
+  &\to B^{-1}Z \quad \text{（依分布收敛）}
+    \tag*{\small （Slutsky 定理：$B_{n}^{-1} \to B^{-1}$，$n^{1/2}\xi_{n} \to Z$ 依分布）}\\
+  B^{-1}Z &\sim \mathrm{N}\!\left(0,\, B^{-1}M(B^{-1})^{\T}\right) = \mathrm{N}(0, B^{-1}MB^{-1}).
+    \tag*{\small （正态向量线性变换，且 $B$ 对称故 $B^{-1}$ 对称）}
+\end{align*}
+\end{supderiv}
